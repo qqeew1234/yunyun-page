@@ -1,0 +1,29 @@
+{
+  "name": "yunyun-page",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "윤윤(YunYun) 공식 허브 사이트 — 응용 소프트웨어 개발 및 공급업",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "sync:projects": "node scripts/sync-projects.mjs",
+    "deploy": "npm run sync:projects && npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.6",
+    "@tailwindcss/typography": "^0.5.20",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.13",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/workers-types": "^5.20261125.1",
+    "cf": "^1.0.0-rc.4",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.168.0"
+  }
+}

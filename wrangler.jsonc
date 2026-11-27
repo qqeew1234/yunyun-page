@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "yunyun-page",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-11-24",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "CLOUDFLARE_ZONE_ID": "517ca4256d0c953da96d0721a07eb2e4",
+    "ROOT_DOMAIN": "yunyun.page"
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/projects.json"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "PROJECTS_KV",
+      "id": "1844bd70a84d4117bd725ccb33ed7e6a"
+    }
+  ],
+  "triggers": {
+    "crons": ["0 15 * * *"]
+  },
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 }
+  }
+}

@@ -1,0 +1,366 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { BUSINESS, SITE } from '../config/site';
+import projectsData from '../data/projects.generated.json';
+
+const initialProjects = projectsData.projects;
+const allPlatforms = ['전체', ...Array.from(new Set(initialProjects.flatMap((p) => p.platforms)))];
+
+const statusFilters = [
+  { id: 'all', label: '전체 서비스' },
+  { id: 'live', label: '운영 중' },
+  { id: 'beta', label: '베타 · 준비 중' },
+];
+
+const updatedLabel = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+}).format(new Date(projectsData.updatedAt));
+
+function statusLabel(status: string): string {
+  if (status === 'beta') return '베타';
+  if (status === 'coming_soon') return '준비 중';
+  return '운영 중';
+}
+
+function statusBadgeLabel(status: string): string {
+  if (status === 'beta') return 'BETA';
+  if (status === 'coming_soon') return 'SOON';
+  return 'LIVE';
+}
+
+function searchText(project: (typeof initialProjects)[number]): string {
+  return [project.name, project.description, project.category, project.hostname ?? project.url, ...project.platforms]
+    .join(' ')
+    .toLowerCase();
+}
+---
+
+<BaseLayout>
+  <section class="mx-auto max-w-5xl px-4 pb-16 pt-9 sm:px-5 sm:pt-12">
+    <div class="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+      <div class="max-w-2xl">
+        <p class="eyebrow">Service Hub</p>
+        <h1 class="mt-2 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-[2.6rem] sm:leading-[1.16]">
+          윤윤의 모든 웹 서비스와 앱을<br class="hidden sm:inline" />
+          한곳에서 바로 여세요.
+        </h1>
+        <div class="meta-line mt-3">
+          <span class="h-1.5 w-1.5 rounded-full bg-[var(--success)]" aria-hidden="true"></span>
+          <span>마지막 동기화: {updatedLabel} KST</span>
+          <span aria-hidden="true">·</span>
+          <span>매일 00:00 자동 동기화</span>
+          <span aria-hidden="true">·</span>
+          <span>{BUSINESS.companyName} 공식 허브</span>
+        </div>
+        <p class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+          메이커 <strong class="font-semibold text-[var(--text-primary)]">{BUSINESS.companyName}</strong>이 직접 만들고 운영하는
+          웹 서비스와 앱을 <strong class="font-semibold text-[var(--text-primary)]">{SITE.domain}</strong> 허브에서 한눈에 확인하고 실행할 수 있습니다.
+        </p>
+      </div>
+
+      <div class="flex shrink-0 flex-wrap gap-2">
+        <a href="/support" class="pill px-4">고객지원</a>
+        <a href="/contact" class="btn-primary">문의하기</a>
+      </div>
+    </div>
+
+    <!-- 필터 패널 (사진의 알약형 컨트롤 영역) -->
+    <div class="ui-panel mt-8 p-4 sm:p-5">
+      <div class="flex flex-wrap items-center gap-2" role="group" aria-label="상태 필터">
+        {statusFilters.map((filter, idx) => (
+          <button
+            type="button"
+            data-status-filter={filter.id}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+            class:list={['pill', idx === 0 && 'pill--active']}
+          >
+            {filter.label}
+          </button>
+        ))}
+      </div>
+
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2" id="launcher-filters" role="group" aria-label="플랫폼 필터">
+          {allPlatforms.map((platform, idx) => (
+            <button
+              type="button"
+              data-platform-filter={platform}
+              aria-pressed={idx === 0 ? 'true' : 'false'}
+              class:list={['pill', idx === 0 && 'pill--active']}
+            >
+              {platform}
+              {idx > 0 && <span class="text-[11px] opacity-70">{initialProjects.filter((p) => p.platforms.includes(platform)).length}</span>}
+            </button>
+          ))}
+        </div>
+
+        <label class="ui-inset flex min-h-[38px] w-full items-center gap-2 rounded-full px-3.5 sm:w-64">
+          <svg class="h-4 w-4 shrink-0 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.2-3.2" />
+          </svg>
+          <input
+            id="launcher-search"
+            type="search"
+            placeholder="서비스, 키워드, 도메인 검색..."
+            autocomplete="off"
+            class="w-full bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+          />
+        </label>
+      </div>
+    </div>
+
+    <div class="meta-line mt-6 justify-between">
+      <span id="launcher-count">Showing {initialProjects.length} of {initialProjects.length}</span>
+      <span class="hidden sm:inline">공식 도메인 · {SITE.domain}</span>
+    </div>
+
+    <!-- 서비스 카드 피드 (SSR 사전 렌더링 + KV 실시간 갱신) -->
+    <div id="launcher-grid" class="mt-3 space-y-4">
+      {initialProjects.map((project) => (
+        <article
+          data-status={project.status}
+          data-platforms={project.platforms.join(',')}
+          data-search={searchText(project)}
+          class="ui-card group p-5 sm:p-6"
+        >
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="badge badge--blue">{statusBadgeLabel(project.status)}</span>
+            <span class="badge badge--neutral">{project.category}</span>
+            <span class="text-xs text-[var(--text-muted)]">{project.hostname ?? project.url.replace(/^https?:\/\//, '')}</span>
+            <span class="ml-auto text-xs text-[var(--text-muted)]">{statusLabel(project.status)}</span>
+          </div>
+
+          <div class="mt-4 flex items-center gap-3">
+            <div class="ui-inset flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden">
+              <img
+                src={project.icon}
+                alt=""
+                width="44"
+                height="44"
+                loading="lazy"
+                class="h-8 w-8 rounded-lg object-contain"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <span class="hidden h-full w-full items-center justify-center text-sm font-bold text-[var(--accent)]">
+                {project.name.slice(0, 1)}
+              </span>
+            </div>
+            <h2 class="text-lg font-bold leading-snug tracking-tight text-[var(--text-primary)]">
+              {project.name}
+            </h2>
+          </div>
+
+          <p class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">{project.description}</p>
+
+          <div class="ui-inset mt-4 flex items-center gap-2 px-3 py-2.5">
+            <span class="badge badge--neutral">Link</span>
+            <span class="truncate text-xs text-[var(--text-secondary)]">{project.url}</span>
+          </div>
+
+          <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-default)] pt-4">
+            <div class="flex flex-wrap gap-1.5">
+              {project.platforms.map((pf) => (
+                <span class="badge badge--blue">{pf}</span>
+              ))}
+              <span class="badge badge--neutral">YunYun</span>
+            </div>
+            <a
+              href={project.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="accent-link inline-flex items-center gap-1.5 text-sm"
+            >
+              <span>서비스 열기</span>
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17 17 7" />
+                <path d="M7 7h10v10" />
+              </svg>
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  interface LauncherProject {
+    id: string;
+    name: string;
+    description: string;
+    url: string;
+    hostname?: string;
+    category: string;
+    platforms: string[];
+    status: 'live' | 'beta' | 'coming_soon';
+    icon: string;
+  }
+
+  const gridEl = document.getElementById('launcher-grid');
+  const filtersEl = document.getElementById('launcher-filters');
+  const countEl = document.getElementById('launcher-count');
+  const searchEl = document.getElementById('launcher-search') as HTMLInputElement | null;
+
+  let activeStatus = 'all';
+  let activePlatform = '전체';
+  let query = '';
+  let totalCount = gridEl?.querySelectorAll('.ui-card').length ?? 0;
+
+  function escapeHtml(text: string): string {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  function statusLabel(status: string): string {
+    if (status === 'beta') return '베타';
+    if (status === 'coming_soon') return '준비 중';
+    return '운영 중';
+  }
+
+  function statusBadgeLabel(status: string): string {
+    if (status === 'beta') return 'BETA';
+    if (status === 'coming_soon') return 'SOON';
+    return 'LIVE';
+  }
+
+  function searchText(p: LauncherProject): string {
+    return [p.name, p.description, p.category, p.hostname || p.url, ...(p.platforms || [])].join(' ').toLowerCase();
+  }
+
+  function applyFilters() {
+    if (!gridEl) return;
+    let visible = 0;
+    gridEl.querySelectorAll<HTMLElement>('.ui-card').forEach((card) => {
+      const status = card.dataset.status ?? '';
+      const platforms = (card.dataset.platforms ?? '').split(',').map((s) => s.trim());
+      const text = card.dataset.search ?? '';
+      const show =
+        (activeStatus === 'all' || (activeStatus === 'beta' ? status !== 'live' : status === activeStatus)) &&
+        (activePlatform === '전체' || platforms.includes(activePlatform)) &&
+        (!query || text.includes(query));
+      card.classList.toggle('hidden', !show);
+      if (show) visible += 1;
+    });
+    if (countEl) countEl.textContent = `Showing ${visible} of ${totalCount}`;
+  }
+
+  function setActive(selector: string, current: HTMLElement) {
+    document.querySelectorAll<HTMLElement>(selector).forEach((btn) => {
+      const active = btn === current;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.classList.toggle('pill--active', active);
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-status-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeStatus = btn.dataset.statusFilter ?? 'all';
+      setActive('[data-status-filter]', btn);
+      applyFilters();
+    });
+  });
+
+  function bindPlatformButtons() {
+    if (!filtersEl) return;
+    filtersEl.querySelectorAll<HTMLElement>('[data-platform-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activePlatform = btn.dataset.platformFilter ?? '전체';
+        setActive('[data-platform-filter]', btn);
+        applyFilters();
+      });
+    });
+  }
+
+  bindPlatformButtons();
+  searchEl?.addEventListener('input', () => {
+    query = (searchEl.value || '').trim().toLowerCase();
+    applyFilters();
+  });
+
+  function renderCards(projects: LauncherProject[]) {
+    if (!gridEl || !filtersEl) return;
+
+    const platforms = ['전체', ...Array.from(new Set(projects.flatMap((p) => p.platforms || ['Web'])))];
+    if (!platforms.includes(activePlatform)) activePlatform = '전체';
+
+    filtersEl.innerHTML = platforms
+      .map((pf, idx) => {
+        const active = pf === activePlatform;
+        const count = pf === '전체' ? projects.length : projects.filter((p) => (p.platforms || []).includes(pf)).length;
+        return `<button type="button" data-platform-filter="${escapeHtml(pf)}" aria-pressed="${active}" class="pill${active ? ' pill--active' : ''}">${escapeHtml(pf)}${idx > 0 ? `<span class="text-[11px] opacity-70">${count}</span>` : ''}</button>`;
+      })
+      .join('');
+
+    gridEl.innerHTML = projects
+      .map((p) => {
+        const host = p.hostname || p.url.replace(/^https?:\/\//, '');
+        const pfTags = (p.platforms || ['Web'])
+          .map((pf) => `<span class="badge badge--blue">${escapeHtml(pf)}</span>`)
+          .join('');
+        const initial = escapeHtml((p.name || 'Y').slice(0, 1));
+
+        return `
+          <article data-status="${escapeHtml(p.status)}" data-platforms="${escapeHtml((p.platforms || []).join(','))}" data-search="${escapeHtml(searchText(p))}" class="ui-card group p-5 sm:p-6">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="badge badge--blue">${statusBadgeLabel(p.status)}</span>
+              <span class="badge badge--neutral">${escapeHtml(p.category)}</span>
+              <span class="text-xs text-[var(--text-muted)]">${escapeHtml(host)}</span>
+              <span class="ml-auto text-xs text-[var(--text-muted)]">${statusLabel(p.status)}</span>
+            </div>
+            <div class="mt-4 flex items-center gap-3">
+              <div class="ui-inset flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden">
+                <img src="${escapeHtml(p.icon)}" alt="" width="44" height="44" loading="lazy" class="h-8 w-8 rounded-lg object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                <span class="hidden h-full w-full items-center justify-center text-sm font-bold text-[var(--accent)]">${initial}</span>
+              </div>
+              <h2 class="text-lg font-bold leading-snug tracking-tight text-[var(--text-primary)]">${escapeHtml(p.name)}</h2>
+            </div>
+            <p class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">${escapeHtml(p.description)}</p>
+            <div class="ui-inset mt-4 flex items-center gap-2 px-3 py-2.5">
+              <span class="badge badge--neutral">Link</span>
+              <span class="truncate text-xs text-[var(--text-secondary)]">${escapeHtml(p.url)}</span>
+            </div>
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-default)] pt-4">
+              <div class="flex flex-wrap gap-1.5">${pfTags}<span class="badge badge--neutral">YunYun</span></div>
+              <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="accent-link inline-flex items-center gap-1.5 text-sm">
+                <span>서비스 열기</span>
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7" />
+                  <path d="M7 7h10v10" />
+                </svg>
+              </a>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+
+    totalCount = projects.length;
+    bindPlatformButtons();
+    applyFilters();
+  }
+
+  applyFilters();
+
+  fetch('/projects.json', { cache: 'default' })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (data && Array.isArray(data.projects) && data.projects.length > 0) {
+        const current = Array.from(document.querySelectorAll('.ui-card h2'))
+          .map((el) => el.textContent?.trim())
+          .join('|');
+        const next = data.projects.map((p: LauncherProject) => p.name.trim()).join('|');
+        if (current !== next) renderCards(data.projects);
+      }
+    })
+    .catch(() => {
+      // 빌드 시 사전 렌더링된 카드 유지
+    });
+</script>

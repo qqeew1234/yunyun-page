@@ -1,0 +1,113 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { ADSENSE, BUSINESS, SITE } from '../config/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
+}
+
+const {
+  title,
+  description = SITE.description,
+  ogType = 'website',
+  noindex = false,
+  jsonLd,
+} = Astro.props;
+
+const pageTitle = title ? `${title} | ${SITE.name} (${SITE.domain})` : `${SITE.name} (${SITE.domain}) — ${SITE.tagline}`;
+const canonicalUrl = new URL(Astro.url.pathname, SITE.url).href;
+
+const defaultSchemas: Array<Record<string, unknown>> = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: BUSINESS.companyName,
+    alternateName: BUSINESS.englishName,
+    url: SITE.url,
+    email: BUSINESS.email,
+    taxID: BUSINESS.registrationNumber,
+    foundingDate: BUSINESS.openingDateIso,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: `${SITE.name} (${SITE.domain})`,
+    url: SITE.url,
+    inLanguage: 'ko-KR',
+    description: SITE.description,
+  },
+];
+
+const structuredData = jsonLd ?? defaultSchemas;
+
+// intelligence-update 방식: localStorage 값(light/dark/없음=auto) + 시스템 설정으로 FOUC 없이 .dark 적용
+const THEME_INIT = `(function(){try{var t=localStorage.getItem("yunyun:theme");var d=t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);var m=document.querySelector('meta[name="theme-color"]');if(m){m.setAttribute("content",d?"#18191b":"#f6f7f9");}}catch(e){}})();`;
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f6f7f9" />
+    <script is:inline set:html={THEME_INIT}></script>
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:site_name" content={`${SITE.name} (${SITE.domain})`} />
+    <meta property="og:locale" content={SITE.locale} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+    />
+
+    {ADSENSE.isEnabled && (
+      <>
+        <meta name="google-adsense-account" content={ADSENSE.publisherId} />
+        <script
+          async
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE.publisherId}`}
+          crossorigin="anonymous"
+        ></script>
+      </>
+    )}
+
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </head>
+  <body
+    class="matte-canvas flex min-h-screen flex-col text-[var(--text-primary)] antialiased selection:bg-blue-500/25 dark:selection:bg-blue-400/30"
+  >
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[var(--accent-solid)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+    >
+      본문 바로가기
+    </a>
+
+    <Header />
+
+    <main id="main-content" class="flex-1">
+      <slot />
+    </main>
+
+    <Footer />
+  </body>
+</html>

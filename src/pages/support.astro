@@ -1,0 +1,146 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import { BUSINESS, SITE } from '../config/site';
+import projectsData from '../data/projects.generated.json';
+---
+
+<BaseLayout
+  title="고객지원"
+  description="윤윤(YunYun)이 운영하는 모든 웹 서비스와 앱(진짜 피부과 찾기, FeedLog, 일요일 요정 등)의 고객지원, 오류 제보, 데이터 삭제 문의 안내입니다."
+>
+  <PageHero
+    eyebrow="Customer Support"
+    title="윤윤 서비스 고객지원"
+    description={`${BUSINESS.companyName}(${SITE.domain})이 개발·운영하는 모든 웹 서비스 및 모바일·미니앱의 이용 안내, 장애 제보, 개인정보 및 데이터 삭제 요청을 처리합니다.`}
+  />
+
+  <section class="mx-auto max-w-4xl px-5 py-12 sm:py-14">
+    <!-- Primary Support Contact -->
+    <div class="ui-panel p-6 sm:p-8">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="badge badge--blue">Support Channel</span>
+        <span class="badge badge--neutral">공식 이메일</span>
+      </div>
+      <div class="mt-4 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+        <div>
+          <h2 class="text-xl font-bold text-[var(--text-primary)]">공식 고객지원 이메일</h2>
+          <p class="mt-2 text-2xl font-bold tracking-tight text-[var(--text-primary)]">{BUSINESS.email}</p>
+          <p class="mt-2 text-sm text-[var(--text-secondary)]">
+            영업일 기준 평균 1~2일 이내에 운영팀이 확인 후 회신합니다.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <a
+            href={`mailto:${BUSINESS.email}?subject=${encodeURIComponent('[윤윤 고객지원] 문의드립니다')}`}
+            class="btn-primary"
+          >
+            이메일 문의하기
+          </a>
+          <button
+            id="support-copy-email"
+            type="button"
+            data-email={BUSINESS.email}
+            class="pill px-4"
+          >
+            주소 복사
+          </button>
+        </div>
+      </div>
+      <p id="support-copy-status" class="mt-3 min-h-[20px] text-xs font-medium text-[var(--accent)]" aria-live="polite"></p>
+    </div>
+
+    <!-- Supported Services Directory -->
+    <div class="mt-10">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 class="text-xl font-bold text-[var(--text-primary)]">지원 대상 서비스 목록</h2>
+        <span class="badge badge--blue">{projectsData.projects.length} services</span>
+      </div>
+      <p class="mt-1.5 text-sm text-[var(--text-secondary)]">
+        아래 서비스 이용 중 발생한 문제나 개선 의견은 서비스명과 함께 공식 지원 이메일로 보내주세요.
+      </p>
+
+      <div class="mt-5 grid gap-4 sm:grid-cols-2">
+        {projectsData.projects.map((project) => (
+          <div class="ui-card flex flex-col justify-between p-5">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-base font-bold text-[var(--text-primary)]">{project.name}</h3>
+                <span class="badge badge--neutral">{project.category}</span>
+              </div>
+              <p class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">{project.description}</p>
+            </div>
+            <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--border-default)] pt-3 text-xs">
+              <span class="truncate font-medium text-[var(--text-muted)]">{project.hostname ?? project.url}</span>
+              <a
+                href={project.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="accent-link shrink-0"
+              >
+                서비스 열기 ↗
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- Store Review & Data Deletion / Bug Report Guides -->
+    <div class="mt-6 grid gap-4 md:grid-cols-2">
+      <div class="ui-panel p-6">
+        <div class="flex items-center gap-2">
+          <span class="badge badge--blue">Report</span>
+          <h2 class="text-base font-bold text-[var(--text-primary)]">오류 제보 시 함께 알려주실 내용</h2>
+        </div>
+        <ul class="mt-4 space-y-2 text-sm text-[var(--text-secondary)]">
+          <li>• 이용 중인 서비스 이름 및 접속 URL</li>
+          <li>• 사용 기기(iOS / Android / PC) 및 브라우저·앱 환경</li>
+          <li>• 오류가 발생한 시점과 재현 순서(가능한 경우 화면 캡처)</li>
+        </ul>
+      </div>
+
+      <div class="ui-panel p-6">
+        <div class="flex items-center gap-2">
+          <span class="badge badge--neutral">Privacy</span>
+          <h2 class="text-base font-bold text-[var(--text-primary)]">데이터·알림 구독 삭제 요청</h2>
+        </div>
+        <p class="mt-4 text-sm leading-relaxed text-[var(--text-secondary)]">
+          푸시 알림 구독, 문의 내역 등 개인과 연관된 데이터의 열람 또는 삭제를 원하시는 경우
+          <a href={`mailto:${BUSINESS.email}`} class="accent-link underline underline-offset-2">{BUSINESS.email}</a>로
+          요청해 주시면 본인 확인 후 지체 없이 파기 처리합니다.
+        </p>
+      </div>
+    </div>
+
+    <!-- Policy Links -->
+    <div class="ui-panel mt-6 flex flex-wrap items-center justify-between gap-4 p-6">
+      <div>
+        <h2 class="text-base font-bold text-[var(--text-primary)]">약관 및 개인정보 보호 기준</h2>
+        <p class="mt-1 text-sm text-[var(--text-secondary)]">각 스토어 심사 및 서비스 이용 기준 문서를 확인하실 수 있습니다.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="/privacy" class="pill px-4">개인정보처리방침</a>
+        <a href="/terms" class="pill px-4">이용약관</a>
+        <a href="/contact" class="btn-primary">일반 문의</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const copyBtn = document.getElementById('support-copy-email') as HTMLButtonElement | null;
+  const statusEl = document.getElementById('support-copy-status');
+
+  if (copyBtn && statusEl) {
+    copyBtn.addEventListener('click', async () => {
+      const email = copyBtn.dataset.email ?? '';
+      try {
+        await navigator.clipboard.writeText(email);
+        statusEl.textContent = `${email} 주소가 클립보드에 복사되었습니다.`;
+      } catch {
+        statusEl.textContent = `직접 복사해 주세요: ${email}`;
+      }
+    });
+  }
+</script>

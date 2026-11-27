@@ -1,0 +1,596 @@
+(() => {
+  'use strict';
+
+  const currentScript = document.currentScript;
+  const ds = (currentScript && currentScript.dataset) || {};
+
+  const CONFIG = {
+    hubUrl: 'https://yunyun.page',
+    apiUrl: ds.api || 'https://yunyun.page/projects.json',
+    position: ds.position === 'bottom-right' ? 'bottom-right' : 'top-right',
+    offsetTop: ds.offsetTop || '12px',
+    offsetRight: ds.offsetRight || '12px',
+    offsetBottom: ds.offsetBottom || '16px',
+    mountSelector: ds.mount || '',
+    hideInWebView: ds.hideInWebview !== 'false',
+    cacheKey: 'yunyun_nav_projects_v1',
+  };
+
+  const FALLBACK_PROJECTS = [
+    {
+      id: 'derm',
+      name: '진짜 피부과 찾기',
+      description: '건강보험심사평가원 공공데이터 기반 피부과 전문의 의원 위치·지도 검색 서비스',
+      url: 'https://derm.yunyun.page',
+      hostname: 'derm.yunyun.page',
+      platforms: ['Web', 'PWA'],
+      status: 'live',
+      icon: 'https://derm.yunyun.page/app-icon.png',
+    },
+    {
+      id: 'feedlog',
+      name: 'FeedLog',
+      description: '전문 분야의 심층 기술 노트(Note)와 업계 동향(News)을 타임라인으로 축적하는 퍼블릭 지식 아카이브',
+      url: 'https://feedlog.yunyun.page',
+      hostname: 'feedlog.yunyun.page',
+      platforms: ['Web', 'RSS'],
+      status: 'live',
+      icon: 'https://feedlog.yunyun.page/favicon.svg',
+    },
+    {
+      id: 'sundaynotification',
+      name: '일요일 요정',
+      description: '이번 주 썬데이 메이플 이벤트 소식과 푸시 알림을 한눈에 확인하는 주간 알리미',
+      url: 'https://sundaynotification.yunyun.page',
+      hostname: 'sundaynotification.yunyun.page',
+      platforms: ['Web', 'PWA'],
+      status: 'live',
+      icon: 'https://sundaynotification.yunyun.page/favicon.png',
+    },
+  ];
+
+  function shouldHideForInApp() {
+    if (!CONFIG.hideInWebView) return false;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('hideNav') === '1' || params.get('embed') === '1' || params.get('miniapp') === '1') {
+        return true;
+      }
+    } catch {
+      // ignore URL parsing error
+    }
+    if (window.__APPS_IN_TOSS__ || window.ReactNativeWebView) return true;
+    const ua = navigator.userAgent || '';
+    return /TossApp|AppsInToss|KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|;\s*wv\)/i.test(ua);
+  }
+
+  if (shouldHideForInApp()) return;
+  if (document.querySelector('yunyun-app-switcher')) return;
+
+  function detectDarkMode() {
+    const html = document.documentElement;
+    const body = document.body;
+    const attrTheme = (html.getAttribute('data-theme') || (body && body.getAttribute('data-theme')) || '').toLowerCase();
+    if (attrTheme === 'dark') return true;
+    if (attrTheme === 'light') return false;
+    if (html.classList.contains('dark') || (body && body.classList.contains('dark'))) return true;
+    if (html.classList.contains('light') || (body && body.classList.contains('light'))) return false;
+    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+
+  function safeHost(urlStr) {
+    try {
+      return new URL(urlStr).hostname.toLowerCase();
+    } catch {
+      return '';
+    }
+  }
+
+  function escapeText(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  class YunyunAppSwitcher extends HTMLElement {
+    constructor() {
+      super();
+      this._shadow = this.attachShadow({ mode: 'open' });
+      this._isOpen = false;
+      this._projects = this._loadCachedProjects();
+      this._onDocClick = this._handleDocClick.bind(this);
+      this._onKeyDown = this._handleKeyDown.bind(this);
+      this._onThemeChange = this._applyTheme.bind(this);
+    }
+
+    _loadCachedProjects() {
+      try {
+        const raw = localStorage.getItem(CONFIG.cacheKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.projects) && parsed.projects.length > 0) {
+            return parsed.projects;
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+      return FALLBACK_PROJECTS;
+    }
+
+    connectedCallback() {
+      this._render();
+      this._applyTheme();
+      this._fetchProjects();
+
+      document.addEventListener('click', this._onDocClick, true);
+      document.addEventListener('keydown', this._onKeyDown);
+
+      if (window.matchMedia) {
+        this._mq = window.matchMedia('(prefers-color-scheme: dark)');
+        if (this._mq.addEventListener) {
+          this._mq.addEventListener('change', this._onThemeChange);
+        }
+      }
+
+      this._observer = new MutationObserver(this._onThemeChange);
+      this._observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme', 'class'],
+      });
+      if (document.body) {
+        this._observer.observe(document.body, {
+          attributes: true,
+          attributeFilter: ['data-theme', 'class'],
+        });
+      }
+    }
+
+    disconnectedCallback() {
+      document.removeEventListener('click', this._onDocClick, true);
+      document.removeEventListener('keydown', this._onKeyDown);
+      if (this._mq && this._mq.removeEventListener) {
+        this._mq.removeEventListener('change', this._onThemeChange);
+      }
+      if (this._observer) this._observer.disconnect();
+    }
+
+    _applyTheme() {
+      const dark = detectDarkMode();
+      const wrap = this._shadow.querySelector('.yy-wrap');
+      if (wrap) {
+        wrap.classList.toggle('yy-dark', dark);
+      }
+    }
+
+    _handleDocClick(e) {
+      if (!this._isOpen) return;
+      const path = e.composedPath ? e.composedPath() : [];
+      if (!path.includes(this)) {
+        this._setOpen(false);
+      }
+    }
+
+    _handleKeyDown(e) {
+      if (e.key === 'Escape' && this._isOpen) {
+        this._setOpen(false);
+        const btn = this._shadow.querySelector('.yy-trigger');
+        if (btn) btn.focus();
+      }
+    }
+
+    _setOpen(next) {
+      this._isOpen = next;
+      const btn = this._shadow.querySelector('.yy-trigger');
+      const panel = this._shadow.querySelector('.yy-panel');
+      if (btn) btn.setAttribute('aria-expanded', String(next));
+      if (panel) panel.classList.toggle('yy-open', next);
+    }
+
+    async _fetchProjects() {
+      try {
+        const res = await fetch(CONFIG.apiUrl, { mode: 'cors', credentials: 'omit' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && Array.isArray(data.projects) && data.projects.length > 0) {
+          this._projects = data.projects;
+          try {
+            localStorage.setItem(
+              CONFIG.cacheKey,
+              JSON.stringify({ projects: data.projects, ts: Date.now() })
+            );
+          } catch {
+            // ignore storage quota errors
+          }
+          this._renderList();
+        }
+      } catch {
+        // retain cached/fallback list
+      }
+    }
+
+    _renderList() {
+      const listEl = this._shadow.querySelector('.yy-list');
+      if (!listEl) return;
+      const currentHost = window.location.hostname.toLowerCase();
+
+      listEl.innerHTML = this._projects
+        .map((p) => {
+          const itemHost = (p.hostname || safeHost(p.url)).toLowerCase();
+          const isCurrent = itemHost && itemHost === currentHost;
+          const initial = escapeText((p.name || 'Y').slice(0, 1));
+          return `
+            <a class="yy-item ${isCurrent ? 'yy-current' : ''}" href="${escapeText(p.url)}" ${
+            isCurrent ? 'aria-current="page"' : ''
+          }>
+              <span class="yy-item-icon">
+                <img src="${escapeText(p.icon)}" alt="" width="24" height="24" loading="lazy" />
+                <span class="yy-item-fallback">${initial}</span>
+              </span>
+              <span class="yy-item-body">
+                <span class="yy-item-top">
+                  <span class="yy-item-name">${escapeText(p.name)}</span>
+                  ${isCurrent ? '<span class="yy-badge">현재 이용 중</span>' : ''}
+                </span>
+                <span class="yy-item-desc">${escapeText(p.description)}</span>
+              </span>
+            </a>
+          `;
+        })
+        .join('');
+
+      listEl.querySelectorAll('img').forEach((img) => {
+        img.addEventListener('error', () => {
+          img.style.display = 'none';
+          const fallback = img.nextElementSibling;
+          if (fallback) fallback.style.display = 'flex';
+        });
+      });
+    }
+
+    _render() {
+      const isInline = Boolean(CONFIG.mountSelector);
+      const isBottom = CONFIG.position === 'bottom-right';
+      const currentHost = window.location.hostname.toLowerCase();
+      const isHubCurrent = currentHost === 'yunyun.page' || currentHost === 'www.yunyun.page';
+
+      const posCss = isInline
+        ? 'position: relative; display: inline-block;'
+        : isBottom
+        ? `position: fixed; right: calc(${CONFIG.offsetRight} + env(safe-area-inset-right, 0px)); bottom: calc(${CONFIG.offsetBottom} + env(safe-area-inset-bottom, 0px)); z-index: 2147483000;`
+        : `position: fixed; top: calc(${CONFIG.offsetTop} + env(safe-area-inset-top, 0px)); right: calc(${CONFIG.offsetRight} + env(safe-area-inset-right, 0px)); z-index: 2147483000;`;
+
+      const panelPosCss = isBottom
+        ? 'bottom: 54px; right: 0; transform-origin: bottom right;'
+        : 'top: 54px; right: 0; transform-origin: top right;';
+
+      this._shadow.innerHTML = `
+        <style>
+          :host {
+            all: initial;
+            font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+          }
+          .yy-wrap {
+            ${posCss}
+            --yy-bg: rgba(255, 255, 255, 0.94);
+            --yy-panel-bg: #ffffff;
+            --yy-border: #e3e6eb;
+            --yy-text: #181a1f;
+            --yy-muted: #8b929d;
+            --yy-hover: #f1f3f6;
+            --yy-accent: #2563eb;
+            --yy-accent-soft: #ecf2ff;
+            --yy-shadow: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+            color: var(--yy-text);
+            word-break: keep-all;
+            overflow-wrap: break-word;
+          }
+          .yy-wrap.yy-dark {
+            --yy-bg: rgba(30, 32, 35, 0.9);
+            --yy-panel-bg: #1e2023;
+            --yy-border: #34373c;
+            --yy-text: #ededee;
+            --yy-muted: #7c838b;
+            --yy-hover: #24262a;
+            --yy-accent: #60a5fa;
+            --yy-accent-soft: #1c3252;
+            --yy-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+          }
+          .yy-trigger {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            border: 1px solid var(--yy-border);
+            background: var(--yy-bg);
+            color: var(--yy-text);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+            transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+            padding: 0;
+          }
+          .yy-trigger:hover {
+            background: var(--yy-hover);
+            transform: translateY(-1px);
+          }
+          .yy-trigger:focus-visible {
+            outline: 2px solid var(--yy-accent);
+            outline-offset: 2px;
+          }
+          .yy-panel {
+            position: absolute;
+            ${panelPosCss}
+            width: min(328px, calc(100vw - 24px));
+            background: var(--yy-panel-bg);
+            border: 1px solid var(--yy-border);
+            border-radius: 16px;
+            box-shadow: var(--yy-shadow);
+            padding: 10px;
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(0.96);
+            transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+            box-sizing: border-box;
+          }
+          .yy-panel.yy-open {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+          }
+          .yy-hub-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: var(--yy-accent-soft);
+            color: var(--yy-text);
+            text-decoration: none;
+            border: 1px solid transparent;
+            transition: border-color 0.15s ease;
+          }
+          .yy-hub-link:hover {
+            border-color: var(--yy-accent);
+          }
+          .yy-hub-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+          }
+          .yy-hub-mark {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            flex-shrink: 0;
+          }
+          .yy-hub-title {
+            font-size: 13px;
+            font-weight: 700;
+            display: block;
+            line-height: 1.3;
+          }
+          .yy-hub-sub {
+            font-size: 12px;
+            color: var(--yy-muted);
+            display: block;
+            line-height: 1.3;
+          }
+          .yy-section-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--yy-muted);
+            padding: 10px 8px 6px;
+          }
+          .yy-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-height: 55vh;
+            overflow-y: auto;
+          }
+          .yy-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 9px 10px;
+            border-radius: 11px;
+            text-decoration: none;
+            color: var(--yy-text);
+            min-height: 44px;
+            box-sizing: border-box;
+            transition: background-color 0.14s ease;
+          }
+          .yy-item:hover {
+            background: var(--yy-hover);
+          }
+          .yy-item.yy-current {
+            background: var(--yy-hover);
+          }
+          .yy-item-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid var(--yy-border);
+            background: var(--yy-panel-bg);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            overflow: hidden;
+            margin-top: 1px;
+          }
+          .yy-item-icon img {
+            width: 22px;
+            height: 22px;
+            object-fit: contain;
+            border-radius: 5px;
+          }
+          .yy-item-fallback {
+            display: none;
+            width: 100%;
+            height: 100%;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--yy-accent);
+          }
+          .yy-item-body {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            flex: 1;
+          }
+          .yy-item-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+          }
+          .yy-item-name {
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.35;
+          }
+          .yy-item-desc {
+            font-size: 12px;
+            color: var(--yy-muted);
+            line-height: 1.4;
+            margin-top: 2px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+          }
+          .yy-badge {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--yy-accent);
+            background: var(--yy-accent-soft);
+            border: 1px solid var(--yy-accent-soft);
+            padding: 3px 8px;
+            border-radius: 6px;
+            flex-shrink: 0;
+          }
+          .yy-footer {
+            margin-top: 8px;
+            padding: 8px 8px 2px;
+            border-top: 1px solid var(--yy-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+          }
+          .yy-footer a {
+            color: var(--yy-muted);
+            text-decoration: none;
+            font-weight: 500;
+            padding: 4px 6px;
+            border-radius: 6px;
+          }
+          .yy-footer a:hover {
+            color: var(--yy-accent);
+            background: var(--yy-hover);
+          }
+        </style>
+
+        <div class="yy-wrap">
+          <button
+            type="button"
+            class="yy-trigger"
+            aria-label="윤윤 서비스 전체 메뉴"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            title="윤윤 서비스 허브"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="5" cy="5" r="2" />
+              <circle cx="12" cy="5" r="2" />
+              <circle cx="19" cy="5" r="2" />
+              <circle cx="5" cy="12" r="2" />
+              <circle cx="12" cy="12" r="2" />
+              <circle cx="19" cy="12" r="2" />
+              <circle cx="5" cy="19" r="2" />
+              <circle cx="12" cy="19" r="2" />
+              <circle cx="19" cy="19" r="2" />
+            </svg>
+          </button>
+
+          <div class="yy-panel" role="menu" aria-label="윤윤 서비스 목록">
+            <a class="yy-hub-link" href="${CONFIG.hubUrl}">
+              <span class="yy-hub-left">
+                <svg class="yy-hub-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <rect width="64" height="64" rx="18" fill="#2563EB" />
+                  <path d="M19 20L32 35L45 20" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M32 35V47" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" />
+                  <circle cx="46" cy="44" r="5" fill="#FFFFFF" />
+                </svg>
+                <span>
+                  <span class="yy-hub-title">윤윤 메인 허브</span>
+                  <span class="yy-hub-sub">yunyun.page</span>
+                </span>
+              </span>
+              ${
+                isHubCurrent
+                  ? '<span class="yy-badge">현재 이용 중</span>'
+                  : '<span class="yy-hub-sub" style="font-weight:600;">열기 →</span>'
+              }
+            </a>
+
+            <div class="yy-section-label">운영 중인 서비스</div>
+            <div class="yy-list"></div>
+
+            <div class="yy-footer">
+              <a href="${CONFIG.hubUrl}/support">고객지원</a>
+              <a href="${CONFIG.hubUrl}/privacy">개인정보처리방침</a>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const trigger = this._shadow.querySelector('.yy-trigger');
+      if (trigger) {
+        trigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this._setOpen(!this._isOpen);
+        });
+      }
+
+      this._renderList();
+    }
+  }
+
+  if (!customElements.get('yunyun-app-switcher')) {
+    customElements.define('yunyun-app-switcher', YunyunAppSwitcher);
+  }
+
+  function mountSwitcher() {
+    if (document.querySelector('yunyun-app-switcher')) return;
+    const el = document.createElement('yunyun-app-switcher');
+    if (CONFIG.mountSelector) {
+      const target = document.querySelector(CONFIG.mountSelector);
+      if (target) {
+        target.appendChild(el);
+        return;
+      }
+    }
+    (document.body || document.documentElement).appendChild(el);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountSwitcher, { once: true });
+  } else {
+    mountSwitcher();
+  }
+})();
