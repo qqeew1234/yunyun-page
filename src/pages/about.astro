@@ -2,6 +2,9 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import { BUSINESS, SITE } from '../config/site';
+import projectsData from '../data/projects.generated.json';
+
+const serviceNames = projectsData.projects.map((p) => p.name);
 ---
 
 <BaseLayout
@@ -16,16 +19,15 @@ import { BUSINESS, SITE } from '../config/site';
 
   <section class="mx-auto max-w-4xl px-5 py-12 sm:py-14">
     <div class="ui-panel p-6 sm:p-8">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="badge badge--blue">Official</span>
-        <span class="badge badge--neutral">Hub</span>
-      </div>
-      <div class="prose prose-yunyun mt-4 max-w-none">
-        <h2>운영 목적 및 허브 구조</h2>
+      <div class="prose prose-yunyun max-w-none">
+        <h2 class="mt-0!">운영 목적 및 허브 구조</h2>
         <p>
-          <strong>{BUSINESS.companyName}({BUSINESS.englishName})</strong>은 <strong>진짜 피부과 찾기</strong>,
-          <strong>FeedLog</strong>, <strong>일요일 요정</strong> 등 일상과 정보 탐색에 실용적인 웹 서비스와 앱을
-          직접 설계·운영하는 스튜디오입니다.
+          <strong>{BUSINESS.companyName}({BUSINESS.englishName})</strong>은
+          {serviceNames.map((name, idx) => (
+            <>
+              <strong>{name}</strong>{idx < serviceNames.length - 1 ? ', ' : ''}
+            </>
+          ))} 등 일상과 정보 탐색에 실용적인 웹 서비스와 앱을 직접 설계·운영하는 스튜디오입니다.
         </p>
         <p>
           각 서비스가 서로 다른 하위 도메인(<code>*.{SITE.domain}</code>)에서 독립적으로 운영되더라도,

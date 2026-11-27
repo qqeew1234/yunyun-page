@@ -275,11 +275,11 @@
           }
           .yy-wrap {
             ${posCss}
-            --yy-bg: rgba(255, 255, 255, 0.94);
+            --yy-bg: rgba(255, 255, 255, 0.92);
             --yy-panel-bg: #ffffff;
             --yy-border: #e3e6eb;
             --yy-text: #181a1f;
-            --yy-muted: #8b929d;
+            --yy-muted: #5f6672;
             --yy-hover: #f1f3f6;
             --yy-accent: #2563eb;
             --yy-accent-soft: #ecf2ff;
@@ -293,7 +293,7 @@
             --yy-panel-bg: #1e2023;
             --yy-border: #34373c;
             --yy-text: #ededee;
-            --yy-muted: #7c838b;
+            --yy-muted: #a7adb4;
             --yy-hover: #24262a;
             --yy-accent: #60a5fa;
             --yy-accent-soft: #1c3252;

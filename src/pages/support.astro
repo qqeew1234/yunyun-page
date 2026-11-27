@@ -19,7 +19,7 @@ import projectsData from '../data/projects.generated.json';
     <!-- Primary Support Contact -->
     <div class="ui-panel p-6 sm:p-8">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="badge badge--blue">Support Channel</span>
+        <span class="badge badge--blue">고객지원</span>
         <span class="badge badge--neutral">공식 이메일</span>
       </div>
       <div class="mt-4 flex flex-col justify-between gap-6 md:flex-row md:items-end">
@@ -54,7 +54,7 @@ import projectsData from '../data/projects.generated.json';
     <div class="mt-10">
       <div class="flex flex-wrap items-center gap-2">
         <h2 class="text-xl font-bold text-[var(--text-primary)]">지원 대상 서비스 목록</h2>
-        <span class="badge badge--blue">{projectsData.projects.length} services</span>
+        <span class="badge badge--blue">{projectsData.projects.length}개 서비스</span>
       </div>
       <p class="mt-1.5 text-sm text-[var(--text-secondary)]">
         아래 서비스 이용 중 발생한 문제나 개선 의견은 서비스명과 함께 공식 지원 이메일로 보내주세요.
@@ -76,9 +76,13 @@ import projectsData from '../data/projects.generated.json';
                 href={project.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="accent-link shrink-0"
+                class="accent-link inline-flex shrink-0 items-center gap-1"
               >
-                서비스 열기 ↗
+                <span>서비스 열기</span>
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7" />
+                  <path d="M7 7h10v10" />
+                </svg>
               </a>
             </div>
           </div>
@@ -90,7 +94,7 @@ import projectsData from '../data/projects.generated.json';
     <div class="mt-6 grid gap-4 md:grid-cols-2">
       <div class="ui-panel p-6">
         <div class="flex items-center gap-2">
-          <span class="badge badge--blue">Report</span>
+          <span class="badge badge--blue">오류 제보</span>
           <h2 class="text-base font-bold text-[var(--text-primary)]">오류 제보 시 함께 알려주실 내용</h2>
         </div>
         <ul class="mt-4 space-y-2 text-sm text-[var(--text-secondary)]">
@@ -102,7 +106,7 @@ import projectsData from '../data/projects.generated.json';
 
       <div class="ui-panel p-6">
         <div class="flex items-center gap-2">
-          <span class="badge badge--neutral">Privacy</span>
+          <span class="badge badge--neutral">개인정보</span>
           <h2 class="text-base font-bold text-[var(--text-primary)]">데이터·알림 구독 삭제 요청</h2>
         </div>
         <p class="mt-4 text-sm leading-relaxed text-[var(--text-secondary)]">

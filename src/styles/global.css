@@ -236,14 +236,13 @@
   .badge {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 3px 8px;
+    gap: 5px;
+    padding: 3px 9px;
     border-radius: 6px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
     line-height: 1.4;
-    text-transform: uppercase;
     white-space: nowrap;
   }
 
@@ -301,6 +300,72 @@
     color: var(--accent-hover);
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  /* 헤더 경량 내비게이션 탭 */
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 6px 14px;
+    border-radius: 10px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background-color 0.16s ease, color 0.16s ease;
+  }
+
+  .nav-link:hover {
+    background: var(--bg-inset);
+    color: var(--text-primary);
+  }
+
+  .nav-link.is-active,
+  .nav-link.is-active:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* 푸터 차분한 보조 링크 */
+  .footer-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    color: var(--text-secondary);
+    transition: color 0.16s ease;
+  }
+
+  .footer-link:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* 카드 하단 '서비스 열기' 액션 */
+  .service-open-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 40px;
+    padding: 7px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+
+  .service-open-btn:hover {
+    background: var(--accent-solid);
+    border-color: transparent;
+    color: #ffffff;
   }
 
   .eyebrow {
