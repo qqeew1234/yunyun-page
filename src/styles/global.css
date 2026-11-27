@@ -64,6 +64,8 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    scrollbar-gutter: stable;
+    background-color: var(--bg-canvas);
     font-family: var(--font-sans);
   }
 
@@ -308,23 +310,27 @@
     align-items: center;
     justify-content: center;
     min-height: 40px;
-    padding: 6px 14px;
+    padding: 6px 10px;
     border-radius: 10px;
+    border: 1px solid var(--border-default);
+    background: var(--bg-inset);
     color: var(--text-secondary);
     font-size: 14px;
     font-weight: 500;
     white-space: nowrap;
-    transition: background-color 0.16s ease, color 0.16s ease;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
   }
 
   .nav-link:hover {
-    background: var(--bg-inset);
+    background: color-mix(in srgb, var(--accent-soft) 55%, var(--bg-inset));
+    border-color: var(--accent-border);
     color: var(--text-primary);
   }
 
   .nav-link.is-active,
   .nav-link.is-active:hover {
     background: var(--accent-soft);
+    border-color: var(--accent-border);
     color: var(--accent);
     font-weight: 600;
   }

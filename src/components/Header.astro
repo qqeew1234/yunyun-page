@@ -15,7 +15,7 @@ function isActive(href: string): boolean {
     <div class="flex min-h-16 items-center justify-between gap-3 px-3 py-2 sm:px-4">
       <a
         href="/"
-        class="inline-flex min-h-[44px] items-center gap-2.5 text-[var(--text-primary)] transition-opacity hover:opacity-85"
+        class="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 text-[var(--text-primary)] transition-opacity hover:opacity-85"
         aria-label={`${SITE.name} (${SITE.domain}) 홈으로 이동`}
       >
         <svg class="h-8 w-8 shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
@@ -30,14 +30,14 @@ function isActive(href: string): boolean {
         </span>
       </a>
 
-      <nav class="hidden items-center gap-1 md:flex" aria-label="주 메뉴">
+      <nav class="hidden shrink-0 md:grid md:grid-cols-4 md:items-center md:gap-1.5" aria-label="주 메뉴">
         {NAV_ITEMS.map((item) => {
           const active = isActive(item.href);
           return (
             <a
               href={item.href}
               aria-current={active ? 'page' : undefined}
-              class:list={['nav-link', active && 'is-active']}
+              class:list={['nav-link w-[88px]', active && 'is-active']}
             >
               {item.label}
             </a>
@@ -45,7 +45,7 @@ function isActive(href: string): boolean {
         })}
       </nav>
 
-      <div class="flex items-center gap-2">
+      <div class="flex shrink-0 items-center gap-2">
         <ThemeToggle />
         <button
           id="mobile-menu-toggle"
@@ -69,14 +69,14 @@ function isActive(href: string): boolean {
     </div>
 
     <div id="mobile-menu" class="hidden border-t border-[var(--border-default)] px-3 py-2 md:hidden">
-      <nav class="flex flex-col gap-1" aria-label="모바일 메뉴">
+      <nav class="flex flex-col gap-1.5" aria-label="모바일 메뉴">
         {NAV_ITEMS.map((item) => {
           const active = isActive(item.href);
           return (
             <a
               href={item.href}
               aria-current={active ? 'page' : undefined}
-              class:list={['nav-link min-h-[44px] justify-start px-3.5 text-sm', active && 'is-active']}
+              class:list={['nav-link w-full min-h-[44px] justify-center px-3.5 text-sm', active && 'is-active']}
             >
               {item.label}
             </a>
