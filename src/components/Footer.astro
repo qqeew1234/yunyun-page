@@ -39,14 +39,8 @@ const currentYear = new Date().getFullYear();
       </dl>
     </div>
 
-    <div class="mt-5 flex flex-col justify-between gap-2 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center">
-      <p>&copy; {currentYear} {BUSINESS.companyName} ({BUSINESS.englishName}). All rights reserved.</p>
-      <nav aria-label="푸터 정책 링크" class="flex flex-wrap items-center gap-x-5 gap-y-1">
-        <a href="/support" class="footer-link">고객지원</a>
-        <a href="/privacy" class="footer-link">개인정보처리방침</a>
-        <a href="/terms" class="footer-link">이용약관</a>
-        <a href="/sitemap-index.xml" class="footer-link">사이트맵</a>
-      </nav>
-    </div>
+    <p class="mt-5 text-xs text-[var(--text-muted)]">
+      &copy; {currentYear} {BUSINESS.companyName} ({BUSINESS.englishName}). All rights reserved.
+    </p>
   </div>
 </footer>
