@@ -1,89 +1,52 @@
 ---
-import { BUSINESS, NAV_ITEMS, SITE } from '../config/site';
+import { BUSINESS } from '../config/site';
 
 const currentYear = new Date().getFullYear();
 ---
 
-<footer class="mt-12 border-t border-[var(--border-default)]">
-  <div class="mx-auto max-w-5xl px-5 py-12">
-    <div class="grid gap-10 md:grid-cols-12">
-      <div class="md:col-span-5">
-        <a href="/" class="inline-flex items-center gap-2 text-[var(--text-primary)]">
-          <svg class="h-7 w-7 shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <rect width="64" height="64" rx="18" fill="#2563eb" />
-            <path d="M19 20L32 35L45 20" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="M32 35V47" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" />
-            <circle cx="46" cy="44" r="5" fill="#FFFFFF" />
-          </svg>
-          <span class="text-base font-bold">{SITE.name}</span>
-          <span class="text-xs font-medium text-[var(--text-muted)]">{SITE.englishName}</span>
-        </a>
-        <p class="mt-3 max-w-sm text-sm leading-relaxed text-[var(--text-secondary)]">
-          {SITE.tagline}
-        </p>
-      </div>
-
-      <div class="grid grid-cols-2 gap-8 md:col-span-7 md:justify-items-end">
-        <div>
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">바로가기</h2>
-          <ul class="mt-3 space-y-1 text-sm">
-            {NAV_ITEMS.filter((item) => item.href !== '/').map((item) => (
-              <li>
-                <a href={item.href} class="footer-link">{item.label}</a>
-              </li>
-            ))}
-          </ul>
+<footer class="mt-10 border-t border-[var(--border-default)]">
+  <div class="mx-auto max-w-5xl px-4 py-8 sm:px-5 sm:py-10">
+    <div class="ui-inset p-4 sm:p-5">
+      <p class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">사업자 정보</p>
+      <dl class="mt-3 grid gap-x-6 gap-y-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:grid-cols-2 lg:grid-cols-3">
+        <div class="flex flex-wrap gap-1.5">
+          <dt class="font-semibold text-[var(--text-primary)]">상호:</dt>
+          <dd>{BUSINESS.companyName} ({BUSINESS.englishName})</dd>
         </div>
-
-        <div>
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">정책</h2>
-          <ul class="mt-3 space-y-1 text-sm">
-            <li><a href="/privacy" class="footer-link">개인정보처리방침</a></li>
-            <li><a href="/terms" class="footer-link">이용약관</a></li>
-            <li><a href="/sitemap-index.xml" class="footer-link">사이트맵</a></li>
-          </ul>
+        <div class="flex flex-wrap gap-1.5">
+          <dt class="font-semibold text-[var(--text-primary)]">사업자등록번호:</dt>
+          <dd>{BUSINESS.registrationNumber}</dd>
         </div>
-      </div>
+        <div class="flex flex-wrap gap-1.5">
+          <dt class="font-semibold text-[var(--text-primary)]">업태 / 종목:</dt>
+          <dd>{BUSINESS.businessCategory} · {BUSINESS.businessItem}</dd>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <dt class="font-semibold text-[var(--text-primary)]">개업연월일:</dt>
+          <dd>{BUSINESS.openingDate}</dd>
+        </div>
+        <div class="flex flex-wrap gap-1.5 sm:col-span-2">
+          <dt class="font-semibold text-[var(--text-primary)]">문의:</dt>
+          <dd>
+            <a
+              href={`mailto:${BUSINESS.email}`}
+              class="footer-link min-h-0 underline decoration-[var(--border-default)] underline-offset-2"
+            >
+              {BUSINESS.email}
+            </a>
+          </dd>
+        </div>
+      </dl>
     </div>
 
-    <div class="mt-10 border-t border-[var(--border-default)] pt-8">
-      <div class="ui-inset p-5">
-        <p class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">사업자 정보</p>
-        <dl class="mt-3 grid gap-x-6 gap-y-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:grid-cols-2 lg:grid-cols-3">
-          <div class="flex flex-wrap gap-1.5">
-            <dt class="font-semibold text-[var(--text-primary)]">상호:</dt>
-            <dd>{BUSINESS.companyName} ({BUSINESS.englishName})</dd>
-          </div>
-          <div class="flex flex-wrap gap-1.5">
-            <dt class="font-semibold text-[var(--text-primary)]">사업자등록번호:</dt>
-            <dd>{BUSINESS.registrationNumber}</dd>
-          </div>
-          <div class="flex flex-wrap gap-1.5">
-            <dt class="font-semibold text-[var(--text-primary)]">업태 / 종목:</dt>
-            <dd>{BUSINESS.businessCategory} · {BUSINESS.businessItem}</dd>
-          </div>
-          <div class="flex flex-wrap gap-1.5">
-            <dt class="font-semibold text-[var(--text-primary)]">개업연월일:</dt>
-            <dd>{BUSINESS.openingDate}</dd>
-          </div>
-          <div class="flex flex-wrap gap-1.5 sm:col-span-2">
-            <dt class="font-semibold text-[var(--text-primary)]">문의:</dt>
-            <dd>
-              <a
-                href={`mailto:${BUSINESS.email}`}
-                class="footer-link min-h-0 underline decoration-[var(--border-default)] underline-offset-2"
-              >
-                {BUSINESS.email}
-              </a>
-            </dd>
-          </div>
-        </dl>
-      </div>
-
-      <div class="mt-6 flex flex-col justify-between gap-2 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center">
-        <p>&copy; {currentYear} {BUSINESS.companyName} ({BUSINESS.englishName}). All rights reserved.</p>
-        <p>Official Hub Domain: {SITE.domain}</p>
-      </div>
+    <div class="mt-5 flex flex-col justify-between gap-2 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center">
+      <p>&copy; {currentYear} {BUSINESS.companyName} ({BUSINESS.englishName}). All rights reserved.</p>
+      <nav aria-label="푸터 정책 링크" class="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <a href="/support" class="footer-link">고객지원</a>
+        <a href="/privacy" class="footer-link">개인정보처리방침</a>
+        <a href="/terms" class="footer-link">이용약관</a>
+        <a href="/sitemap-index.xml" class="footer-link">사이트맵</a>
+      </nav>
     </div>
   </div>
 </footer>
