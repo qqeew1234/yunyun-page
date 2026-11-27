@@ -11,8 +11,8 @@ interface Props {
 const { eyebrow, title, description, meta } = Astro.props;
 ---
 
-<section class="border-b border-[var(--border-default)]">
-  <div class="mx-auto max-w-4xl px-5 py-12 sm:py-14">
+<section>
+  <div class="mx-auto max-w-4xl px-5 pb-2 pt-10 sm:pb-4 sm:pt-12">
     <div class="flex flex-wrap items-center gap-2">
       <span class="badge badge--blue">{eyebrow}</span>
       <span class="badge badge--neutral">{SITE.domain}</span>
