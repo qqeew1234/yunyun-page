@@ -184,9 +184,9 @@ const bizData = {
 
   <!-- 메인 반응형 레이아웃 컨테이너 -->
   <div class="min-h-screen w-full flex flex-col justify-between">
-    <div class="relative w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-14 sm:pb-16 flex-1 flex flex-col justify-between">
-      <!-- 상단 네비게이션 바 -->
-      <header id="top-nav-header" class="relative z-30 ui-surface rounded-2xl px-4 sm:px-6 py-3.5 sm:py-4 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 sm:gap-4">
+    <!-- 상단 풀-와이드 반투명 독 -->
+    <header id="top-nav-header" class="ui-dock-top sticky top-0 z-30 w-full">
+      <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-3.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 sm:gap-4">
         <a
           href="#"
           onclick="event.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' })"
@@ -311,10 +311,13 @@ const bizData = {
             <span id="lang-toggle-indicator" class="obs-trigger-indicator" aria-hidden="true"></span>
           </button>
         </div>
-      </header>
+      </div>
+    </header>
 
+    <!-- 중앙 콘텐츠 영역 -->
+    <div class="relative w-full max-w-5xl mx-auto px-4 sm:px-6 pt-7 sm:pt-10 pb-10 sm:pb-12 flex-1 flex flex-col justify-between">
       <!-- 히어로 섹션 -->
-      <section class="hero-readable mt-7 sm:mt-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <section class="hero-readable flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div class="max-w-xl">
           <p id="hero-eyebrow" class="font-mono text-[11px] uppercase tracking-[0.16em] ui-ink-muted">SERVICE HUB</p>
           <h1 id="hero-title" class="mt-2 text-[clamp(1.75rem,3.6vw,2.35rem)] font-bold tracking-tight ui-ink leading-tight">윤윤의 웹 서비스와 앱</h1>
@@ -354,9 +357,11 @@ const bizData = {
           <p id="orbit-hint" class="text-[11px] ui-ink-muted tracking-tight">드래그 또는 ← → 키로 궤도 탐색</p>
         </div>
       </section>
+    </div>
 
-      <!-- 사업자 정보 푸터 (상단 바와 동일한 슬림 글래스 + 보더리스 고스트 스타일) -->
-      <footer class="ui-surface rounded-2xl px-4 sm:px-6 py-3.5 sm:py-4">
+    <!-- 하단 풀-와이드 반투명 독 -->
+    <footer class="ui-dock-bottom w-full">
+      <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs ui-ink-sub">
           <div id="footer-grid" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 leading-relaxed">
             <span id="footer-heading" class="text-[11px] font-semibold uppercase tracking-wider ui-ink-muted">사업자 정보</span>
@@ -375,8 +380,8 @@ const bizData = {
             <span>마지막 동기화: {updatedLabel} KST · 매일 00:00 자동 갱신</span>
           </div>
         </div>
-      </footer>
-    </div>
+      </div>
+    </footer>
   </div>
 
   <!-- 알림 토스트 -->

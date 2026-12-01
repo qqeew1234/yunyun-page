@@ -70,6 +70,20 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   -webkit-backdrop-filter: blur(20px);
 }
 
+/* 풀-와이드(좌우 100%) 상단·하단 반투명 글래스 독 */
+.ui-dock-top {
+  background: rgba(10, 18, 30, 0.48);
+  border-bottom: 1px solid rgba(164, 192, 218, 0.16);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.ui-dock-bottom {
+  background: rgba(10, 18, 30, 0.48);
+  border-top: 1px solid rgba(164, 192, 218, 0.16);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
 .ui-btn-subtle {
   background: var(--pill-bg);
   border: 1px solid var(--line);
