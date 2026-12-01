@@ -400,4 +400,76 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   .planet-node {
     will-change: auto;
   }
+  .status-sonar[data-status="active"] .sonar-ring {
+    animation: none;
+    transform: scale(2.1);
+    opacity: 0.26;
+  }
+}
+
+/* 서비스 카드 우측 상단 상태 소나 인디케이터 (텍스트 배지 대체) */
+.status-sonar {
+  --sonar-size: 22px;
+  --sonar-duration: 2.8s;
+  --sonar-rate: 1;
+  --sonar-active-color: #7dd3fc;
+  --sonar-active-glow: rgba(56, 189, 248, 0.72);
+  --sonar-inactive-color: #94a3b8;
+  --sonar-error-color: #f87171;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sonar-size);
+  height: var(--sonar-size);
+  flex-shrink: 0;
+  position: relative;
+}
+
+.status-sonar[data-status="active"] .sonar-halo {
+  fill: rgba(125, 211, 252, 0.16);
+}
+
+.status-sonar[data-status="active"] .sonar-ring {
+  stroke: var(--sonar-active-color);
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  animation: sonar-wave calc(var(--sonar-duration) / var(--sonar-rate)) cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.status-sonar[data-status="active"] .sonar-core {
+  fill: var(--sonar-active-color);
+  filter: drop-shadow(0 0 4px var(--sonar-active-glow));
+}
+
+.status-sonar[data-status="inactive"],
+.status-sonar[data-status="standby"] {
+  color: var(--sonar-inactive-color);
+}
+
+.status-sonar[data-status="error"] {
+  color: var(--sonar-error-color);
+}
+
+.status-sonar .sonar-ring-static {
+  opacity: 0.58;
+}
+
+.status-sonar .sonar-core-static {
+  opacity: 0.82;
+}
+
+@keyframes sonar-wave {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.72;
+  }
+  72% {
+    transform: scale(2.85);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.85);
+    opacity: 0;
+  }
 }

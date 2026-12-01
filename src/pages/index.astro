@@ -6,11 +6,14 @@ import '../styles/celestial.css';
 
 type Localized = { ko: string; en: string };
 
+type StatusTone = 'active' | 'inactive' | 'standby' | 'error';
+
 interface CelestialService {
   id: string;
   name: Localized;
   category: Localized;
   status: Localized;
+  statusTone: StatusTone;
   description: Localized;
   domain: string;
   url: string;
@@ -66,10 +69,18 @@ const SERVICE_META: Record<
   },
 };
 
-function localizedStatus(status: string): Localized {
-  if (status === 'beta') return { ko: '베타', en: 'Beta' };
-  if (status === 'coming_soon') return { ko: '준비 중', en: 'Coming soon' };
-  return { ko: '운영 중', en: 'Active' };
+function resolveStatus(status: string): { tone: StatusTone; label: Localized } {
+  if (status === 'beta') return { tone: 'active', label: { ko: '관측 중 · 베타', en: 'Observing · Beta' } };
+  if (status === 'coming_soon' || status === 'standby') {
+    return { tone: 'standby', label: { ko: '대기 중', en: 'Standby' } };
+  }
+  if (status === 'offline' || status === 'error' || status === 'maintenance') {
+    return { tone: 'error', label: { ko: '점검 · 오프라인', en: 'Offline' } };
+  }
+  if (status === 'inactive') {
+    return { tone: 'inactive', label: { ko: '비관측', en: 'Inactive' } };
+  }
+  return { tone: 'active', label: { ko: '관측 중', en: 'Observing' } };
 }
 
 function projectDomain(project: { hostname?: string; url: string }): string {
@@ -83,11 +94,13 @@ function projectDomain(project: { hostname?: string; url: string }): string {
 
 const services: CelestialService[] = projectsData.projects.map((project) => {
   const meta = SERVICE_META[project.id];
+  const resolved = resolveStatus(project.status);
   return {
     id: project.id === 'sundaynotification' ? 'sunday' : project.id,
     name: { ko: project.name, en: meta?.nameEn ?? project.name },
     category: { ko: project.category, en: meta?.categoryEn ?? project.category },
-    status: localizedStatus(project.status),
+    status: resolved.label,
+    statusTone: resolved.tone,
     description: { ko: project.description, en: meta?.descriptionEn ?? project.description },
     domain: projectDomain(project),
     url: project.url,
@@ -580,6 +593,7 @@ const bizData = {
       frontIndex: 0,
       observedServiceCount: SERVICES.length,
       timeScale: 1,
+      lastSonarScale: 1,
       simTime: 0
     };
 
@@ -860,6 +874,28 @@ const bizData = {
       }).join('');
     }
 
+    function renderStatusIndicator(statusTone, label) {
+      const tone = statusTone === 'inactive' || statusTone === 'standby' || statusTone === 'error'
+        ? statusTone
+        : 'active';
+      const safeLabel = String(label || (tone === 'active' ? '관측 중' : '비관측')).replace(/"/g, '&quot;');
+      const inner = tone === 'active'
+        ? `
+          <circle class="sonar-halo" cx="12" cy="12" r="5"></circle>
+          <circle class="sonar-ring" cx="12" cy="12" r="3.2" fill="none" stroke-width="1.35"></circle>
+          <circle class="sonar-core" cx="12" cy="12" r="2.75"></circle>
+        `
+        : `
+          <circle class="sonar-ring-static" cx="12" cy="12" r="6.8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3.2 2.8" stroke-linecap="round"></circle>
+          <circle class="sonar-core-static" cx="12" cy="12" r="2.1" fill="currentColor"></circle>
+        `;
+      return `
+        <span class="status-sonar mt-0.5" data-status="${tone}" role="img" aria-label="${safeLabel}" title="${safeLabel}">
+          <svg viewBox="0 0 24 24" width="100%" height="100%" overflow="visible" aria-hidden="true">${inner}</svg>
+        </span>
+      `;
+    }
+
     function renderOrbitNodes() {
       const wrap = document.getElementById('orbit-nodes');
       if (!wrap) return;
@@ -894,11 +930,7 @@ const bizData = {
                   <h2 class="text-base font-bold ui-ink tracking-tight truncate">${name}</h2>
                 </div>
               </div>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0"
-                    style="background: var(--status-bg); color: var(--status-ink); border: 1px solid var(--status-line);">
-                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background: var(--status-ink);"></span>
-                ${status}
-              </span>
+              ${renderStatusIndicator(svc.statusTone || 'active', status)}
             </div>
 
             <p class="mt-3.5 text-[13px] ui-ink-sub leading-relaxed line-clamp-2 min-h-[42px]">
@@ -1418,17 +1450,30 @@ const bizData = {
         }
       })();
       const prev = SERVICES.find((s) => s.id === id || s.domain === domain);
-      const status = project.status === 'beta'
-        ? { ko: '베타', en: 'Beta' }
-        : project.status === 'coming_soon'
-          ? { ko: '준비 중', en: 'Coming soon' }
-          : { ko: '운영 중', en: 'Active' };
+      const rawStatus = project.status;
+      const statusTone = rawStatus === 'coming_soon' || rawStatus === 'standby'
+        ? 'standby'
+        : rawStatus === 'offline' || rawStatus === 'error' || rawStatus === 'maintenance'
+          ? 'error'
+          : rawStatus === 'inactive'
+            ? 'inactive'
+            : 'active';
+      const status = rawStatus === 'beta'
+        ? { ko: '관측 중 · 베타', en: 'Observing · Beta' }
+        : statusTone === 'standby'
+          ? { ko: '대기 중', en: 'Standby' }
+          : statusTone === 'error'
+            ? { ko: '점검 · 오프라인', en: 'Offline' }
+            : statusTone === 'inactive'
+              ? { ko: '비관측', en: 'Inactive' }
+              : { ko: '관측 중', en: 'Observing' };
 
       return {
         id,
         name: { ko: project.name, en: prev?.name.en || project.name },
         category: { ko: project.category, en: prev?.category.en || project.category },
         status,
+        statusTone,
         description: { ko: project.description, en: prev?.description.en || project.description },
         domain,
         url: project.url,
@@ -1555,6 +1600,16 @@ const bizData = {
 
         const targetScale = runtime.hoveringCard ? 0.1 : 1.0;
         runtime.timeScale += (targetScale - runtime.timeScale) * Math.min(1, rawDt * 10);
+        if (Math.abs(runtime.timeScale - runtime.lastSonarScale) > 0.01) {
+          runtime.lastSonarScale = runtime.timeScale;
+          document.querySelectorAll('.status-sonar .sonar-ring').forEach((ring) => {
+            if (typeof ring.getAnimations === 'function') {
+              ring.getAnimations().forEach((anim) => {
+                anim.playbackRate = runtime.timeScale;
+              });
+            }
+          });
+        }
         const scaledDt = rawDt * runtime.timeScale;
         runtime.simTime += scaledDt;
 
