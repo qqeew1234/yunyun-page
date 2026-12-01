@@ -295,7 +295,7 @@ const bizData = {
     </header>
 
     <!-- 중앙 메인 프레임 (상단·하단 독 사이 전체 영역) -->
-    <div id="main-frame" class="relative w-full flex-1 flex flex-col">
+    <div id="main-frame" class="relative z-10 w-full flex-1 flex flex-col">
       <!-- 중앙 콘텐츠 영역 -->
       <div class="relative w-full max-w-5xl mx-auto px-4 sm:px-6 pt-7 sm:pt-10 pb-10 sm:pb-12 flex-1 flex flex-col justify-between">
       <!-- 히어로 섹션 -->
@@ -358,7 +358,7 @@ const bizData = {
       <!-- 메인 프레임 전체 보더리스 검색 오버레이 (상단·하단 바 제외) -->
       <div
         id="cmd-modal"
-        class="cmd-stage-overlay hidden absolute inset-0 z-20 flex-col items-center justify-center px-4 sm:px-6 py-8"
+        class="cmd-stage-overlay hidden absolute inset-0 z-[70] flex-col items-center justify-center px-4 sm:px-6 py-8"
         role="dialog"
         aria-modal="true"
         aria-label="서비스 빠른 검색"
