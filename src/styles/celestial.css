@@ -155,26 +155,112 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   }
 }
 
-/* 행성 카드: GPU 레이어 힌트 및 전/후면 원근감 디테일 */
+/* 행성 카드: 배경과 자연스럽게 어우러지는 경량 글래스 + 별의 수명 상태 표현 */
 .planet-node {
   will-change: transform, opacity;
 }
 .planet-card {
-  background: var(--card-bg);
-  border: 1px solid var(--line);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  transition: border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+  background: rgba(12, 20, 34, 0.34);
+  border: 1px solid rgba(226, 232, 240, 0.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 28px rgba(3, 8, 20, 0.2);
+  transition: border-color 0.24s ease, background-color 0.24s ease, box-shadow 0.26s ease, filter 0.24s ease;
 }
 .planet-card[data-front="true"],
 .planet-card:hover {
-  background: var(--card-front-bg);
-  border-color: var(--line-strong);
+  background: rgba(14, 24, 42, 0.54);
+  border-color: rgba(125, 211, 252, 0.3);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 28px rgba(125, 211, 252, 0.16),
     0 18px 38px rgba(4, 10, 22, 0.34);
+}
+
+/* 지연·점검 상태: 황색/주황색 계열 글로우 + 완만한 맥동 */
+.planet-card[data-status="standby"] {
+  border-color: rgba(251, 191, 36, 0.28);
+  animation: star-amber-pulse 3.2s ease-in-out infinite;
+}
+.planet-card[data-status="standby"][data-front="true"],
+.planet-card[data-status="standby"]:hover {
+  background: rgba(24, 24, 34, 0.56);
+  border-color: rgba(251, 146, 60, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(253, 224, 71, 0.14),
+    0 0 28px rgba(251, 191, 36, 0.22),
+    0 18px 38px rgba(4, 10, 22, 0.34);
+}
+@keyframes star-amber-pulse {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 0 rgba(253, 224, 71, 0.08),
+      0 0 14px rgba(251, 191, 36, 0.12),
+      0 12px 28px rgba(3, 8, 20, 0.24);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 rgba(253, 224, 71, 0.14),
+      0 0 26px rgba(251, 146, 60, 0.24),
+      0 16px 34px rgba(3, 8, 20, 0.3);
+  }
+}
+
+/* 장애·오프라인 상태: 글로우 제거 + 차분한 슬레이트 톤 (grayscale은 updateOrbit에서 적용) */
+.planet-card[data-status="error"],
+.planet-card[data-status="inactive"] {
+  background: rgba(12, 18, 28, 0.44);
+  border-color: rgba(148, 163, 184, 0.16);
+  box-shadow: 0 10px 24px rgba(3, 8, 20, 0.22);
+}
+.planet-card[data-status="error"][data-front="true"],
+.planet-card[data-status="error"]:hover,
+.planet-card[data-status="inactive"][data-front="true"],
+.planet-card[data-status="inactive"]:hover {
+  background: rgba(15, 22, 34, 0.54);
+  border-color: rgba(148, 163, 184, 0.26);
+  box-shadow: 0 12px 28px rgba(3, 8, 20, 0.28);
+}
+
+/* 하단 푸터 보더리스 고스트 + 발광 밑줄 버튼 (상단 바 버튼과 통일) */
+.footer-ghost-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  color: rgba(226, 232, 240, 0.86);
+  transition: color 0.18s ease, text-shadow 0.2s ease;
+}
+.footer-ghost-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: #7dd3fc;
+  box-shadow: 0 0 8px rgba(125, 211, 252, 0.75);
+  opacity: 0;
+  transform: scaleX(0.35);
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.footer-ghost-btn:hover,
+.footer-ghost-btn:focus-visible {
+  color: #ffffff;
+  text-shadow: 0 0 12px rgba(125, 211, 252, 0.45);
+}
+.footer-ghost-btn:hover::after,
+.footer-ghost-btn:focus-visible::after {
+  opacity: 1;
+  transform: scaleX(1);
 }
 
 /* 모바일 터치 드래그 시 브라우저 세로 스크롤은 유지하고 좌우 스와이프 충돌 방지 */
@@ -414,10 +500,16 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   .planet-node {
     will-change: auto;
   }
+  .planet-card[data-status="standby"] {
+    animation: none;
+  }
   .status-sonar[data-status="active"] .sonar-ring {
     animation: none;
     transform: scale(2.1);
     opacity: 0.26;
+  }
+  .status-sonar[data-status="standby"] .sonar-ring-static {
+    animation: none;
   }
 }
 
@@ -428,6 +520,7 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   --sonar-rate: 1;
   --sonar-active-color: #7dd3fc;
   --sonar-active-glow: rgba(56, 189, 248, 0.72);
+  --sonar-standby-color: #fbbf24;
   --sonar-inactive-color: #94a3b8;
   --sonar-error-color: #f87171;
 
@@ -456,13 +549,44 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   filter: drop-shadow(0 0 4px var(--sonar-active-glow));
 }
 
-.status-sonar[data-status="inactive"],
 .status-sonar[data-status="standby"] {
+  color: var(--sonar-standby-color);
+}
+.status-sonar[data-status="standby"] .sonar-ring-static {
+  animation: standby-ring-pulse 3.2s ease-in-out infinite;
+}
+
+.status-sonar[data-status="inactive"] {
   color: var(--sonar-inactive-color);
 }
 
 .status-sonar[data-status="error"] {
   color: var(--sonar-error-color);
+}
+
+.status-lifecycle-chip {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  line-height: 1;
+}
+.status-lifecycle-chip[data-status="standby"] {
+  color: #fcd34d;
+}
+.status-lifecycle-chip[data-status="error"],
+.status-lifecycle-chip[data-status="inactive"] {
+  color: #cbd5e1;
+}
+
+@keyframes standby-ring-pulse {
+  0%,
+  100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.92;
+  }
 }
 
 .status-sonar .sonar-ring-static {

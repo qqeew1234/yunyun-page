@@ -71,11 +71,11 @@ const SERVICE_META: Record<
 
 function resolveStatus(status: string): { tone: StatusTone; label: Localized } {
   if (status === 'beta') return { tone: 'active', label: { ko: '관측 중 · 베타', en: 'Observing · Beta' } };
-  if (status === 'coming_soon' || status === 'standby') {
-    return { tone: 'standby', label: { ko: '대기 중', en: 'Standby' } };
+  if (status === 'degraded' || status === 'maintenance' || status === 'coming_soon' || status === 'standby') {
+    return { tone: 'standby', label: { ko: '지연 · 점검 중', en: 'Degraded · Maintenance' } };
   }
-  if (status === 'offline' || status === 'error' || status === 'maintenance') {
-    return { tone: 'error', label: { ko: '점검 · 오프라인', en: 'Offline' } };
+  if (status === 'offline' || status === 'error' || status === 'down') {
+    return { tone: 'error', label: { ko: '장애 · 오프라인', en: 'Offline · Outage' } };
   }
   if (status === 'inactive') {
     return { tone: 'inactive', label: { ko: '비관측', en: 'Inactive' } };
@@ -355,19 +355,21 @@ const bizData = {
         </div>
       </section>
 
-      <!-- 사업자 정보 푸터 -->
-      <footer class="ui-surface rounded-[24px] p-5 sm:p-6">
-        <div id="footer-heading" class="text-[11px] font-semibold uppercase tracking-wider ui-ink-muted mb-3.5">사업자 정보</div>
-        <div id="footer-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs ui-ink-sub leading-relaxed">
-          <p><span class="ui-ink-muted">상호:</span> <strong class="font-semibold ui-ink">{BUSINESS.companyName}</strong></p>
-          <p><span class="ui-ink-muted">사업자등록번호:</span> <span class="font-mono">{BUSINESS.registrationNumber}</span></p>
-          <p>
-            <span class="ui-ink-muted">문의:</span>
-            <button type="button" onclick={`copyEmail('${BUSINESS.email}')`} class="ui-ink underline underline-offset-2 hover:opacity-80 cursor-pointer">{BUSINESS.email}</button>
-          </p>
+      <!-- 사업자 정보 푸터 (상단 바와 동일한 슬림 글래스 + 보더리스 고스트 스타일) -->
+      <footer class="ui-surface rounded-2xl px-4 sm:px-6 py-3.5 sm:py-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs ui-ink-sub">
+          <div id="footer-grid" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 leading-relaxed">
+            <span id="footer-heading" class="text-[11px] font-semibold uppercase tracking-wider ui-ink-muted">사업자 정보</span>
+            <span><span class="ui-ink-muted">상호:</span> <strong class="font-semibold ui-ink">{BUSINESS.companyName}</strong></span>
+            <span><span class="ui-ink-muted">사업자등록번호:</span> <span class="font-mono">{BUSINESS.registrationNumber}</span></span>
+            <span class="inline-flex items-center gap-1">
+              <span class="ui-ink-muted">문의:</span>
+              <button type="button" onclick={`copyEmail('${BUSINESS.email}')`} class="footer-ghost-btn font-medium cursor-pointer">{BUSINESS.email}</button>
+            </span>
+          </div>
         </div>
 
-        <div id="footer-bottom" class="mt-5 pt-4 border-t ui-divider flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] ui-ink-muted">
+        <div id="footer-bottom" class="mt-2.5 pt-2.5 border-t ui-divider flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-[11px] ui-ink-muted">
           <span>© {currentYear} {BUSINESS.companyName}. All rights reserved.</span>
           <div class="inline-flex items-center gap-2">
             <span>마지막 동기화: {updatedLabel} KST · 매일 00:00 자동 갱신</span>
@@ -812,12 +814,13 @@ const bizData = {
       const footerGrid = document.getElementById('footer-grid');
       if (footerGrid) {
         footerGrid.innerHTML = `
-          <p><span class="ui-ink-muted">${pack.bizNameLabel}</span> <strong class="font-semibold ui-ink">${pack.bizNameVal}</strong></p>
-          <p><span class="ui-ink-muted">${pack.bizRegLabel}</span> <span class="font-mono">${BIZ.registrationNumber || ''}</span></p>
-          <p>
+          <span id="footer-heading" class="text-[11px] font-semibold uppercase tracking-wider ui-ink-muted">${pack.footerHeading}</span>
+          <span><span class="ui-ink-muted">${pack.bizNameLabel}</span> <strong class="font-semibold ui-ink">${pack.bizNameVal}</strong></span>
+          <span><span class="ui-ink-muted">${pack.bizRegLabel}</span> <span class="font-mono">${BIZ.registrationNumber || ''}</span></span>
+          <span class="inline-flex items-center gap-1">
             <span class="ui-ink-muted">${pack.bizContactLabel}</span>
-            <button type="button" onclick="copyEmail('${BIZ.email || ''}')" class="ui-ink underline underline-offset-2 hover:opacity-80 cursor-pointer">${BIZ.email || ''}</button>
-          </p>
+            <button type="button" onclick="copyEmail('${BIZ.email || ''}')" class="footer-ghost-btn font-medium cursor-pointer">${BIZ.email || ''}</button>
+          </span>
         `;
       }
 
@@ -885,9 +888,18 @@ const bizData = {
           <circle class="sonar-ring-static" cx="12" cy="12" r="6.8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3.2 2.8" stroke-linecap="round"></circle>
           <circle class="sonar-core-static" cx="12" cy="12" r="2.1" fill="currentColor"></circle>
         `;
-      return `
-        <span class="status-sonar mt-0.5" data-status="${tone}" role="img" aria-label="${safeLabel}" title="${safeLabel}">
+      const indicator = `
+        <span class="status-sonar" data-status="${tone}" role="img" aria-label="${safeLabel}" title="${safeLabel}">
           <svg viewBox="0 0 24 24" width="100%" height="100%" overflow="visible" aria-hidden="true">${inner}</svg>
+        </span>
+      `;
+      if (tone === 'active') {
+        return `<span class="mt-0.5 inline-flex items-center shrink-0">${indicator}</span>`;
+      }
+      return `
+        <span class="mt-0.5 inline-flex items-center gap-1.5 shrink-0" title="${safeLabel}">
+          <span class="status-lifecycle-chip" data-status="${tone}">${safeLabel}</span>
+          ${indicator}
         </span>
       `;
     }
@@ -911,7 +923,9 @@ const bizData = {
           <article
             data-idx="${idx}"
             data-svc-id="${svc.id}"
+            data-status="${svc.statusTone || 'active'}"
             data-front="${isFront ? 'true' : 'false'}"
+            ${svc.statusTone && svc.statusTone !== 'active' ? `title="${String(status).replace(/"/g, '&quot;')}"` : ''}
             onpointerenter="if (event.pointerType === 'mouse') runtime.hoveringCard = true"
             onpointerleave="runtime.hoveringCard = false"
             onclick="focusPlanet(${idx}, '${svc.id}')"
@@ -1208,10 +1222,13 @@ const bizData = {
         const zIndex = Math.round(10 + norm * 30);
         const sat = (0.78 + norm * 0.22).toFixed(2);
 
+        const isOffline = card.dataset.status === 'error' || card.dataset.status === 'inactive';
+        const finalOpacity = isOffline ? Math.max(0.76, opacity) : opacity;
+
         card.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px), 0) scale(${scale.toFixed(3)})`;
-        card.style.opacity = opacity.toFixed(3);
+        card.style.opacity = finalOpacity.toFixed(3);
         card.style.zIndex = zIndex;
-        card.style.filter = total === 1 ? 'none' : `saturate(${sat})`;
+        card.style.filter = isOffline ? 'grayscale(0.92)' : (total === 1 ? 'none' : `saturate(${sat})`);
 
         if (depth > maxDepth) {
           maxDepth = depth;
@@ -1441,9 +1458,9 @@ const bizData = {
       })();
       const prev = SERVICES.find((s) => s.id === id || s.domain === domain);
       const rawStatus = project.status;
-      const statusTone = rawStatus === 'coming_soon' || rawStatus === 'standby'
+      const statusTone = rawStatus === 'degraded' || rawStatus === 'maintenance' || rawStatus === 'coming_soon' || rawStatus === 'standby'
         ? 'standby'
-        : rawStatus === 'offline' || rawStatus === 'error' || rawStatus === 'maintenance'
+        : rawStatus === 'offline' || rawStatus === 'error' || rawStatus === 'down'
           ? 'error'
           : rawStatus === 'inactive'
             ? 'inactive'
@@ -1451,9 +1468,9 @@ const bizData = {
       const status = rawStatus === 'beta'
         ? { ko: '관측 중 · 베타', en: 'Observing · Beta' }
         : statusTone === 'standby'
-          ? { ko: '대기 중', en: 'Standby' }
+          ? { ko: '지연 · 점검 중', en: 'Degraded · Maintenance' }
           : statusTone === 'error'
-            ? { ko: '점검 · 오프라인', en: 'Offline' }
+            ? { ko: '장애 · 오프라인', en: 'Offline · Outage' }
             : statusTone === 'inactive'
               ? { ko: '비관측', en: 'Inactive' }
               : { ko: '관측 중', en: 'Observing' };
