@@ -505,7 +505,7 @@ const bizData = {
         bizTypeLabel: '업태 / 종목:',
         bizTypeVal: [BIZ.businessCategory, BIZ.businessItem].filter(Boolean).join(' · '),
         copyright: `© ${BIZ.year || 2026} ${BIZ.companyName || '윤윤'}. All rights reserved.`,
-        syncInfo: `마지막 동기화: ${BIZ.updatedLabel || ''} KST · 매일 00:00 자동 갱신`,
+        syncInfo: () => `마지막 동기화: ${BIZ.updatedLabel || ''} KST · 매일 00:00 자동 갱신`,
         searchPlaceholder: '서비스 이름, 도메인으로 검색...',
         searchEmpty: '일치하는 서비스가 없습니다.',
         searchHint: '클릭하여 서비스 바로 열기',
@@ -552,7 +552,7 @@ const bizData = {
         bizTypeLabel: 'Industry:',
         bizTypeVal: BIZ.businessTypeEn || '',
         copyright: `© ${BIZ.year || 2026} ${BIZ.englishName || 'YunYun'}. All rights reserved.`,
-        syncInfo: `Last synced: ${BIZ.updatedLabel || ''} KST · Auto-refreshes daily at 00:00`,
+        syncInfo: () => `Last synced: ${BIZ.updatedLabel || ''} KST · Auto-refreshes daily at 00:00`,
         searchPlaceholder: 'Search by service name or domain...',
         searchEmpty: 'No matching services found.',
         searchHint: 'Click to open service',
@@ -871,7 +871,7 @@ const bizData = {
         footerBottom.innerHTML = `
           <span>${pack.copyright}</span>
           <div class="inline-flex items-center gap-2">
-            <span>${pack.syncInfo}</span>
+            <span>${typeof pack.syncInfo === 'function' ? pack.syncInfo() : pack.syncInfo}</span>
           </div>
         `;
       }
@@ -1608,19 +1608,49 @@ const bizData = {
       };
     }
 
+    function formatKstTimestamp(iso) {
+      if (!iso) return '';
+      try {
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '';
+        return new Intl.DateTimeFormat('ko-KR', {
+          timeZone: 'Asia/Seoul',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }).format(d);
+      } catch (e) {
+        return '';
+      }
+    }
+
     async function refreshServices() {
       try {
         const res = await fetch('/projects.json', { cache: 'default' });
         if (!res.ok) return;
         const data = await res.json();
         if (!data || !Array.isArray(data.projects) || data.projects.length === 0) return;
+
+        let updatedChanged = false;
+        const nextUpdatedLabel = formatKstTimestamp(data.updatedAt);
+        if (nextUpdatedLabel && nextUpdatedLabel !== BIZ.updatedLabel) {
+          BIZ.updatedLabel = nextUpdatedLabel;
+          updatedChanged = true;
+        }
+
         const next = data.projects.map(serviceFromProject);
         const signature = (list) => list.map((s) => `${s.domain}:${s.name.ko}`).join('|');
-        if (signature(next) === signature(SERVICES)) return;
+        const projectsChanged = signature(next) !== signature(SERVICES);
+        if (!projectsChanged && !updatedChanged) return;
 
-        SERVICES = next;
-        if (runtime.frontIndex >= SERVICES.length) runtime.frontIndex = 0;
-        renderOrbitNodes();
+        if (projectsChanged) {
+          SERVICES = next;
+          if (runtime.frontIndex >= SERVICES.length) runtime.frontIndex = 0;
+          renderOrbitNodes();
+        }
         applyLanguageUI();
       } catch (e) {
         // 빌드 시 생성된 데이터 유지
