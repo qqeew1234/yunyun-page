@@ -298,18 +298,34 @@ const bizData = {
             <span id="cmd-trigger-indicator" class="obs-trigger-indicator" aria-hidden="true"></span>
           </button>
 
-          <!-- 한/EN 언어 전환 버튼 -->
-          <button
-            type="button"
-            id="lang-toggle-btn"
-            onclick="toggleLanguage()"
-            data-active="false"
-            class="obs-trigger-btn w-14 h-12 inline-flex flex-col items-center justify-center gap-1 text-base sm:text-[17px] font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
-            title="영어로 전환"
-          >
-            <span id="lang-toggle-label" class="whitespace-nowrap leading-none">EN</span>
-            <span id="lang-toggle-indicator" class="obs-trigger-indicator" aria-hidden="true"></span>
-          </button>
+          <!-- 한/EN 언어 선택 (한글 | EN) -->
+          <div class="inline-flex items-center shrink-0" role="group" aria-label="언어 선택">
+            <button
+              type="button"
+              id="lang-ko-btn"
+              onclick="setLanguage('ko')"
+              data-active="true"
+              aria-pressed="true"
+              class="obs-trigger-btn w-11 h-12 inline-flex flex-col items-center justify-center gap-1 text-base sm:text-[17px] font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
+              title="한국어"
+            >
+              <span class="whitespace-nowrap leading-none">한글</span>
+              <span class="obs-trigger-indicator" aria-hidden="true"></span>
+            </button>
+            <span class="w-px h-3.5 bg-white/20 shrink-0 -mt-1.5" aria-hidden="true"></span>
+            <button
+              type="button"
+              id="lang-en-btn"
+              onclick="setLanguage('en')"
+              data-active="false"
+              aria-pressed="false"
+              class="obs-trigger-btn w-11 h-12 inline-flex flex-col items-center justify-center gap-1 text-base sm:text-[17px] font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
+              title="English"
+            >
+              <span class="whitespace-nowrap leading-none">EN</span>
+              <span class="obs-trigger-indicator" aria-hidden="true"></span>
+            </button>
+          </div>
         </div>
       </div>
     </header>
@@ -785,12 +801,17 @@ const bizData = {
         cmdBtn.setAttribute('aria-label', pack.searchBtnTitle);
       }
 
-      const langLabel = document.getElementById('lang-toggle-label');
-      const langBtn = document.getElementById('lang-toggle-btn');
-      if (langLabel) langLabel.textContent = pack.langBtnLabel;
-      if (langBtn) {
-        langBtn.title = pack.langBtnTitle;
-        langBtn.dataset.active = state.lang === 'en' ? 'true' : 'false';
+      const langKoBtn = document.getElementById('lang-ko-btn');
+      const langEnBtn = document.getElementById('lang-en-btn');
+      if (langKoBtn) {
+        const isKo = state.lang === 'ko';
+        langKoBtn.dataset.active = isKo ? 'true' : 'false';
+        langKoBtn.setAttribute('aria-pressed', String(isKo));
+      }
+      if (langEnBtn) {
+        const isEn = state.lang === 'en';
+        langEnBtn.dataset.active = isEn ? 'true' : 'false';
+        langEnBtn.setAttribute('aria-pressed', String(isEn));
       }
 
       const toggleBtn = document.getElementById('toggle-panel-btn');
@@ -1298,8 +1319,9 @@ const bizData = {
       }
     }
 
-    function toggleLanguage() {
-      state.lang = state.lang === 'ko' ? 'en' : 'ko';
+    function setLanguage(nextLang) {
+      if ((nextLang !== 'ko' && nextLang !== 'en') || state.lang === nextLang) return;
+      state.lang = nextLang;
       savePreferences();
       applyLanguageUI();
       renderOrbitNodes();
