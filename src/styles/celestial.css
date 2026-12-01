@@ -183,7 +183,6 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
     0 12px 28px rgba(3, 8, 20, 0.2);
   transition: border-color 0.24s ease, background-color 0.24s ease, box-shadow 0.26s ease, filter 0.24s ease;
 }
-.planet-card[data-front="true"],
 .planet-card:hover {
   background: rgba(14, 24, 42, 0.54);
   border-color: rgba(125, 211, 252, 0.3);
@@ -215,8 +214,8 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   border-color: rgba(251, 191, 36, 0.28);
   animation: star-amber-pulse 3.2s ease-in-out infinite;
 }
-.planet-card[data-status="standby"][data-front="true"],
-.planet-card[data-status="standby"]:hover {
+.planet-card[data-status="standby"]:hover,
+.planet-card[data-status="standby"][data-expanded="true"] {
   background: rgba(24, 24, 34, 0.56);
   border-color: rgba(251, 146, 60, 0.45);
   box-shadow:
@@ -247,10 +246,10 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   border-color: rgba(148, 163, 184, 0.16);
   box-shadow: 0 10px 24px rgba(3, 8, 20, 0.22);
 }
-.planet-card[data-status="error"][data-front="true"],
 .planet-card[data-status="error"]:hover,
-.planet-card[data-status="inactive"][data-front="true"],
-.planet-card[data-status="inactive"]:hover {
+.planet-card[data-status="error"][data-expanded="true"],
+.planet-card[data-status="inactive"]:hover,
+.planet-card[data-status="inactive"][data-expanded="true"] {
   background: rgba(15, 22, 34, 0.54);
   border-color: rgba(148, 163, 184, 0.26);
   box-shadow: 0 12px 28px rgba(3, 8, 20, 0.28);
