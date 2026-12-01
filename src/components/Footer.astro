@@ -8,7 +8,7 @@ const currentYear = new Date().getFullYear();
   <div class="mx-auto max-w-5xl px-4 py-8 sm:px-5 sm:py-10">
     <div class="ui-inset p-4 sm:p-5">
       <p class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">사업자 정보</p>
-      <dl class="mt-3 grid gap-x-6 gap-y-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:grid-cols-2 lg:grid-cols-3">
+      <dl class="mt-3 grid gap-x-6 gap-y-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:grid-cols-3">
         <div class="flex flex-wrap gap-1.5">
           <dt class="font-semibold text-[var(--text-primary)]">상호:</dt>
           <dd>{BUSINESS.companyName} ({BUSINESS.englishName})</dd>
@@ -18,14 +18,6 @@ const currentYear = new Date().getFullYear();
           <dd>{BUSINESS.registrationNumber}</dd>
         </div>
         <div class="flex flex-wrap gap-1.5">
-          <dt class="font-semibold text-[var(--text-primary)]">업태 / 종목:</dt>
-          <dd>{BUSINESS.businessCategory} · {BUSINESS.businessItem}</dd>
-        </div>
-        <div class="flex flex-wrap gap-1.5">
-          <dt class="font-semibold text-[var(--text-primary)]">개업연월일:</dt>
-          <dd>{BUSINESS.openingDate}</dd>
-        </div>
-        <div class="flex flex-wrap gap-1.5 sm:col-span-2">
           <dt class="font-semibold text-[var(--text-primary)]">문의:</dt>
           <dd>
             <a

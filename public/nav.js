@@ -369,8 +369,9 @@
           .yy-hub-mark {
             width: 28px;
             height: 28px;
-            border-radius: 8px;
             flex-shrink: 0;
+            object-fit: contain;
+            display: block;
           }
           .yy-hub-title {
             font-size: 13px;
@@ -530,12 +531,7 @@
           <div class="yy-panel" role="menu" aria-label="윤윤 서비스 목록">
             <a class="yy-hub-link" href="${CONFIG.hubUrl}">
               <span class="yy-hub-left">
-                <svg class="yy-hub-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                  <rect width="64" height="64" rx="18" fill="#2563EB" />
-                  <path d="M19 20L32 35L45 20" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
-                  <path d="M32 35V47" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" />
-                  <circle cx="46" cy="44" r="5" fill="#FFFFFF" />
-                </svg>
+                <img class="yy-hub-mark" src="${CONFIG.hubUrl}/icon-192.png" alt="" width="28" height="28" decoding="async" aria-hidden="true" />
                 <span>
                   <span class="yy-hub-title">윤윤 메인 허브</span>
                   <span class="yy-hub-sub">yunyun.page</span>

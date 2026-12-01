@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import UpdatePrompt from '../components/UpdatePrompt.astro';
 import { ADSENSE, BUSINESS, SITE } from '../config/site';
 
 interface Props {
@@ -133,5 +134,6 @@ const THEME_INIT = `(function(){try{var t=localStorage.getItem("yunyun:theme");v
     </main>
 
     {chrome && <Footer />}
+    <UpdatePrompt />
   </body>
 </html>

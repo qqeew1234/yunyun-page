@@ -9,3 +9,6 @@
   Access-Control-Allow-Methods: GET, HEAD, OPTIONS
   Cross-Origin-Resource-Policy: cross-origin
   Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+/version.json
+  Cache-Control: no-store, no-cache, must-revalidate

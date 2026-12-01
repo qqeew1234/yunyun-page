@@ -173,60 +173,70 @@ const bizData = {
   <div class="min-h-screen w-full flex flex-col justify-between">
     <div class="relative w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-14 sm:pb-16 flex-1 flex flex-col justify-between">
       <!-- 상단 네비게이션 바 -->
-      <header class="ui-surface rounded-2xl px-4 sm:px-6 py-3.5 sm:py-4 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 sm:gap-4">
+      <header id="top-nav-header" class="relative z-30 ui-surface rounded-2xl px-4 sm:px-6 py-3.5 sm:py-4 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 sm:gap-4">
         <a
           href="#"
           onclick="event.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' })"
           class="flex items-center gap-3.5 shrink-0"
         >
-          <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white font-bold text-xl flex items-center justify-center shrink-0">
-            Y.
-          </div>
-          <div class="flex flex-col justify-center leading-snug whitespace-nowrap">
-            <span id="brand-title" class="ui-ink font-bold text-lg sm:text-xl tracking-tight">{SITE.name}</span>
-            <span class="ui-ink-muted font-mono text-xs sm:text-[13px]">{SITE.domain}</span>
-          </div>
+          <img
+            src="/icon-192.png"
+            alt=""
+            width="48"
+            height="48"
+            decoding="async"
+            class="w-12 h-12 object-contain shrink-0"
+            aria-hidden="true"
+          />
+          <span id="brand-title" class="ui-ink font-bold text-lg sm:text-xl tracking-tight whitespace-nowrap">{SITE.name}</span>
         </a>
 
         <div class="flex flex-wrap-reverse md:flex-nowrap items-center justify-end gap-2 sm:gap-2.5 min-w-0 flex-1">
-          <!-- 관측 클릭 시 네비게이션 빈 공간 왼쪽으로 2줄로 펼쳐지는 컨트롤 -->
-          <div
-            id="nav-motion-drawer"
-            data-open="false"
-            class="nav-motion-drawer flex flex-col items-stretch justify-center gap-1.5 overflow-hidden py-1.5 px-2 rounded-2xl bg-black/15 border border-white/10 shrink-0"
-            aria-label="관측 제어"
-          >
-            <div class="grid grid-cols-6 gap-1 w-full shrink-0">
-              <button type="button" id="btn-mode-realtime" onclick="setRealtimeMode(true)" aria-pressed="true" class="drawer-btn drawer-on">실시간</button>
-              <button type="button" data-preset-hour="4" onclick="setManualHour(4)" class="drawer-btn drawer-off">여명</button>
-              <button type="button" data-preset-hour="6" onclick="setManualHour(6)" class="drawer-btn drawer-off">일출</button>
-              <button type="button" data-preset-hour="12" onclick="setManualHour(12)" class="drawer-btn drawer-off">정오</button>
-              <button type="button" data-preset-hour="18" onclick="setManualHour(18)" class="drawer-btn drawer-off">일몰</button>
-              <button type="button" data-preset-hour="23" onclick="setManualHour(23)" class="drawer-btn drawer-off">심야</button>
+          <div class="flex flex-col md:flex-row items-stretch md:items-center justify-end w-full md:w-auto min-w-0">
+            <!-- 관측 클릭 시 네비게이션 빈 공간 왼쪽으로 2줄로 펼쳐지는 컨트롤 -->
+            <div
+              id="nav-motion-drawer"
+              data-open="false"
+              class="nav-motion-drawer flex flex-col items-stretch justify-center gap-1.5 overflow-hidden rounded-2xl bg-black/15 border border-white/10 shrink-0"
+              aria-label="관측 제어"
+            >
+              <div class="grid grid-cols-6 gap-1 w-full shrink-0">
+                <button type="button" id="btn-mode-realtime" onclick="setRealtimeMode(true)" aria-pressed="true" class="drawer-btn drawer-on">실시간</button>
+                <button type="button" data-preset-hour="4" onclick="setManualHour(4)" class="drawer-btn drawer-off">여명</button>
+                <button type="button" data-preset-hour="6" onclick="setManualHour(6)" class="drawer-btn drawer-off">일출</button>
+                <button type="button" data-preset-hour="12" onclick="setManualHour(12)" class="drawer-btn drawer-off">정오</button>
+                <button type="button" data-preset-hour="18" onclick="setManualHour(18)" class="drawer-btn drawer-off">일몰</button>
+                <button type="button" data-preset-hour="23" onclick="setManualHour(23)" class="drawer-btn drawer-off">심야</button>
+              </div>
+
+              <div class="grid grid-cols-4 gap-1 w-full shrink-0">
+                <button type="button" id="btn-bodies" onclick="toggleOption('moveBodies')" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">천체 이동</button>
+                <button type="button" id="btn-atmo" onclick="toggleOption('atmosphere')" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">별 · 유성</button>
+                <button type="button" id="btn-mouse" onclick="toggleOption('mouseLight')" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">커서 트래킹</button>
+                <button type="button" id="btn-orbit" onclick="toggleOption('autoOrbit')" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">행성 공전</button>
+              </div>
             </div>
 
-            <div class="grid grid-cols-4 gap-1 w-full shrink-0">
-              <button type="button" id="btn-bodies" onclick="toggleOption('moveBodies')" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">천체 이동</button>
-              <button type="button" id="btn-atmo" onclick="toggleOption('atmosphere')" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">별 · 유성</button>
-              <button type="button" id="btn-mouse" onclick="toggleOption('mouseLight')" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">커서 트래킹</button>
-              <button type="button" id="btn-orbit" onclick="toggleOption('autoOrbit')" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">행성 공전</button>
+            <!-- 검색 클릭 시 네비게이션 빈 공간 왼쪽으로 펼쳐지는 검색 입력 바 -->
+            <div
+              id="nav-search-drawer"
+              data-open="false"
+              class="nav-search-drawer flex items-center gap-2.5 rounded-2xl bg-black/15 border border-white/10 shrink-0"
+              aria-label="서비스 빠른 검색"
+            >
+              <svg class="w-4 h-4 ui-ink-muted shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+              </svg>
+              <input
+                id="cmd-input"
+                type="text"
+                placeholder="서비스 이름, 도메인으로 검색..."
+                class="w-full min-w-0 bg-transparent text-sm ui-ink placeholder-[var(--ink-muted)] focus:outline-none"
+                oninput="renderCommandResults(this.value)"
+              />
+              <button type="button" onclick="closeCommandPalette()" class="ui-btn-subtle px-2 py-0.5 rounded-lg text-[10px] font-mono whitespace-nowrap shrink-0 cursor-pointer">ESC</button>
             </div>
           </div>
-
-          <!-- 빠른 검색 버튼 -->
-          <button
-            type="button"
-            id="cmd-trigger-btn"
-            onclick="openCommandPalette()"
-            data-active="false"
-            aria-expanded="false"
-            class="obs-trigger-btn w-12 h-12 rounded-2xl inline-flex flex-col items-center justify-center gap-0.5 text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
-            aria-label="빠른 검색"
-            title="빠른 검색"
-          >
-            <span id="cmd-trigger-label" class="whitespace-nowrap leading-none">검색</span>
-            <span id="cmd-trigger-indicator" class="w-3.5 h-[2px] rounded-full bg-current opacity-[0.35] mt-0.5 transition-opacity duration-150"></span>
-          </button>
 
           <!-- 관측(SKY) 제어 패널 토글 버튼 + 수동 고정 모드 포인트 점 -->
           <button
@@ -243,6 +253,22 @@ const bizData = {
             <span id="toggle-panel-indicator" class="w-3.5 h-[2px] rounded-full bg-current opacity-[0.35] mt-0.5 transition-opacity duration-150"></span>
           </button>
 
+          <!-- 빠른 검색 버튼 -->
+          <button
+            type="button"
+            id="cmd-trigger-btn"
+            onclick="toggleSearchDrawer()"
+            data-active="false"
+            aria-expanded="false"
+            aria-controls="nav-search-drawer"
+            class="obs-trigger-btn w-12 h-12 rounded-2xl inline-flex flex-col items-center justify-center gap-0.5 text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label="빠른 검색"
+            title="빠른 검색"
+          >
+            <span id="cmd-trigger-label" class="whitespace-nowrap leading-none">검색</span>
+            <span id="cmd-trigger-indicator" class="w-3.5 h-[2px] rounded-full bg-current opacity-[0.35] mt-0.5 transition-opacity duration-150"></span>
+          </button>
+
           <!-- 한/EN 언어 전환 버튼 -->
           <button
             type="button"
@@ -255,6 +281,20 @@ const bizData = {
             <span id="lang-toggle-label" class="whitespace-nowrap leading-none">EN</span>
             <span id="lang-toggle-indicator" class="w-3.5 h-[2px] rounded-full bg-current opacity-[0.35] mt-0.5 transition-opacity duration-150"></span>
           </button>
+        </div>
+
+        <!-- 검색 결과 드롭다운 (상단 바 아래로 열림) -->
+        <div
+          id="cmd-dropdown"
+          role="region"
+          aria-label="검색 결과"
+          class="hidden absolute right-0 top-[calc(100%+8px)] w-full sm:w-[420px] z-40 ui-surface-strong rounded-[20px] overflow-hidden shadow-2xl"
+        >
+          <div id="cmd-results" class="p-2 max-h-72 overflow-y-auto space-y-1"></div>
+          <div id="cmd-footer" class="px-4 py-2.5 border-t ui-divider flex items-center justify-between text-[11px] ui-ink-muted">
+            <span>클릭하여 서비스 바로 열기</span>
+            <span class="font-mono">yunyun.page</span>
+          </div>
         </div>
       </header>
 
@@ -304,20 +344,12 @@ const bizData = {
       <footer class="ui-surface rounded-[24px] p-5 sm:p-6">
         <div id="footer-heading" class="text-[11px] font-semibold uppercase tracking-wider ui-ink-muted mb-3.5">사업자 정보</div>
         <div id="footer-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs ui-ink-sub leading-relaxed">
-          <div class="space-y-1">
-            <p><span class="ui-ink-muted">상호:</span> <strong class="font-semibold ui-ink">{BUSINESS.companyName}</strong></p>
-            <p><span class="ui-ink-muted">개업연월일:</span> {BUSINESS.openingDate}</p>
-          </div>
-          <div class="space-y-1">
-            <p><span class="ui-ink-muted">사업자등록번호:</span> <span class="font-mono">{BUSINESS.registrationNumber}</span></p>
-            <p>
-              <span class="ui-ink-muted">문의:</span>
-              <button type="button" onclick={`copyEmail('${BUSINESS.email}')`} class="ui-ink underline underline-offset-2 hover:opacity-80 cursor-pointer">{BUSINESS.email}</button>
-            </p>
-          </div>
-          <div class="space-y-1">
-            <p><span class="ui-ink-muted">업태 / 종목:</span> {BUSINESS.businessCategory} · {BUSINESS.businessItem}</p>
-          </div>
+          <p><span class="ui-ink-muted">상호:</span> <strong class="font-semibold ui-ink">{BUSINESS.companyName}</strong></p>
+          <p><span class="ui-ink-muted">사업자등록번호:</span> <span class="font-mono">{BUSINESS.registrationNumber}</span></p>
+          <p>
+            <span class="ui-ink-muted">문의:</span>
+            <button type="button" onclick={`copyEmail('${BUSINESS.email}')`} class="ui-ink underline underline-offset-2 hover:opacity-80 cursor-pointer">{BUSINESS.email}</button>
+          </p>
         </div>
 
         <div id="footer-bottom" class="mt-5 pt-4 border-t ui-divider flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] ui-ink-muted">
@@ -327,37 +359,6 @@ const bizData = {
           </div>
         </div>
       </footer>
-    </div>
-  </div>
-
-  <!-- 빠른 검색 모달 -->
-  <div
-    id="cmd-modal"
-    class="fixed inset-0 z-50 hidden items-start justify-center pt-20 sm:pt-28 px-4 bg-black/35 backdrop-blur-md"
-    role="dialog"
-    aria-modal="true"
-    aria-label="서비스 빠른 검색"
-    onclick="if(event.target === this) closeCommandPalette()"
-  >
-    <div class="ui-surface-strong w-full max-w-lg rounded-[24px] overflow-hidden shadow-2xl">
-      <div class="flex items-center gap-3 px-4 py-3.5 border-b ui-divider">
-        <svg class="w-4 h-4 ui-ink-muted shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-        </svg>
-        <input
-          id="cmd-input"
-          type="text"
-          placeholder="서비스 이름, 도메인으로 검색..."
-          class="w-full bg-transparent text-sm ui-ink placeholder-[var(--ink-muted)] focus:outline-none"
-          oninput="renderCommandResults(this.value)"
-        />
-        <button type="button" onclick="closeCommandPalette()" class="ui-btn-subtle px-2 py-0.5 rounded-lg text-[10px] font-mono whitespace-nowrap shrink-0 cursor-pointer">ESC</button>
-      </div>
-      <div id="cmd-results" class="p-2 max-h-72 overflow-y-auto space-y-1"></div>
-      <div id="cmd-footer" class="px-4 py-2.5 border-t ui-divider flex items-center justify-between text-[11px] ui-ink-muted">
-        <span>클릭하여 서비스 바로 열기</span>
-        <span class="font-mono">yunyun.page</span>
-      </div>
     </div>
   </div>
 
@@ -550,7 +551,8 @@ const bizData = {
       atmosphere: true,
       mouseLight: true,
       autoOrbit: true,
-      panelOpen: false
+      panelOpen: false,
+      searchOpen: false
     };
 
     const runtime = {
@@ -798,20 +800,12 @@ const bizData = {
       const footerGrid = document.getElementById('footer-grid');
       if (footerGrid) {
         footerGrid.innerHTML = `
-          <div class="space-y-1">
-            <p><span class="ui-ink-muted">${pack.bizNameLabel}</span> <strong class="font-semibold ui-ink">${pack.bizNameVal}</strong></p>
-            <p><span class="ui-ink-muted">${pack.bizDateLabel}</span> ${pack.bizDateVal}</p>
-          </div>
-          <div class="space-y-1">
-            <p><span class="ui-ink-muted">${pack.bizRegLabel}</span> <span class="font-mono">${BIZ.registrationNumber || ''}</span></p>
-            <p>
-              <span class="ui-ink-muted">${pack.bizContactLabel}</span>
-              <button type="button" onclick="copyEmail('${BIZ.email || ''}')" class="ui-ink underline underline-offset-2 hover:opacity-80 cursor-pointer">${BIZ.email || ''}</button>
-            </p>
-          </div>
-          <div class="space-y-1">
-            <p><span class="ui-ink-muted">${pack.bizTypeLabel}</span> ${pack.bizTypeVal}</p>
-          </div>
+          <p><span class="ui-ink-muted">${pack.bizNameLabel}</span> <strong class="font-semibold ui-ink">${pack.bizNameVal}</strong></p>
+          <p><span class="ui-ink-muted">${pack.bizRegLabel}</span> <span class="font-mono">${BIZ.registrationNumber || ''}</span></p>
+          <p>
+            <span class="ui-ink-muted">${pack.bizContactLabel}</span>
+            <button type="button" onclick="copyEmail('${BIZ.email || ''}')" class="ui-ink underline underline-offset-2 hover:opacity-80 cursor-pointer">${BIZ.email || ''}</button>
+          </p>
         `;
       }
 
@@ -827,6 +821,9 @@ const bizData = {
 
       const cmdInput = document.getElementById('cmd-input');
       if (cmdInput) cmdInput.placeholder = pack.searchPlaceholder;
+      if (state.searchOpen) {
+        renderCommandResults(cmdInput ? cmdInput.value : '');
+      }
 
       const cmdFooter = document.getElementById('cmd-footer');
       if (cmdFooter) {
@@ -1231,6 +1228,9 @@ const bizData = {
 
     function toggleControlPanel(forceOpen) {
       state.panelOpen = typeof forceOpen === 'boolean' ? forceOpen : !state.panelOpen;
+      if (state.panelOpen && state.searchOpen) {
+        closeCommandPalette();
+      }
       const drawer = document.getElementById('nav-motion-drawer');
       const btn = document.getElementById('toggle-panel-btn');
       if (drawer) {
@@ -1309,36 +1309,42 @@ const bizData = {
       rotateToPlanet(idx);
     }
 
-    function openCommandPalette() {
-      const modal = document.getElementById('cmd-modal');
+    function toggleSearchDrawer(forceState) {
+      const next = typeof forceState === 'boolean' ? forceState : !state.searchOpen;
+      state.searchOpen = next;
+      const drawer = document.getElementById('nav-search-drawer');
+      const dropdown = document.getElementById('cmd-dropdown');
       const input = document.getElementById('cmd-input');
       const cmdBtn = document.getElementById('cmd-trigger-btn');
       const cmdIndicator = document.getElementById('cmd-trigger-indicator');
-      if (!modal || !input) return;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      if (cmdBtn) {
-        cmdBtn.dataset.active = 'true';
-        cmdBtn.setAttribute('aria-expanded', 'true');
+
+      if (next && state.panelOpen) {
+        toggleControlPanel(false);
       }
-      if (cmdIndicator) cmdIndicator.style.opacity = '0.85';
-      input.value = '';
-      renderCommandResults('');
-      setTimeout(() => input.focus(), 40);
+
+      if (drawer) drawer.dataset.open = next ? 'true' : 'false';
+      if (dropdown) dropdown.classList.toggle('hidden', !next);
+      if (cmdBtn) {
+        cmdBtn.dataset.active = next ? 'true' : 'false';
+        cmdBtn.setAttribute('aria-expanded', String(next));
+      }
+      if (cmdIndicator) cmdIndicator.style.opacity = next ? '0.85' : '0.35';
+
+      if (next && input) {
+        input.value = '';
+        renderCommandResults('');
+        setTimeout(() => input.focus(), 60);
+      } else if (!next && input && document.activeElement === input) {
+        input.blur();
+      }
+    }
+
+    function openCommandPalette() {
+      toggleSearchDrawer(true);
     }
 
     function closeCommandPalette() {
-      const modal = document.getElementById('cmd-modal');
-      const cmdBtn = document.getElementById('cmd-trigger-btn');
-      const cmdIndicator = document.getElementById('cmd-trigger-indicator');
-      if (!modal) return;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      if (cmdBtn) {
-        cmdBtn.dataset.active = 'false';
-        cmdBtn.setAttribute('aria-expanded', 'false');
-      }
-      if (cmdIndicator) cmdIndicator.style.opacity = '0.35';
+      toggleSearchDrawer(false);
     }
 
     function renderCommandResults(query) {
@@ -1482,15 +1488,20 @@ const bizData = {
         stage.addEventListener('pointercancel', endDrag);
       }
 
+      document.addEventListener('pointerdown', (e) => {
+        if (!state.searchOpen) return;
+        if (e.target && e.target.closest && e.target.closest('#top-nav-header')) return;
+        closeCommandPalette();
+      });
+
       window.addEventListener('keydown', (e) => {
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
           e.preventDefault();
-          openCommandPalette();
+          toggleSearchDrawer();
           return;
         }
         if (e.key === 'Escape') {
-          const modal = document.getElementById('cmd-modal');
-          if (modal && !modal.classList.contains('hidden')) {
+          if (state.searchOpen) {
             closeCommandPalette();
           } else if (state.panelOpen) {
             toggleControlPanel(false);
