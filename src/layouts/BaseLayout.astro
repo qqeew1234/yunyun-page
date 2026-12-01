@@ -33,8 +33,8 @@ const {
   skyTone,
 } = Astro.props;
 
-const pageTitle =
-  titleOverride ?? (title ? `${title} | ${SITE.name} (${SITE.domain})` : `${SITE.name} (${SITE.domain}) — ${SITE.tagline}`);
+// 브라우저 탭은 짧고 군더더기 없이: "페이지 · 브랜드" / 홈은 "브랜드 · 설명"
+const pageTitle = titleOverride ?? (title ? `${title} · ${SITE.name}` : `${SITE.name} · 웹 서비스 허브`);
 const canonicalUrl = new URL(Astro.url.pathname, SITE.url).href;
 
 const defaultSchemas: Array<Record<string, unknown>> = [
