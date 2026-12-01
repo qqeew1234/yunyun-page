@@ -447,7 +447,7 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
 .obs-trigger-btn {
   background: transparent;
   border: none;
-  padding: 6px 10px;
+  padding: 6px 0;
   color: rgba(226, 232, 240, 0.78);
   transition: color 0.18s ease, text-shadow 0.2s ease, transform 0.15s ease;
 }
