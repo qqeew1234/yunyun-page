@@ -303,6 +303,32 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
     0 0 10px rgba(10, 18, 30, 0.16);
 }
 
+/* 궤도 중앙 사이트 심볼 (전면 카드 뒤, 후면 카드 앞 z-index: 24) */
+.orbit-core-halo {
+  background: radial-gradient(
+    circle,
+    rgba(125, 211, 252, 0.18) 0%,
+    rgba(56, 189, 248, 0.06) 46%,
+    transparent 72%
+  );
+}
+.orbit-core-img {
+  opacity: 0.88;
+  filter: drop-shadow(0 0 16px rgba(125, 211, 252, 0.34));
+  animation: orbit-core-breathe 5s ease-in-out infinite;
+}
+@keyframes orbit-core-breathe {
+  0%,
+  100% {
+    opacity: 0.78;
+    filter: drop-shadow(0 0 14px rgba(125, 211, 252, 0.28));
+  }
+  50% {
+    opacity: 0.96;
+    filter: drop-shadow(0 0 22px rgba(125, 211, 252, 0.48));
+  }
+}
+
 /* 궤도 하단 인디케이터 점 */
 .orbit-dot {
   width: 7px;
@@ -515,6 +541,9 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
     will-change: auto;
   }
   .planet-card[data-status="standby"] {
+    animation: none;
+  }
+  .orbit-core-img {
     animation: none;
   }
   .status-sonar[data-status="active"] .sonar-ring {
