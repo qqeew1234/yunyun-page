@@ -197,7 +197,7 @@ const bizData = {
             <div
               id="nav-motion-drawer"
               data-open="false"
-              class="nav-motion-drawer flex flex-col items-stretch justify-center gap-1.5 overflow-hidden rounded-2xl bg-black/15 border border-white/10 shrink-0"
+              class="nav-motion-drawer flex flex-col items-stretch justify-center gap-0.5 md:gap-0.5 overflow-hidden rounded-2xl bg-black/15 border border-white/10 shrink-0"
               aria-label="관측 제어"
             >
               <div class="grid grid-cols-6 gap-1 w-full shrink-0">
@@ -217,24 +217,40 @@ const bizData = {
               </div>
             </div>
 
-            <!-- 검색 클릭 시 네비게이션 빈 공간 왼쪽으로 펼쳐지는 검색 입력 바 -->
-            <div
-              id="nav-search-drawer"
-              data-open="false"
-              class="nav-search-drawer flex items-center gap-2.5 rounded-2xl bg-black/15 border border-white/10 shrink-0"
-              aria-label="서비스 빠른 검색"
-            >
-              <svg class="w-4 h-4 ui-ink-muted shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-              </svg>
-              <input
-                id="cmd-input"
-                type="text"
-                placeholder="서비스 이름, 도메인으로 검색..."
-                class="w-full min-w-0 bg-transparent text-sm ui-ink placeholder-[var(--ink-muted)] focus:outline-none"
-                oninput="renderCommandResults(this.value)"
-              />
-              <button type="button" onclick="closeCommandPalette()" class="ui-btn-subtle px-2 py-0.5 rounded-lg text-[10px] font-mono whitespace-nowrap shrink-0 cursor-pointer">ESC</button>
+            <!-- 검색 클릭 시 네비게이션 빈 공간 왼쪽으로 펼쳐지는 검색 입력 바 + 바로 아래 결과 드롭다운 -->
+            <div class="relative w-full md:w-auto shrink-0">
+              <div
+                id="nav-search-drawer"
+                data-open="false"
+                class="nav-search-drawer flex items-center gap-2.5 rounded-2xl bg-black/15 border border-white/10 shrink-0"
+                aria-label="서비스 빠른 검색"
+              >
+                <svg class="w-4 h-4 ui-ink-muted shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                </svg>
+                <input
+                  id="cmd-input"
+                  type="text"
+                  placeholder="서비스 이름, 도메인으로 검색..."
+                  class="w-full min-w-0 bg-transparent text-sm ui-ink placeholder-[var(--ink-muted)] focus:outline-none"
+                  oninput="renderCommandResults(this.value)"
+                />
+                <button type="button" onclick="closeCommandPalette()" class="ui-btn-subtle px-2 py-0.5 rounded-lg text-[10px] font-mono whitespace-nowrap shrink-0 cursor-pointer">ESC</button>
+              </div>
+
+              <!-- 검색 결과 드롭다운 (검색 창 바로 아래로 정렬) -->
+              <div
+                id="cmd-dropdown"
+                role="region"
+                aria-label="검색 결과"
+                class="hidden absolute left-0 right-0 top-[calc(100%+10px)] z-40 ui-surface-strong rounded-[20px] overflow-hidden shadow-2xl"
+              >
+                <div id="cmd-results" class="p-2 max-h-72 overflow-y-auto space-y-1"></div>
+                <div id="cmd-footer" class="px-4 py-2.5 border-t ui-divider flex items-center justify-between text-[11px] ui-ink-muted">
+                  <span>클릭하여 서비스 바로 열기</span>
+                  <span class="font-mono">yunyun.page</span>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -281,20 +297,6 @@ const bizData = {
             <span id="lang-toggle-label" class="whitespace-nowrap leading-none">EN</span>
             <span id="lang-toggle-indicator" class="w-3.5 h-[2px] rounded-full bg-current opacity-[0.35] mt-0.5 transition-opacity duration-150"></span>
           </button>
-        </div>
-
-        <!-- 검색 결과 드롭다운 (상단 바 아래로 열림) -->
-        <div
-          id="cmd-dropdown"
-          role="region"
-          aria-label="검색 결과"
-          class="hidden absolute right-0 top-[calc(100%+8px)] w-full sm:w-[420px] z-40 ui-surface-strong rounded-[20px] overflow-hidden shadow-2xl"
-        >
-          <div id="cmd-results" class="p-2 max-h-72 overflow-y-auto space-y-1"></div>
-          <div id="cmd-footer" class="px-4 py-2.5 border-t ui-divider flex items-center justify-between text-[11px] ui-ink-muted">
-            <span>클릭하여 서비스 바로 열기</span>
-            <span class="font-mono">yunyun.page</span>
-          </div>
         </div>
       </header>
 

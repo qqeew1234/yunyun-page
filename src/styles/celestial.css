@@ -225,11 +225,11 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
 .drawer-btn {
   box-sizing: border-box;
   width: 100%;
-  height: 24px;
+  height: 19px;
   padding: 0 6px;
-  border-radius: 8px;
+  border-radius: 6px;
   font-size: 11px;
-  line-height: 24px;
+  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -293,6 +293,8 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
 /* 네비게이션 바 내부에서 왼쪽으로 매끄럽게 펼쳐지는 모션 제어 바 & 검색 바 */
 .nav-motion-drawer,
 .nav-search-drawer {
+  box-sizing: border-box;
+  height: 48px;
   max-width: 0;
   opacity: 0;
   overflow: hidden;
@@ -312,17 +314,17 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   width: 354px;
   min-width: 354px;
   max-width: 354px;
-  max-height: 96px;
-  padding: 0.375rem 0.5rem;
+  height: 48px;
+  padding: 3px 6px;
   border-width: 1px;
   opacity: 1;
   transform: translateX(0);
   pointer-events: auto;
 }
 .nav-search-drawer[data-open="true"] {
-  width: 300px;
-  min-width: 300px;
-  max-width: 300px;
+  width: 354px;
+  min-width: 354px;
+  max-width: 354px;
   height: 48px;
   padding: 0 0.75rem;
   border-width: 1px;
@@ -332,10 +334,15 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
 }
 
 @media (max-width: 767px) {
+  .drawer-btn {
+    height: 24px;
+    border-radius: 8px;
+  }
   .nav-motion-drawer,
   .nav-search-drawer {
     flex-basis: 100%;
     width: 100%;
+    height: auto;
     max-width: 100%;
     max-height: 0;
     padding: 0 !important;
@@ -347,6 +354,7 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
     width: 100%;
     min-width: 0;
     max-width: 100%;
+    height: auto;
     max-height: 96px;
     padding: 0.375rem 0.5rem !important;
     border-width: 1px !important;
