@@ -123,6 +123,19 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
 /* 모바일 터치 드래그 시 브라우저 세로 스크롤은 유지하고 좌우 스와이프 충돌 방지 */
 #orbit-stage {
   touch-action: pan-y;
+  overflow: hidden;
+}
+
+/*
+  궤도 하단에 카드가 닿을 때 overflow-hidden 경계에서 카드가 잘리며
+  검은 가로선이 생기는 현상 방지: 좌우만 자르고 세로는 넘치게 둡니다.
+  (clip 미지원 브라우저는 위 overflow: hidden으로 기존과 동일하게 동작)
+*/
+@supports (overflow: clip) {
+  #orbit-stage {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
 }
 
 /* 24시간 어느 하늘에서도 통일된 색상으로 시인성을 유지하는 궤도 실선 */

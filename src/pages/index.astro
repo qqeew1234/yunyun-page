@@ -283,14 +283,14 @@ const bizData = {
       <section id="orbit-section" class="my-5 flex-1 flex flex-col items-center justify-center" aria-label="서비스 행성 공전 궤도">
         <div
           id="orbit-stage"
-          class="relative w-full h-[340px] sm:h-[372px] select-none cursor-grab active:cursor-grabbing overflow-hidden"
+          class="relative w-full h-[340px] sm:h-[372px] select-none cursor-grab active:cursor-grabbing"
         >
           <div class="orbit-track pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[78%] max-w-[660px] h-[138px] sm:h-[164px] rounded-[100%]"></div>
           <div id="orbit-nodes" class="relative w-full h-full"></div>
         </div>
 
         <!-- 궤도 인디케이터 및 조작 힌트 -->
-        <div class="hero-readable mt-1 flex flex-col items-center gap-2">
+        <div class="hero-readable mt-4 sm:mt-1 flex flex-col items-center gap-2">
           <div id="orbit-indicators" class="flex items-center justify-center gap-2" role="tablist" aria-label="서비스 선택"></div>
           <p id="orbit-hint" class="text-[11px] ui-ink-muted tracking-tight">드래그 또는 ← → 키로 궤도 탐색</p>
         </div>
