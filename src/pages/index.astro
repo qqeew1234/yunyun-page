@@ -1635,28 +1635,32 @@ const bizData = {
           runtime.dragMoved = false;
           runtime.dragStartX = e.clientX;
           runtime.lastDragX = e.clientX;
-          runtime.targetSnapAngle = null;
-          stage.setPointerCapture(e.pointerId);
         });
 
-        stage.addEventListener('pointermove', (e) => {
+        window.addEventListener('pointermove', (e) => {
           if (!runtime.isDragging) return;
-          const dx = e.clientX - runtime.lastDragX;
-          if (Math.abs(e.clientX - runtime.dragStartX) > 6) {
+          if (!runtime.dragMoved && Math.abs(e.clientX - runtime.dragStartX) > 6) {
             runtime.dragMoved = true;
+            runtime.targetSnapAngle = null;
             if (runtime.expandedIndex !== null || runtime.pendingExpandIndex !== null) setExpandedCard(null);
+            runtime.lastDragX = e.clientX;
           }
+          if (!runtime.dragMoved) return;
+          const dx = e.clientX - runtime.lastDragX;
           runtime.orbitAngle += dx * 0.0068;
           runtime.orbitVelocity = dx * 0.34;
           runtime.lastDragX = e.clientX;
         });
 
         const endDrag = () => {
+          if (!runtime.isDragging) return;
           runtime.isDragging = false;
-          setTimeout(() => { runtime.dragMoved = false; }, 60);
+          if (runtime.dragMoved) {
+            setTimeout(() => { runtime.dragMoved = false; }, 60);
+          }
         };
-        stage.addEventListener('pointerup', endDrag);
-        stage.addEventListener('pointercancel', endDrag);
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
       }
 
       document.addEventListener('pointerdown', (e) => {
