@@ -241,18 +241,23 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   box-shadow: 0 12px 28px rgba(3, 8, 20, 0.28);
 }
 
-/* 하단 푸터 보더리스 고스트 + 발광 밑줄 버튼 (상단 바 버튼과 통일) */
-.footer-ghost-btn {
+/* 하단 푸터 & 서비스 카드 열기 보더리스 고스트 + 발광 밑줄 버튼 (상단 바 버튼과 통일) */
+.footer-ghost-btn,
+.card-open-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   background: transparent;
   border: none;
   padding: 2px 0;
-  color: rgba(226, 232, 240, 0.86);
-  transition: color 0.18s ease, text-shadow 0.2s ease;
+  color: rgba(226, 232, 240, 0.84);
+  transition: color 0.18s ease, text-shadow 0.2s ease, transform 0.15s ease;
 }
-.footer-ghost-btn::after {
+.card-open-btn {
+  padding: 4px 2px;
+}
+.footer-ghost-btn::after,
+.card-open-btn::after {
   content: '';
   position: absolute;
   left: 0;
@@ -267,14 +272,25 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .footer-ghost-btn:hover,
-.footer-ghost-btn:focus-visible {
+.footer-ghost-btn:focus-visible,
+.card-open-btn:hover,
+.card-open-btn:focus-visible {
   color: #ffffff;
   text-shadow: 0 0 12px rgba(125, 211, 252, 0.45);
 }
 .footer-ghost-btn:hover::after,
-.footer-ghost-btn:focus-visible::after {
+.footer-ghost-btn:focus-visible::after,
+.card-open-btn:hover::after,
+.card-open-btn:focus-visible::after {
   opacity: 1;
   transform: scaleX(1);
+}
+.card-open-btn svg {
+  transition: transform 0.18s ease;
+}
+.card-open-btn:hover svg,
+.card-open-btn:focus-visible svg {
+  transform: translate(1px, -1px);
 }
 
 /* 모바일 터치 드래그 시 브라우저 세로 스크롤은 유지하고 좌우 스와이프 충돌 방지 */
