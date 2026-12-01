@@ -201,7 +201,7 @@ const bizData = {
             class="w-12 h-12 object-contain shrink-0"
             aria-hidden="true"
           />
-          <span id="brand-title" class="ui-ink font-bold text-xl sm:text-2xl tracking-tight whitespace-nowrap">{SITE.name}</span>
+          <span id="brand-title" class="ui-ink font-bold text-2xl sm:text-[26px] tracking-tight whitespace-nowrap">{SITE.name}</span>
         </a>
 
         <div class="flex flex-wrap-reverse md:flex-nowrap items-center justify-end gap-2 sm:gap-2.5 min-w-0 flex-1">
@@ -272,7 +272,7 @@ const bizData = {
             type="button"
             id="toggle-panel-btn"
             onclick="toggleControlPanel()"
-            class="obs-trigger-btn relative h-12 inline-flex flex-col items-center justify-center gap-1 text-[15px] sm:text-base font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
+            class="obs-trigger-btn relative h-12 inline-flex flex-col items-center justify-center gap-1 text-base sm:text-[17px] font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
             aria-expanded="false"
             aria-controls="nav-motion-drawer"
             title="관측 제어 열기/접기"
@@ -290,7 +290,7 @@ const bizData = {
             data-active="false"
             aria-expanded="false"
             aria-controls="nav-search-drawer"
-            class="obs-trigger-btn h-12 inline-flex flex-col items-center justify-center gap-1 text-[15px] sm:text-base font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
+            class="obs-trigger-btn h-12 inline-flex flex-col items-center justify-center gap-1 text-base sm:text-[17px] font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
             aria-label="빠른 검색"
             title="빠른 검색"
           >
@@ -304,7 +304,7 @@ const bizData = {
             id="lang-toggle-btn"
             onclick="toggleLanguage()"
             data-active="false"
-            class="obs-trigger-btn h-12 inline-flex flex-col items-center justify-center gap-1 text-[15px] sm:text-base font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
+            class="obs-trigger-btn h-12 inline-flex flex-col items-center justify-center gap-1 text-base sm:text-[17px] font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
             title="영어로 전환"
           >
             <span id="lang-toggle-label" class="whitespace-nowrap leading-none">EN</span>
@@ -612,6 +612,8 @@ const bizData = {
       lastDragX: 0,
       hoveringCard: false,
       frontIndex: 0,
+      expandedIndex: null,
+      expandProgress: 0,
       observedServiceCount: SERVICES.length,
       timeScale: 1,
       lastSonarScale: 1,
@@ -944,6 +946,7 @@ const bizData = {
             data-svc-id="${svc.id}"
             data-status="${svc.statusTone || 'active'}"
             data-front="${isFront ? 'true' : 'false'}"
+            data-expanded="${runtime.expandedIndex === idx ? 'true' : 'false'}"
             ${svc.statusTone && svc.statusTone !== 'active' ? `title="${String(status).replace(/"/g, '&quot;')}"` : ''}
             onpointerenter="if (event.pointerType === 'mouse') runtime.hoveringCard = true"
             onpointerleave="runtime.hoveringCard = false"
@@ -962,7 +965,7 @@ const bizData = {
               ${renderStatusIndicator(svc.statusTone || 'active', status)}
             </div>
 
-            <p class="mt-3.5 text-[13px] ui-ink-sub leading-relaxed line-clamp-2 min-h-[42px]">
+            <p class="planet-desc mt-3.5 text-[13px] ui-ink-sub leading-relaxed line-clamp-2 min-h-[42px]">
               ${description}
             </p>
 
@@ -1215,16 +1218,25 @@ const bizData = {
           runtime.orbitVelocity *= Math.pow(0.05, dt);
         } else {
           runtime.orbitVelocity = 0;
-          if (state.autoOrbit) {
+          if (state.autoOrbit && runtime.expandedIndex === null) {
             runtime.orbitAngle -= dt * 0.22;
           }
         }
+      }
+
+      const targetExpand = runtime.expandedIndex !== null ? 1 : 0;
+      runtime.expandProgress += (targetExpand - runtime.expandProgress) * Math.min(1, rawDt * 8);
+      if (Math.abs(targetExpand - runtime.expandProgress) < 0.004) {
+        runtime.expandProgress = targetExpand;
       }
 
       const stageW = stage.clientWidth;
       const stageH = stage.clientHeight;
       const rx = Math.max(96, Math.min(stageW * 0.35, 320));
       const ry = Math.max(44, Math.min(stageH * 0.22, 78));
+      const expandScale = stageW < 520 ? 1.09 : 1.18;
+      const activeExpandIdx = runtime.expandedIndex !== null ? runtime.expandedIndex : runtime.frontIndex;
+      const p = runtime.expandProgress;
 
       let maxDepth = -999;
       let frontIdx = 0;
@@ -1242,11 +1254,29 @@ const bizData = {
         const sat = (0.78 + norm * 0.22).toFixed(2);
 
         const isOffline = card.dataset.status === 'error' || card.dataset.status === 'inactive';
-        const finalOpacity = isOffline ? Math.max(0.76, opacity) : opacity;
+        const baseOpacity = isOffline ? Math.max(0.76, opacity) : opacity;
 
-        card.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px), 0) scale(${scale.toFixed(3)})`;
+        let finalX = x;
+        let finalY = y;
+        let finalScale = scale;
+        let finalOpacity = baseOpacity;
+        let finalZ = zIndex;
+
+        if (p > 0.005) {
+          if (idx === activeExpandIdx) {
+            finalX = lerp(x, 0, p);
+            finalY = lerp(y, 0, p);
+            finalScale = lerp(scale, expandScale, p);
+            finalOpacity = lerp(baseOpacity, 1, p);
+            finalZ = 60;
+          } else {
+            finalOpacity = lerp(baseOpacity, baseOpacity * 0.34, p);
+          }
+        }
+
+        card.style.transform = `translate3d(calc(-50% + ${finalX.toFixed(1)}px), calc(-50% + ${finalY.toFixed(1)}px), 0) scale(${finalScale.toFixed(3)})`;
         card.style.opacity = finalOpacity.toFixed(3);
-        card.style.zIndex = zIndex;
+        card.style.zIndex = finalZ;
         card.style.filter = isOffline ? 'grayscale(0.92)' : (total === 1 ? 'none' : `saturate(${sat})`);
 
         if (depth > maxDepth) {
@@ -1351,11 +1381,23 @@ const bizData = {
       syncControlsUI();
     }
 
+    function setExpandedCard(idx) {
+      runtime.expandedIndex = typeof idx === 'number' ? idx : null;
+      runtime.orbitVelocity = 0;
+      document.querySelectorAll('.planet-node').forEach((card, i) => {
+        card.dataset.expanded = runtime.expandedIndex === i ? 'true' : 'false';
+      });
+    }
+
     function stepOrbit(dir) {
       const step = (Math.PI * 2) / SERVICES.length;
       const base = runtime.targetSnapAngle !== null ? runtime.targetSnapAngle : runtime.orbitAngle;
       runtime.targetSnapAngle = Math.round(base / step) * step - dir * step;
       runtime.orbitVelocity = 0;
+      if (runtime.expandedIndex !== null) {
+        const nextIdx = (runtime.expandedIndex + dir + SERVICES.length) % SERVICES.length;
+        setExpandedCard(nextIdx);
+      }
     }
 
     function rotateToPlanet(idx) {
@@ -1364,15 +1406,19 @@ const bizData = {
       const diff = -Math.atan2(Math.sin(currentItemAngle), Math.cos(currentItemAngle));
       runtime.targetSnapAngle = runtime.orbitAngle + diff;
       runtime.orbitVelocity = 0;
+      if (runtime.expandedIndex !== null) {
+        setExpandedCard(idx);
+      }
     }
 
-    function focusPlanet(idx, svcId) {
+    function focusPlanet(idx, _svcId) {
       if (runtime.dragMoved) return;
-      if (idx === runtime.frontIndex) {
-        openServiceById(svcId);
+      if (runtime.expandedIndex === idx) {
+        setExpandedCard(null);
         return;
       }
       rotateToPlanet(idx);
+      setExpandedCard(idx);
     }
 
     function toggleSearchDrawer(forceState) {
@@ -1551,6 +1597,7 @@ const bizData = {
           const dx = e.clientX - runtime.lastDragX;
           if (Math.abs(e.clientX - runtime.dragStartX) > 6) {
             runtime.dragMoved = true;
+            if (runtime.expandedIndex !== null) setExpandedCard(null);
           }
           runtime.orbitAngle += dx * 0.0068;
           runtime.orbitVelocity = dx * 0.34;
@@ -1566,9 +1613,15 @@ const bizData = {
       }
 
       document.addEventListener('pointerdown', (e) => {
-        if (!state.searchOpen) return;
-        if (e.target && e.target.closest && e.target.closest('#top-nav-header')) return;
-        closeCommandPalette();
+        if (state.searchOpen && !(e.target && e.target.closest && e.target.closest('#top-nav-header'))) {
+          closeCommandPalette();
+        }
+        if (
+          runtime.expandedIndex !== null &&
+          !(e.target && e.target.closest && (e.target.closest('.planet-card[data-expanded="true"]') || e.target.closest('#orbit-indicators')))
+        ) {
+          setExpandedCard(null);
+        }
       });
 
       window.addEventListener('keydown', (e) => {
@@ -1580,6 +1633,8 @@ const bizData = {
         if (e.key === 'Escape') {
           if (state.searchOpen) {
             closeCommandPalette();
+          } else if (runtime.expandedIndex !== null) {
+            setExpandedCard(null);
           } else if (state.panelOpen) {
             toggleControlPanel(false);
           }
