@@ -851,6 +851,7 @@ const bizData = {
                   role="tab"
                   data-dot-idx="${idx}"
                   aria-current="${isFront ? 'true' : 'false'}"
+                  aria-selected="${isFront ? 'true' : 'false'}"
                   aria-label="${name}"
                   title="${name}"
                   onclick="rotateToPlanet(${idx})"
@@ -927,6 +928,7 @@ const bizData = {
         heroCount.innerHTML = `<span>${pack.observedCount(runtime.observedServiceCount)}</span>`;
       }
       renderOrbitIndicators();
+      updateOrbit(0, 0);
     }
 
     function applySkyUI(hourFloatOverride) {
@@ -1157,7 +1159,7 @@ const bizData = {
         } else {
           runtime.orbitVelocity = 0;
           if (state.autoOrbit) {
-            runtime.orbitAngle += dt * 0.22;
+            runtime.orbitAngle -= dt * 0.22;
           }
         }
       }
@@ -1199,7 +1201,9 @@ const bizData = {
           card.dataset.front = idx === frontIdx ? 'true' : 'false';
         });
         document.querySelectorAll('[data-dot-idx]').forEach((dot) => {
-          dot.setAttribute('aria-current', Number(dot.dataset.dotIdx) === frontIdx ? 'true' : 'false');
+          const active = Number(dot.dataset.dotIdx) === frontIdx ? 'true' : 'false';
+          dot.setAttribute('aria-current', active);
+          dot.setAttribute('aria-selected', active);
         });
       }
     }
