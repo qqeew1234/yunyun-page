@@ -179,7 +179,7 @@ const bizData = {
   <div class="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
     <div id="sky-gradient" class="absolute inset-0"></div>
     <canvas id="sky-canvas" class="absolute inset-0 w-full h-full"></canvas>
-    <div id="mouse-light" class="fixed top-0 left-0 w-[520px] h-[520px] rounded-full transition-opacity duration-500 mix-blend-screen opacity-0"></div>
+    <div id="mouse-light" class="fixed top-0 left-0 w-[260px] h-[260px] rounded-full transition-opacity duration-500 mix-blend-screen opacity-0"></div>
   </div>
 
   <!-- 메인 반응형 레이아웃 컨테이너 -->
@@ -1032,8 +1032,8 @@ const bizData = {
       const lightEl = document.getElementById('mouse-light');
       if (lightEl) {
         lightEl.style.opacity = state.mouseLight ? '1' : '0';
-        const inner = sky.isDay ? 'rgba(255, 246, 206, 0.34)' : `rgba(${sky.lightRgb}, 0.24)`;
-        const mid = sky.isDay ? 'rgba(255, 212, 138, 0.14)' : 'rgba(147, 197, 253, 0.09)';
+        const inner = sky.isDay ? 'rgba(255, 246, 206, 0.22)' : `rgba(${sky.lightRgb}, 0.15)`;
+        const mid = sky.isDay ? 'rgba(255, 212, 138, 0.08)' : 'rgba(147, 197, 253, 0.05)';
         lightEl.style.background = `radial-gradient(circle at center, ${inner} 0%, ${mid} 40%, transparent 72%)`;
       }
     }
@@ -1213,7 +1213,7 @@ const bizData = {
       const s = Math.min(1, dt * 8.5);
       runtime.mouseX += (runtime.targetMouseX - runtime.mouseX) * s;
       runtime.mouseY += (runtime.targetMouseY - runtime.mouseY) * s;
-      el.style.transform = `translate3d(${(runtime.mouseX - 260).toFixed(1)}px, ${(runtime.mouseY - 260).toFixed(1)}px, 0)`;
+      el.style.transform = `translate3d(${(runtime.mouseX - 130).toFixed(1)}px, ${(runtime.mouseY - 130).toFixed(1)}px, 0)`;
     }
 
     function updateOrbit(dt, rawDt = dt) {
