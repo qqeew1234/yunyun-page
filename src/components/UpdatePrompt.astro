@@ -11,7 +11,7 @@ const enabled = !import.meta.env.DEV && Boolean(buildId);
         role="status"
         aria-live="polite"
         data-build-id={buildId}
-        class="app-update-popup hidden fixed bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 sm:w-[340px] rounded-2xl p-4 opacity-0 translate-y-3 transition-all duration-200"
+        class="app-update-popup hidden fixed bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 sm:w-[340px] rounded-[22px] p-4 opacity-0 translate-y-3 transition-all duration-200"
       >
         <div class="flex items-start gap-3">
           <div class="app-update-icon mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl" aria-hidden="true">
@@ -48,69 +48,6 @@ const enabled = !import.meta.env.DEV && Boolean(buildId);
           </div>
         </div>
       </div>
-
-      <style>
-        .app-update-popup {
-          background: var(--bg-surface);
-          border: 1px solid var(--border-default);
-          color: var(--text-primary);
-          box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
-        }
-        .app-update-icon {
-          background: var(--accent-soft, #ecf2ff);
-          color: var(--accent, #2563eb);
-        }
-        .app-update-title {
-          color: var(--text-primary);
-        }
-        .app-update-desc {
-          color: var(--text-secondary);
-        }
-        .app-update-btn-primary {
-          background: var(--accent-solid, #2563eb);
-          color: #ffffff;
-        }
-        .app-update-btn-secondary {
-          background: var(--bg-inset, #f1f3f6);
-          color: var(--text-secondary);
-        }
-        .app-update-btn-secondary:hover {
-          color: var(--text-primary);
-        }
-
-        :global(body[data-sky-tone]) .app-update-popup {
-          background: var(--surface-strong);
-          border: 1px solid var(--line);
-          color: var(--ink-primary);
-          backdrop-filter: blur(20px);
-          -webkit-backdrop-filter: blur(20px);
-          box-shadow: 0 18px 42px rgba(3, 6, 18, 0.45);
-        }
-        :global(body[data-sky-tone]) .app-update-icon {
-          background: var(--pill-bg);
-          color: var(--status-ink, #79cfbc);
-          border: 1px solid var(--line);
-        }
-        :global(body[data-sky-tone]) .app-update-title {
-          color: var(--ink-primary);
-        }
-        :global(body[data-sky-tone]) .app-update-desc {
-          color: var(--ink-secondary);
-        }
-        :global(body[data-sky-tone]) .app-update-btn-primary {
-          background: var(--pill-active-bg, #365f7a);
-          color: var(--pill-active-ink, #e8f2f8);
-        }
-        :global(body[data-sky-tone]) .app-update-btn-secondary {
-          background: var(--pill-bg);
-          border: 1px solid var(--line);
-          color: var(--ink-secondary);
-        }
-        :global(body[data-sky-tone]) .app-update-btn-secondary:hover {
-          background: var(--pill-hover);
-          color: var(--ink-primary);
-        }
-      </style>
 
       <script is:inline>
         (function () {
@@ -240,3 +177,68 @@ const enabled = !import.meta.env.DEV && Boolean(buildId);
     </>
   )
 }
+
+<style is:global>
+  .app-update-popup {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    color: var(--text-primary);
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+  }
+  .app-update-icon {
+    background: var(--accent-soft, #ecf2ff);
+    color: var(--accent, #2563eb);
+  }
+  .app-update-title {
+    color: var(--text-primary);
+  }
+  .app-update-desc {
+    color: var(--text-secondary);
+  }
+  .app-update-btn-primary {
+    background: var(--accent-solid, #2563eb);
+    color: #ffffff;
+  }
+  .app-update-btn-secondary {
+    background: var(--bg-inset, #f1f3f6);
+    color: var(--text-secondary);
+  }
+  .app-update-btn-secondary:hover {
+    color: var(--text-primary);
+  }
+
+  body[data-sky-tone] .app-update-popup {
+    background: var(--surface-strong);
+    border: 1px solid var(--line);
+    color: var(--ink-primary);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 20px 48px rgba(3, 6, 18, 0.55);
+  }
+  body[data-sky-tone] .app-update-icon {
+    background: rgba(125, 211, 252, 0.14);
+    border: 1px solid rgba(125, 211, 252, 0.3);
+    color: #7dd3fc;
+  }
+  body[data-sky-tone] .app-update-title {
+    color: var(--ink-primary);
+  }
+  body[data-sky-tone] .app-update-desc {
+    color: var(--ink-secondary);
+  }
+  body[data-sky-tone] .app-update-btn-primary {
+    background: var(--pill-active-bg);
+    border: 1px solid rgba(125, 211, 252, 0.35);
+    color: var(--pill-active-ink);
+  }
+  body[data-sky-tone] .app-update-btn-secondary {
+    background: var(--pill-bg);
+    border: 1px solid var(--line);
+    color: var(--ink-secondary);
+  }
+  body[data-sky-tone] .app-update-btn-secondary:hover {
+    background: var(--pill-hover);
+    border-color: var(--line-strong);
+    color: var(--ink-primary);
+  }
+</style>
