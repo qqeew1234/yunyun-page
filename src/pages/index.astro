@@ -297,7 +297,7 @@ const bizData = {
     <!-- 중앙 메인 프레임 (상단·하단 독 사이 전체 영역) -->
     <div id="main-frame" class="relative z-10 w-full flex-1 flex flex-col">
       <!-- 중앙 콘텐츠 영역 -->
-      <div class="relative w-full max-w-5xl mx-auto px-4 sm:px-6 pt-7 sm:pt-10 pb-10 sm:pb-12 flex-1 flex flex-col justify-between">
+      <div id="main-stage-content" data-blurred="false" class="relative w-full max-w-5xl mx-auto px-4 sm:px-6 pt-7 sm:pt-10 pb-10 sm:pb-12 flex-1 flex flex-col justify-between">
       <!-- 히어로 섹션 -->
       <section class="hero-readable flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div class="max-w-xl">
@@ -1471,6 +1471,7 @@ const bizData = {
       const next = typeof forceState === 'boolean' ? forceState : !state.searchOpen;
       state.searchOpen = next;
       const modal = document.getElementById('cmd-modal');
+      const stageContent = document.getElementById('main-stage-content');
       const input = document.getElementById('cmd-input');
       const cmdBtn = document.getElementById('cmd-trigger-btn');
 
@@ -1481,6 +1482,9 @@ const bizData = {
         setExpandedCard(null);
       }
 
+      if (stageContent) {
+        stageContent.dataset.blurred = next ? 'true' : 'false';
+      }
       if (modal) {
         modal.classList.toggle('hidden', !next);
         modal.classList.toggle('flex', next);

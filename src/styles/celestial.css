@@ -71,10 +71,18 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
 }
 
 /* 메인 프레임 전체 보더리스 검색 오버레이 (상단·하단 독 제외 영역만 블러) */
+#main-stage-content {
+  transition: filter 0.24s ease, opacity 0.24s ease, transform 0.24s ease;
+}
+#main-stage-content[data-blurred="true"] {
+  filter: blur(18px);
+  opacity: 0.26;
+  transform: scale(0.985);
+  pointer-events: none;
+  user-select: none;
+}
 .cmd-stage-overlay {
-  background: rgba(6, 12, 24, 0.42);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
+  background: rgba(4, 10, 22, 0.36);
 }
 .cmd-input-row {
   border-bottom: 1px solid rgba(226, 232, 240, 0.16);
