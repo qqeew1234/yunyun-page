@@ -1730,7 +1730,7 @@ const bizData = {
           applySkyUI(runtime.displayHourFloat);
         }
 
-        const targetScale = runtime.hoveringCard ? 0.1 : 1.0;
+        const targetScale = (runtime.hoveringCard || runtime.expandedIndex !== null) ? 0.1 : 1.0;
         runtime.timeScale += (targetScale - runtime.timeScale) * Math.min(1, rawDt * 10);
         if (Math.abs(runtime.timeScale - runtime.lastSonarScale) > 0.01) {
           runtime.lastSonarScale = runtime.timeScale;
