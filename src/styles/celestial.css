@@ -98,6 +98,63 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   border-color: var(--line-inner);
 }
 
+/* 실시간 상태 표시: 점 대신 2px 수직선 3개가 미세하게 오르내리는 미니 이퀄라이저 */
+.pulse-bars {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 10px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.pulse-bar {
+  width: 2px;
+  border-radius: 999px;
+  background: #34d399;
+  transform-origin: center;
+  animation: pulse-bar 1.3s ease-in-out infinite;
+}
+
+.pulse-bar:nth-child(1) {
+  height: 6px;
+  animation-delay: -0.2s;
+}
+.pulse-bar:nth-child(2) {
+  height: 11px;
+  animation-delay: -0.55s;
+}
+.pulse-bar:nth-child(3) {
+  height: 8px;
+  animation-delay: -0.9s;
+}
+
+@keyframes pulse-bar {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.pulse-bars[data-tone='manual'] .pulse-bar {
+  background: #fcd34d;
+  animation-play-state: paused;
+  opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-bar {
+    animation: none;
+    transform: scaleY(0.7);
+  }
+}
+
 /* 행성 카드: GPU 레이어 힌트 및 전/후면 원근감 디테일 */
 .planet-node {
   will-change: transform, opacity;

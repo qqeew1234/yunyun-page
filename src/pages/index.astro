@@ -273,8 +273,12 @@ const bizData = {
             <span>관측된 서비스 {services.length}개</span>
           </div>
           <div id="sky-status-badge" class="inline-flex items-center gap-1.5 text-[11px] font-mono ui-ink-muted">
-            <span id="sky-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            <span id="sky-status-text">실시간 · 00:00</span>
+            <span id="sky-status-pulse" class="pulse-bars" data-tone="live" aria-hidden="true">
+              <span class="pulse-bar"></span>
+              <span class="pulse-bar"></span>
+              <span class="pulse-bar"></span>
+            </span>
+            <span id="sky-status-text">실시간 · 00:00 KST</span>
           </div>
         </div>
       </section>
@@ -385,6 +389,28 @@ const bizData = {
     } catch (e) {
       BIZ = {};
     }
+
+    // 접속한 브라우저의 시간대 표기를 KST처럼 짧게 보여줍니다.
+    const TIME_ZONE_ABBR = new Map([
+      ['Asia/Seoul', 'KST'],
+      ['Asia/Pyongyang', 'KST'],
+      ['Asia/Tokyo', 'JST'],
+      ['UTC', 'UTC'],
+      ['Etc/UTC', 'UTC']
+    ]);
+
+    const TIMEZONE_LABEL = (function () {
+      try {
+        const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        if (TIME_ZONE_ABBR.has(zone)) return TIME_ZONE_ABBR.get(zone) || '';
+        const part = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' })
+          .formatToParts(new Date())
+          .find((entry) => entry.type === 'timeZoneName');
+        return part ? part.value : '';
+      } catch (e) {
+        return '';
+      }
+    })();
 
     const FALLBACK_ICON =
       '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>';
@@ -686,19 +712,16 @@ const bizData = {
     function updateSkyStatusBadge() {
       const pack = t();
       const statusText = document.getElementById('sky-status-text');
-      const statusDot = document.getElementById('sky-status-dot');
+      const statusPulse = document.getElementById('sky-status-pulse');
       const manualDot = document.getElementById('manual-sky-dot');
       const clock = formatClock(state.hour, state.minute);
+      const tzSuffix = TIMEZONE_LABEL ? ` ${TIMEZONE_LABEL}` : '';
 
       if (statusText) {
-        statusText.textContent = state.useRealtime
-          ? `${pack.realtime} · ${clock}`
-          : `${pack.manualTag} · ${clock}`;
+        statusText.textContent = `${state.useRealtime ? pack.realtime : pack.manualTag} · ${clock}${tzSuffix}`;
       }
-      if (statusDot) {
-        statusDot.className = state.useRealtime
-          ? 'w-1.5 h-1.5 rounded-full bg-emerald-400'
-          : 'w-1.5 h-1.5 rounded-full bg-amber-300';
+      if (statusPulse) {
+        statusPulse.dataset.tone = state.useRealtime ? 'live' : 'manual';
       }
       if (manualDot) {
         manualDot.classList.toggle('hidden', state.useRealtime);
