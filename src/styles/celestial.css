@@ -1,0 +1,298 @@
+/* 24시간 천체 궤도 허브 — 고정 2D 반투명 UI 토큰 */
+html:has(body[data-sky-tone]) {
+  background-color: #030612;
+}
+
+body[data-sky-tone] {
+  --ink-primary: rgba(232, 240, 248, 0.96);
+  --ink-secondary: rgba(208, 222, 236, 0.84);
+  --ink-muted: rgba(186, 202, 220, 0.78);
+
+  --surface-bg: rgba(14, 22, 34, 0.6);
+  --surface-strong: rgba(14, 22, 34, 0.84);
+  --card-bg: rgba(16, 25, 39, 0.64);
+  --card-front-bg: rgba(20, 31, 48, 0.86);
+
+  --pill-bg: rgba(148, 178, 206, 0.11);
+  --pill-hover: rgba(148, 178, 206, 0.19);
+  --pill-active-bg: #365f7a;
+  --pill-active-ink: #e8f2f8;
+
+  --line: rgba(164, 192, 218, 0.2);
+  --line-strong: rgba(164, 192, 218, 0.42);
+  --line-inner: rgba(164, 192, 218, 0.14);
+
+  --status-ink: #79cfbc;
+  --status-bg: rgba(74, 154, 138, 0.22);
+  --status-line: rgba(121, 207, 188, 0.42);
+
+  --ctrl-solid-ink: #edf7f8;
+
+  color: var(--ink-primary);
+  word-break: keep-all;
+}
+
+.ui-ink {
+  color: var(--ink-primary);
+}
+.ui-ink-sub {
+  color: var(--ink-secondary);
+}
+.ui-ink-muted {
+  color: var(--ink-muted);
+}
+
+/* 낮 시간대 밝은 하늘 위에서도 히어로 텍스트 대비(WCAG)를 유지하는 미세 음영 */
+.hero-readable {
+  text-shadow: 0 1px 12px rgba(8, 16, 32, 0.22);
+}
+body[data-sky-tone="day"] .hero-readable {
+  text-shadow: 0 1px 16px rgba(10, 24, 52, 0.42), 0 1px 3px rgba(10, 24, 52, 0.28);
+}
+body[data-sky-tone="day"] .hero-readable .ui-ink-sub {
+  color: rgba(240, 247, 255, 0.92);
+}
+body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
+  color: rgba(226, 238, 252, 0.84);
+}
+
+.ui-surface {
+  background: var(--surface-bg);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.ui-surface-strong {
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.ui-btn-subtle {
+  background: var(--pill-bg);
+  border: 1px solid var(--line);
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.ui-btn-subtle:hover {
+  background: var(--pill-hover);
+  border-color: var(--line-strong);
+  color: var(--ink-primary);
+}
+
+.ui-btn-active {
+  background: var(--pill-active-bg);
+  border: 1px solid transparent;
+  color: var(--pill-active-ink);
+  white-space: nowrap;
+  transition: opacity 0.15s ease;
+}
+.ui-btn-active:hover {
+  opacity: 0.88;
+}
+
+.ui-divider {
+  border-color: var(--line-inner);
+}
+
+/* 행성 카드: GPU 레이어 힌트 및 전/후면 원근감 디테일 */
+.planet-node {
+  will-change: transform, opacity;
+}
+.planet-card {
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+}
+.planet-card[data-front="true"],
+.planet-card:hover {
+  background: var(--card-front-bg);
+  border-color: var(--line-strong);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 38px rgba(4, 10, 22, 0.34);
+}
+
+/* 모바일 터치 드래그 시 브라우저 세로 스크롤은 유지하고 좌우 스와이프 충돌 방지 */
+#orbit-stage {
+  touch-action: pan-y;
+}
+
+/* 24시간 어느 하늘에서도 통일된 색상으로 시인성을 유지하는 궤도 실선 */
+.orbit-track {
+  border: 1px solid rgba(232, 240, 248, 0.36);
+  box-shadow:
+    0 0 0 1px rgba(10, 18, 30, 0.1),
+    0 0 10px rgba(10, 18, 30, 0.16);
+}
+
+/* 궤도 하단 인디케이터 점 */
+.orbit-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(232, 240, 248, 0.32);
+  border: 1px solid rgba(10, 18, 30, 0.18);
+  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, opacity 0.2s ease;
+  cursor: pointer;
+}
+.orbit-dot:hover {
+  background: rgba(232, 240, 248, 0.65);
+}
+.orbit-dot[aria-current="true"] {
+  width: 22px;
+  background: rgba(232, 240, 248, 0.92);
+}
+
+/* 제어바 내 10개 버튼 공통 레이아웃 및 ON / OFF 톤 */
+.drawer-btn {
+  box-sizing: border-box;
+  width: 100%;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+.drawer-btn:active {
+  transform: scale(0.97);
+}
+.drawer-on {
+  background: rgba(39, 88, 97, 0.72);
+  border: 1px solid rgba(114, 184, 190, 0.52);
+  color: var(--ctrl-solid-ink);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.drawer-on:hover {
+  background: rgba(46, 98, 108, 0.84);
+  border-color: rgba(114, 184, 190, 0.68);
+}
+.drawer-off {
+  background: rgba(10, 18, 28, 0.34);
+  border: 1px solid rgba(164, 192, 218, 0.18);
+  color: var(--ink-muted);
+  font-weight: 500;
+  box-shadow: none;
+}
+.drawer-off:hover {
+  background: rgba(148, 178, 206, 0.12);
+  border-color: var(--line-strong);
+  color: var(--ink-secondary);
+}
+
+/* 네비게이션 바 우측 검색/관측/언어 트리거 버튼 */
+.obs-trigger-btn {
+  background: rgba(148, 178, 206, 0.1);
+  border: 1px solid var(--line);
+  color: var(--ink-secondary);
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+.obs-trigger-btn:hover {
+  background: rgba(148, 178, 206, 0.18);
+  border-color: var(--line-strong);
+  color: var(--ink-primary);
+}
+.obs-trigger-btn:active {
+  transform: scale(0.97);
+}
+.obs-trigger-btn[aria-expanded="true"],
+.obs-trigger-btn[data-active="true"] {
+  background: rgba(39, 88, 97, 0.52);
+  border-color: rgba(114, 184, 190, 0.55);
+  color: #edf7f8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* 네비게이션 바 내부에서 왼쪽으로 매끄럽게 펼쳐지는 모션 제어 바 */
+.nav-motion-drawer {
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  transform: translateX(10px);
+  pointer-events: none;
+  transition: max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-motion-drawer::-webkit-scrollbar {
+  display: none;
+}
+.nav-motion-drawer[data-open="true"] {
+  width: 354px;
+  min-width: 354px;
+  max-width: 354px;
+  max-height: 96px;
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+@media (max-width: 767px) {
+  .nav-motion-drawer {
+    flex-basis: 100%;
+    max-width: 100%;
+    max-height: 0;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border-width: 0 !important;
+    transform: translateY(-6px);
+    transition: max-height 0.24s ease, opacity 0.2s ease, transform 0.24s ease;
+  }
+  .nav-motion-drawer[data-open="true"] {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    max-height: 96px;
+    padding-top: 0.375rem !important;
+    padding-bottom: 0.375rem !important;
+    border-width: 1px !important;
+    transform: translateY(0);
+  }
+}
+
+/* 서비스 라인 아이콘 타일 (동적 클래스 대신 고정 토큰) */
+.svc-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #ffffff;
+}
+.svc-icon--derm {
+  background: #f97316;
+}
+.svc-icon--feedlog {
+  background: #d97706;
+}
+.svc-icon--sunday {
+  background: #f59e0b;
+}
+.svc-icon--ai {
+  background: #334155;
+}
+.svc-icon--default {
+  background: #2563eb;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planet-node {
+    will-change: auto;
+  }
+}

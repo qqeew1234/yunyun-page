@@ -6,21 +6,35 @@ import { ADSENSE, BUSINESS, SITE } from '../config/site';
 
 interface Props {
   title?: string;
+  titleOverride?: string;
   description?: string;
   ogType?: 'website' | 'article';
   noindex?: boolean;
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
+  /** false면 공통 헤더/푸터 없이 페이지만 렌더링합니다. */
+  chrome?: boolean;
+  bodyClass?: string;
+  themeColor?: string;
+  themeInit?: boolean;
+  skyTone?: 'day' | 'night';
 }
 
 const {
   title,
+  titleOverride,
   description = SITE.description,
   ogType = 'website',
   noindex = false,
   jsonLd,
+  chrome = true,
+  bodyClass,
+  themeColor = '#f6f7f9',
+  themeInit = true,
+  skyTone,
 } = Astro.props;
 
-const pageTitle = title ? `${title} | ${SITE.name} (${SITE.domain})` : `${SITE.name} (${SITE.domain}) — ${SITE.tagline}`;
+const pageTitle =
+  titleOverride ?? (title ? `${title} | ${SITE.name} (${SITE.domain})` : `${SITE.name} (${SITE.domain}) — ${SITE.tagline}`);
 const canonicalUrl = new URL(Astro.url.pathname, SITE.url).href;
 
 const defaultSchemas: Array<Record<string, unknown>> = [
@@ -57,8 +71,8 @@ const THEME_INIT = `(function(){try{var t=localStorage.getItem("yunyun:theme");v
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#f6f7f9" />
-    <script is:inline set:html={THEME_INIT}></script>
+    <meta name="theme-color" content={themeColor} />
+    {themeInit && <script is:inline set:html={THEME_INIT}></script>}
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
@@ -91,9 +105,15 @@ const THEME_INIT = `(function(){try{var t=localStorage.getItem("yunyun:theme");v
     )}
 
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+    <slot name="head" />
   </head>
   <body
-    class="matte-canvas flex min-h-screen flex-col text-[var(--text-primary)] antialiased selection:bg-blue-500/25 dark:selection:bg-blue-400/30"
+    class:list={[
+      chrome
+        ? 'matte-canvas flex min-h-screen flex-col text-[var(--text-primary)] antialiased selection:bg-blue-500/25 dark:selection:bg-blue-400/30'
+        : bodyClass,
+    ]}
+    data-sky-tone={skyTone}
   >
     <a
       href="#main-content"
@@ -102,12 +122,12 @@ const THEME_INIT = `(function(){try{var t=localStorage.getItem("yunyun:theme");v
       본문 바로가기
     </a>
 
-    <Header />
+    {chrome && <Header />}
 
-    <main id="main-content" class="flex-1">
+    <main id="main-content" class:list={[chrome && 'flex-1']}>
       <slot />
     </main>
 
-    <Footer />
+    {chrome && <Footer />}
   </body>
 </html>

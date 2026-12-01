@@ -2,16 +2,99 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { BUSINESS, SITE } from '../config/site';
 import projectsData from '../data/projects.generated.json';
+import '../styles/celestial.css';
 
-const initialProjects = projectsData.projects;
-const allPlatforms = ['전체', ...Array.from(new Set(initialProjects.flatMap((p) => p.platforms)))];
-const hasNonLive = initialProjects.some((p) => p.status !== 'live');
+type Localized = { ko: string; en: string };
 
-const statusFilters = [
-  { id: 'all', label: '전체 상태' },
-  { id: 'live', label: '운영 중' },
-  { id: 'beta', label: '베타 · 준비 중' },
-];
+interface CelestialService {
+  id: string;
+  name: Localized;
+  category: Localized;
+  status: Localized;
+  description: Localized;
+  domain: string;
+  url: string;
+  iconClass: string;
+  iconSvg: string;
+}
+
+const ICONS = {
+  derm:
+    '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg>',
+  feedlog:
+    '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 7h14M5 12h10M5 17h12"/></svg>',
+  sunday:
+    '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 11-6 0h6z"/></svg>',
+  ai:
+    '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>',
+} as const;
+
+const SERVICE_META: Record<
+  string,
+  { nameEn: string; categoryEn: string; descriptionEn: string; iconClass: string; icon: string }
+> = {
+  derm: {
+    nameEn: 'Dermatology Finder',
+    categoryEn: 'Health · Local',
+    descriptionEn:
+      'Map and location search for board-certified dermatology clinics powered by HIRA public data.',
+    iconClass: 'svc-icon--derm',
+    icon: ICONS.derm,
+  },
+  feedlog: {
+    nameEn: 'FeedLog',
+    categoryEn: 'Archive · Content',
+    descriptionEn:
+      'Public knowledge archive collecting technical notes and industry news along a timeline.',
+    iconClass: 'svc-icon--feedlog',
+    icon: ICONS.feedlog,
+  },
+  sundaynotification: {
+    nameEn: 'Sunday Fairy',
+    categoryEn: 'Gaming · Alerts',
+    descriptionEn: 'Weekly alert hub for Sunday Maple events and push notifications at a glance.',
+    iconClass: 'svc-icon--sunday',
+    icon: ICONS.sunday,
+  },
+  ai: {
+    nameEn: 'AI Patch Tracker',
+    categoryEn: 'AI · Tracker',
+    descriptionEn:
+      'Zero-noise real-time tracker of official AI release notes for builders and everyday users.',
+    iconClass: 'svc-icon--ai',
+    icon: ICONS.ai,
+  },
+};
+
+function localizedStatus(status: string): Localized {
+  if (status === 'beta') return { ko: '베타', en: 'Beta' };
+  if (status === 'coming_soon') return { ko: '준비 중', en: 'Coming soon' };
+  return { ko: '운영 중', en: 'Active' };
+}
+
+function projectDomain(project: { hostname?: string; url: string }): string {
+  if (project.hostname) return project.hostname;
+  try {
+    return new URL(project.url).hostname;
+  } catch {
+    return project.url.replace(/^https?:\/\//, '');
+  }
+}
+
+const services: CelestialService[] = projectsData.projects.map((project) => {
+  const meta = SERVICE_META[project.id];
+  return {
+    id: project.id === 'sundaynotification' ? 'sunday' : project.id,
+    name: { ko: project.name, en: meta?.nameEn ?? project.name },
+    category: { ko: project.category, en: meta?.categoryEn ?? project.category },
+    status: localizedStatus(project.status),
+    description: { ko: project.description, en: meta?.descriptionEn ?? project.description },
+    domain: projectDomain(project),
+    url: project.url,
+    iconClass: meta?.iconClass ?? 'svc-icon--default',
+    iconSvg: meta?.icon ?? ICONS.ai,
+  };
+});
 
 const updatedLabel = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
@@ -23,350 +106,1425 @@ const updatedLabel = new Intl.DateTimeFormat('ko-KR', {
   hour12: false,
 }).format(new Date(projectsData.updatedAt));
 
-function statusLabel(status: string): string {
-  if (status === 'beta') return '베타';
-  if (status === 'coming_soon') return '준비 중';
-  return '운영 중';
-}
+const currentYear = new Date().getFullYear();
 
-function statusBadgeClass(status: string): string {
-  if (status === 'beta') return 'badge badge--amber';
-  if (status === 'coming_soon') return 'badge badge--neutral';
-  return 'badge badge--green';
-}
+const bizData = {
+  companyName: BUSINESS.companyName,
+  englishName: BUSINESS.englishName,
+  registrationNumber: BUSINESS.registrationNumber,
+  openingDate: BUSINESS.openingDate,
+  openingDateEn: new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'Asia/Seoul',
+  }).format(new Date(BUSINESS.openingDateIso)),
+  email: BUSINESS.email,
+  businessCategory: BUSINESS.businessCategory,
+  businessItem: BUSINESS.businessItem,
+  businessTypeEn: 'Information & Communications · Application Software Development & Supply',
+  updatedLabel,
+  year: currentYear,
+};
 ---
 
-<BaseLayout>
-  <section class="mx-auto max-w-5xl px-4 pb-14 pt-8 sm:px-5 sm:pt-11">
-    <!-- Compact Hub Hero -->
-    <div class="max-w-2xl">
-      <p class="eyebrow">Service Hub</p>
-      <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl sm:leading-[1.2]">
-        윤윤의 웹 서비스와 앱
-      </h1>
-      <p class="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-        <strong class="font-semibold text-[var(--text-primary)]">{BUSINESS.companyName}</strong>이 직접 만들고 운영하는
-        서비스를 <strong class="font-semibold text-[var(--text-primary)]">{SITE.domain}</strong>에서 한눈에 확인하고 실행하세요.
-      </p>
-    </div>
+<BaseLayout
+  titleOverride={`${SITE.name} (${SITE.domain}) — 24시간 천체 궤도 서비스 허브`}
+  description="윤윤이 직접 만들고 운영하는 웹 서비스와 앱을 24시간 천체 궤도 허브 yunyun.page에서 한눈에 확인하고 실행하세요."
+  chrome={false}
+  themeInit={false}
+  themeColor="#050b18"
+  skyTone="night"
+  bodyClass="font-sans antialiased min-h-screen overflow-x-hidden transition-colors duration-500 selection:bg-blue-500/25"
+>
+  <Fragment slot="head">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+  </Fragment>
 
-    <!-- Slim Single-Row Filter Toolbar (No Search Box) -->
-    <div class="mt-7 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="flex flex-wrap items-center gap-2" id="launcher-filters" role="group" aria-label="플랫폼 필터">
-          {allPlatforms.map((platform, idx) => (
-            <button
-              type="button"
-              data-platform-filter={platform}
-              aria-pressed={idx === 0 ? 'true' : 'false'}
-              class:list={['pill', idx === 0 && 'pill--active']}
-            >
-              <span>{platform}</span>
-              {idx > 0 && (
-                <span class="text-[11px] opacity-75">
-                  {initialProjects.filter((p) => p.platforms.includes(platform)).length}
-                </span>
-              )}
-            </button>
-          ))}
+  <!-- 24시간 하늘 배경 + 최적화된 천체/별/유성 캔버스 + 커서 트래킹 광원 -->
+  <div class="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
+    <div id="sky-gradient" class="absolute inset-0"></div>
+    <canvas id="sky-canvas" class="absolute inset-0 w-full h-full"></canvas>
+    <div id="mouse-light" class="fixed top-0 left-0 w-[520px] h-[520px] rounded-full transition-opacity duration-500 mix-blend-screen opacity-0"></div>
+  </div>
+
+  <!-- 메인 반응형 레이아웃 컨테이너 -->
+  <div class="min-h-screen w-full flex flex-col justify-between">
+    <div class="relative w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-14 sm:pb-16 flex-1 flex flex-col justify-between">
+      <!-- 상단 네비게이션 바 -->
+      <header class="ui-surface rounded-2xl px-4 sm:px-6 py-3.5 sm:py-4 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 sm:gap-4">
+        <a
+          href="#"
+          onclick="event.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' })"
+          class="flex items-center gap-3.5 shrink-0"
+        >
+          <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white font-bold text-xl flex items-center justify-center shrink-0">
+            Y.
+          </div>
+          <div class="flex flex-col justify-center leading-snug whitespace-nowrap">
+            <span id="brand-title" class="ui-ink font-bold text-lg sm:text-xl tracking-tight">{SITE.name}</span>
+            <span class="ui-ink-muted font-mono text-xs sm:text-[13px]">{SITE.domain}</span>
+          </div>
+        </a>
+
+        <div class="flex flex-wrap-reverse md:flex-nowrap items-center justify-end gap-2 sm:gap-2.5 min-w-0 flex-1">
+          <!-- 관측 클릭 시 네비게이션 빈 공간 왼쪽으로 2줄로 펼쳐지는 컨트롤 -->
+          <div
+            id="nav-motion-drawer"
+            data-open="false"
+            class="nav-motion-drawer flex flex-col items-stretch justify-center gap-1.5 overflow-hidden py-1.5 px-2 rounded-2xl bg-black/15 border border-white/10 shrink-0"
+            aria-label="관측 제어"
+          >
+            <div class="grid grid-cols-6 gap-1 w-full shrink-0">
+              <button type="button" id="btn-mode-realtime" onclick="setRealtimeMode(true)" aria-pressed="true" class="drawer-btn drawer-on">실시간</button>
+              <button type="button" data-preset-hour="4" onclick="setManualHour(4)" class="drawer-btn drawer-off">여명</button>
+              <button type="button" data-preset-hour="6" onclick="setManualHour(6)" class="drawer-btn drawer-off">일출</button>
+              <button type="button" data-preset-hour="12" onclick="setManualHour(12)" class="drawer-btn drawer-off">정오</button>
+              <button type="button" data-preset-hour="18" onclick="setManualHour(18)" class="drawer-btn drawer-off">일몰</button>
+              <button type="button" data-preset-hour="23" onclick="setManualHour(23)" class="drawer-btn drawer-off">심야</button>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1 w-full shrink-0">
+              <button type="button" id="btn-bodies" onclick="toggleOption('moveBodies')" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">천체 이동</button>
+              <button type="button" id="btn-atmo" onclick="toggleOption('atmosphere')" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">별 · 유성</button>
+              <button type="button" id="btn-mouse" onclick="toggleOption('mouseLight')" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">커서 트래킹</button>
+              <button type="button" id="btn-orbit" onclick="toggleOption('autoOrbit')" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">행성 공전</button>
+            </div>
+          </div>
+
+          <!-- 빠른 검색 버튼 -->
+          <button
+            type="button"
+            id="cmd-trigger-btn"
+            onclick="openCommandPalette()"
+            data-active="false"
+            aria-expanded="false"
+            class="obs-trigger-btn w-12 h-12 rounded-2xl inline-flex flex-col items-center justify-center gap-0.5 text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label="빠른 검색"
+            title="빠른 검색"
+          >
+            <span id="cmd-trigger-label" class="whitespace-nowrap leading-none">검색</span>
+            <span id="cmd-trigger-indicator" class="w-3.5 h-[2px] rounded-full bg-current opacity-[0.35] mt-0.5 transition-opacity duration-150"></span>
+          </button>
+
+          <!-- 관측(SKY) 제어 패널 토글 버튼 + 수동 고정 모드 포인트 점 -->
+          <button
+            type="button"
+            id="toggle-panel-btn"
+            onclick="toggleControlPanel()"
+            class="obs-trigger-btn relative w-12 h-12 rounded-2xl inline-flex flex-col items-center justify-center gap-0.5 text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
+            aria-expanded="false"
+            aria-controls="nav-motion-drawer"
+            title="관측 제어 열기/접기"
+          >
+            <span id="manual-sky-dot" class="hidden absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-amber-300" aria-hidden="true"></span>
+            <span id="toggle-panel-label" class="whitespace-nowrap leading-none">관측</span>
+            <span id="toggle-panel-indicator" class="w-3.5 h-[2px] rounded-full bg-current opacity-[0.35] mt-0.5 transition-opacity duration-150"></span>
+          </button>
+
+          <!-- 한/EN 언어 전환 버튼 -->
+          <button
+            type="button"
+            id="lang-toggle-btn"
+            onclick="toggleLanguage()"
+            data-active="false"
+            class="obs-trigger-btn w-12 h-12 rounded-2xl inline-flex flex-col items-center justify-center gap-0.5 text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
+            title="영어로 전환"
+          >
+            <span id="lang-toggle-label" class="whitespace-nowrap leading-none">EN</span>
+            <span id="lang-toggle-indicator" class="w-3.5 h-[2px] rounded-full bg-current opacity-[0.35] mt-0.5 transition-opacity duration-150"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 히어로 섹션 -->
+      <section class="hero-readable mt-7 sm:mt-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div class="max-w-xl">
+          <p id="hero-eyebrow" class="font-mono text-[11px] uppercase tracking-[0.16em] ui-ink-muted">SERVICE HUB</p>
+          <h1 id="hero-title" class="mt-2 text-[clamp(1.75rem,3.6vw,2.35rem)] font-bold tracking-tight ui-ink leading-tight">윤윤의 웹 서비스와 앱</h1>
+          <p id="hero-desc" class="mt-2.5 text-sm sm:text-base ui-ink-sub leading-relaxed">
+            윤윤이 직접 만들고 운영하는 서비스를 <span class="font-mono ui-ink font-medium">yunyun.page</span>에서 한눈에 확인하고 실행하세요.
+          </p>
         </div>
 
-        {hasNonLive && (
-          <div class="flex flex-wrap items-center gap-1.5 pl-1" id="status-filters" role="group" aria-label="상태 필터">
-            {statusFilters.map((filter, idx) => (
-              <button
-                type="button"
-                data-status-filter={filter.id}
-                aria-pressed={idx === 0 ? 'true' : 'false'}
-                class:list={['pill', idx === 0 && 'pill--active']}
-              >
-                {filter.label}
-              </button>
-            ))}
+        <div class="flex flex-col items-start sm:items-end gap-1 whitespace-nowrap shrink-0 pb-1">
+          <div id="hero-count" class="inline-flex items-center gap-2 text-xs ui-ink-sub">
+            <span>관측된 서비스 {services.length}개</span>
           </div>
-        )}
-      </div>
+          <div id="sky-status-badge" class="inline-flex items-center gap-1.5 text-[11px] font-mono ui-ink-muted">
+            <span id="sky-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span id="sky-status-text">실시간 · 00:00</span>
+          </div>
+        </div>
+      </section>
 
-      <p id="launcher-count" class="text-xs font-medium text-[var(--text-muted)]">
-        총 {initialProjects.length}개 서비스
-      </p>
-    </div>
-
-    <!-- Uniform 2-Column Launcher Grid -->
-    <div id="launcher-grid" class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-      {initialProjects.map((project) => (
-        <article
-          data-status={project.status}
-          data-platforms={project.platforms.join(',')}
-          class="ui-card group flex flex-col justify-between p-5 sm:p-6"
+      <!-- 행성형 타원 궤도 공전 스테이지 + 하단 인디케이터 -->
+      <section id="orbit-section" class="my-5 flex-1 flex flex-col items-center justify-center" aria-label="서비스 행성 공전 궤도">
+        <div
+          id="orbit-stage"
+          class="relative w-full h-[340px] sm:h-[372px] select-none cursor-grab active:cursor-grabbing overflow-hidden"
         >
-          <div>
-            <!-- 1. Icon + Name + Category + Single Status Badge -->
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex min-w-0 items-center gap-3.5">
-                <div class="ui-inset flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl">
-                  <img
-                    src={project.icon}
-                    alt=""
-                    width="44"
-                    height="44"
-                    loading="lazy"
-                    class="h-8 w-8 rounded-lg object-contain"
-                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-                  />
-                  <span class="hidden h-full w-full items-center justify-center text-sm font-bold text-[var(--accent)]">
-                    {project.name.slice(0, 1)}
-                  </span>
+          <div class="orbit-track pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[78%] max-w-[660px] h-[138px] sm:h-[164px] rounded-[100%]"></div>
+          <div id="orbit-nodes" class="relative w-full h-full"></div>
+        </div>
+
+        <!-- 궤도 인디케이터 및 조작 힌트 -->
+        <div class="hero-readable mt-1 flex flex-col items-center gap-2">
+          <div id="orbit-indicators" class="flex items-center justify-center gap-2" role="tablist" aria-label="서비스 선택"></div>
+          <p id="orbit-hint" class="text-[11px] ui-ink-muted tracking-tight">드래그 또는 ← → 키로 궤도 탐색</p>
+        </div>
+      </section>
+
+      <!-- 사업자 정보 푸터 -->
+      <footer class="ui-surface rounded-[24px] p-5 sm:p-6">
+        <div id="footer-heading" class="text-[11px] font-semibold uppercase tracking-wider ui-ink-muted mb-3.5">사업자 정보</div>
+        <div id="footer-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs ui-ink-sub leading-relaxed">
+          <div class="space-y-1">
+            <p><span class="ui-ink-muted">상호:</span> <strong class="font-semibold ui-ink">{BUSINESS.companyName}</strong></p>
+            <p><span class="ui-ink-muted">개업연월일:</span> {BUSINESS.openingDate}</p>
+          </div>
+          <div class="space-y-1">
+            <p><span class="ui-ink-muted">사업자등록번호:</span> <span class="font-mono">{BUSINESS.registrationNumber}</span></p>
+            <p>
+              <span class="ui-ink-muted">문의:</span>
+              <button type="button" onclick={`copyEmail('${BUSINESS.email}')`} class="ui-ink underline underline-offset-2 hover:opacity-80 cursor-pointer">{BUSINESS.email}</button>
+            </p>
+          </div>
+          <div class="space-y-1">
+            <p><span class="ui-ink-muted">업태 / 종목:</span> {BUSINESS.businessCategory} · {BUSINESS.businessItem}</p>
+          </div>
+        </div>
+
+        <div id="footer-bottom" class="mt-5 pt-4 border-t ui-divider flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] ui-ink-muted">
+          <span>© {currentYear} {BUSINESS.companyName}. All rights reserved.</span>
+          <div class="inline-flex items-center gap-2">
+            <span>마지막 동기화: {updatedLabel} KST · 매일 00:00 자동 갱신</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 빠른 검색 모달 -->
+  <div
+    id="cmd-modal"
+    class="fixed inset-0 z-50 hidden items-start justify-center pt-20 sm:pt-28 px-4 bg-black/35 backdrop-blur-md"
+    role="dialog"
+    aria-modal="true"
+    aria-label="서비스 빠른 검색"
+    onclick="if(event.target === this) closeCommandPalette()"
+  >
+    <div class="ui-surface-strong w-full max-w-lg rounded-[24px] overflow-hidden shadow-2xl">
+      <div class="flex items-center gap-3 px-4 py-3.5 border-b ui-divider">
+        <svg class="w-4 h-4 ui-ink-muted shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+        <input
+          id="cmd-input"
+          type="text"
+          placeholder="서비스 이름, 도메인으로 검색..."
+          class="w-full bg-transparent text-sm ui-ink placeholder-[var(--ink-muted)] focus:outline-none"
+          oninput="renderCommandResults(this.value)"
+        />
+        <button type="button" onclick="closeCommandPalette()" class="ui-btn-subtle px-2 py-0.5 rounded-lg text-[10px] font-mono whitespace-nowrap shrink-0 cursor-pointer">ESC</button>
+      </div>
+      <div id="cmd-results" class="p-2 max-h-72 overflow-y-auto space-y-1"></div>
+      <div id="cmd-footer" class="px-4 py-2.5 border-t ui-divider flex items-center justify-between text-[11px] ui-ink-muted">
+        <span>클릭하여 서비스 바로 열기</span>
+        <span class="font-mono">yunyun.page</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 알림 토스트 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div class="ui-surface-strong px-4 py-2 rounded-full text-xs font-medium ui-ink flex items-center gap-2 whitespace-nowrap">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+      <span id="toast-message">알림</span>
+    </div>
+  </div>
+
+  <!-- 서비스 데이터 (빌드 시 프로젝트 목록에서 생성) -->
+  <script id="services-data" type="application/json" set:html={JSON.stringify(services)}></script>
+  <script id="biz-data" type="application/json" set:html={JSON.stringify(bizData)}></script>
+
+  <script is:inline>
+    const STORAGE_KEY = 'yunyun_hub_prefs_v1';
+
+    let SERVICES = [];
+    try {
+      SERVICES = JSON.parse(document.getElementById('services-data')?.textContent || '[]');
+    } catch (e) {
+      SERVICES = [];
+    }
+
+    let BIZ = {};
+    try {
+      BIZ = JSON.parse(document.getElementById('biz-data')?.textContent || '{}');
+    } catch (e) {
+      BIZ = {};
+    }
+
+    const FALLBACK_ICON =
+      '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>';
+
+    const I18N = {
+      ko: {
+        docTitle: '윤윤 (yunyun.page) — 24시간 천체 궤도 서비스 허브',
+        brandTitle: '윤윤',
+        langBtnLabel: 'EN',
+        langBtnTitle: '영어로 전환',
+        searchBtnLabel: '검색',
+        searchBtnTitle: '빠른 검색',
+        obsLabel: '관측',
+        obsTitle: '관측 제어 열기/접기',
+        realtime: '실시간',
+        manualTag: '수동',
+        dawn: '여명',
+        sunrise: '일출',
+        noon: '정오',
+        sunset: '일몰',
+        midnight: '심야',
+        bodies: '천체 이동',
+        atmo: '별 · 유성',
+        mouse: '커서 트래킹',
+        orbit: '행성 공전',
+        eyebrow: 'SERVICE HUB',
+        heroTitle: '윤윤의 웹 서비스와 앱',
+        heroDescPrefix: '윤윤이 직접 만들고 운영하는 서비스를 ',
+        heroDescSuffix: '에서 한눈에 확인하고 실행하세요.',
+        observedCount: (n) => `관측된 서비스 ${n}개`,
+        orbitAria: '서비스 행성 공전 궤도',
+        orbitHint: '드래그 또는 ← → 키로 궤도 탐색',
+        openBtn: '열기',
+        footerHeading: '사업자 정보',
+        bizNameLabel: '상호:',
+        bizNameVal: BIZ.companyName || '윤윤',
+        bizDateLabel: '개업연월일:',
+        bizDateVal: BIZ.openingDate || '',
+        bizRegLabel: '사업자등록번호:',
+        bizContactLabel: '문의:',
+        bizTypeLabel: '업태 / 종목:',
+        bizTypeVal: [BIZ.businessCategory, BIZ.businessItem].filter(Boolean).join(' · '),
+        copyright: `© ${BIZ.year || 2026} ${BIZ.companyName || '윤윤'}. All rights reserved.`,
+        syncInfo: `마지막 동기화: ${BIZ.updatedLabel || ''} KST · 매일 00:00 자동 갱신`,
+        searchPlaceholder: '서비스 이름, 도메인으로 검색...',
+        searchEmpty: '일치하는 서비스가 없습니다.',
+        searchHint: '클릭하여 서비스 바로 열기',
+        toastOpen: (name, domain) => `${name} (${domain}) 새 탭에서 열기`,
+        toastRealtime: '실시간 하늘로 돌아갔습니다',
+        toastCopied: (email) => `${email} 주소를 복사했습니다`,
+        toastLangSwitched: '한국어로 전환되었습니다'
+      },
+      en: {
+        docTitle: 'YunYun (yunyun.page) — 24-Hour Celestial Orbit Service Hub',
+        brandTitle: 'YunYun',
+        langBtnLabel: '한글',
+        langBtnTitle: 'Switch to Korean',
+        searchBtnLabel: 'FIND',
+        searchBtnTitle: 'Quick Search',
+        obsLabel: 'SKY',
+        obsTitle: 'Toggle sky & motion controls',
+        realtime: 'Live',
+        manualTag: 'Manual',
+        dawn: 'Dawn',
+        sunrise: 'Rise',
+        noon: 'Noon',
+        sunset: 'Set',
+        midnight: 'Night',
+        bodies: 'Celestials',
+        atmo: 'Stars',
+        mouse: 'Cursor Glow',
+        orbit: 'Auto Orbit',
+        eyebrow: 'SERVICE HUB',
+        heroTitle: 'Web Services & Apps by YunYun',
+        heroDescPrefix: 'Explore and launch services built and operated by YunYun on ',
+        heroDescSuffix: '.',
+        observedCount: (n) => `${n} services observed`,
+        orbitAria: 'Service planet orbit stage',
+        orbitHint: 'Drag or press ← → keys to explore orbit',
+        openBtn: 'Open',
+        footerHeading: 'Business Information',
+        bizNameLabel: 'Entity:',
+        bizNameVal: BIZ.englishName || 'YunYun',
+        bizDateLabel: 'Established:',
+        bizDateVal: BIZ.openingDateEn || '',
+        bizRegLabel: 'Business Reg. No.:',
+        bizContactLabel: 'Contact:',
+        bizTypeLabel: 'Industry:',
+        bizTypeVal: BIZ.businessTypeEn || '',
+        copyright: `© ${BIZ.year || 2026} ${BIZ.englishName || 'YunYun'}. All rights reserved.`,
+        syncInfo: `Last synced: ${BIZ.updatedLabel || ''} KST · Auto-refreshes daily at 00:00`,
+        searchPlaceholder: 'Search by service name or domain...',
+        searchEmpty: 'No matching services found.',
+        searchHint: 'Click to open service',
+        toastOpen: (name, domain) => `Opening ${name} (${domain})`,
+        toastRealtime: 'Returned to real-time sky',
+        toastCopied: (email) => `Copied ${email}`,
+        toastLangSwitched: 'Switched to English'
+      }
+    };
+
+    // 24시간(00시~23시) 하늘 색상 팔레트 (RGB 배열로 분 단위 보간 지원)
+    const SKY_PALETTE_24H = [
+      { hour: 0,  isDay: false, top: [3, 6, 18],     mid: [8, 16, 38],    bot: [16, 29, 62],   light: [186, 212, 255] },
+      { hour: 1,  isDay: false, top: [2, 5, 15],     mid: [7, 13, 33],    bot: [14, 24, 54],   light: [176, 204, 255] },
+      { hour: 2,  isDay: false, top: [3, 6, 19],     mid: [9, 16, 40],    bot: [18, 29, 64],   light: [180, 206, 255] },
+      { hour: 3,  isDay: false, top: [5, 9, 26],     mid: [14, 22, 51],   bot: [27, 38, 79],   light: [190, 210, 255] },
+      { hour: 4,  isDay: false, top: [10, 18, 43],   mid: [26, 35, 74],   bot: [52, 58, 107],  light: [206, 214, 255] },
+      { hour: 5,  isDay: false, top: [21, 31, 66],   mid: [66, 58, 105],  bot: [150, 92, 120], light: [245, 206, 224] },
+      { hour: 6,  isDay: true,  top: [36, 56, 110],  mid: [145, 92, 120], bot: [242, 165, 109], light: [255, 210, 156] },
+      { hour: 7,  isDay: true,  top: [63, 115, 173], mid: [138, 184, 219], bot: [247, 225, 189], light: [255, 236, 184] },
+      { hour: 8,  isDay: true,  top: [51, 127, 209], mid: [125, 188, 232], bot: [220, 238, 250], light: [255, 245, 206] },
+      { hour: 9,  isDay: true,  top: [41, 121, 207], mid: [107, 180, 232], bot: [203, 231, 250], light: [255, 248, 216] },
+      { hour: 10, isDay: true,  top: [33, 114, 204], mid: [94, 174, 232],  bot: [189, 225, 250], light: [255, 250, 224] },
+      { hour: 11, isDay: true,  top: [27, 107, 199], mid: [82, 167, 230],  bot: [178, 220, 248], light: [255, 252, 232] },
+      { hour: 12, isDay: true,  top: [24, 102, 194], mid: [76, 162, 230],  bot: [168, 216, 247], light: [255, 253, 236] },
+      { hour: 13, isDay: true,  top: [31, 108, 199], mid: [88, 170, 230],  bot: [181, 220, 245], light: [255, 250, 226] },
+      { hour: 14, isDay: true,  top: [40, 116, 201], mid: [107, 177, 230], bot: [199, 227, 245], light: [255, 244, 212] },
+      { hour: 15, isDay: true,  top: [51, 119, 194], mid: [127, 181, 224], bot: [220, 232, 242], light: [255, 238, 198] },
+      { hour: 16, isDay: true,  top: [60, 109, 176], mid: [143, 170, 206], bot: [240, 220, 190], light: [255, 224, 174] },
+      { hour: 17, isDay: true,  top: [50, 81, 143],  mid: [168, 120, 145], bot: [240, 166, 117], light: [255, 198, 144] },
+      { hour: 18, isDay: true,  top: [32, 49, 99],   mid: [148, 77, 105],  bot: [227, 120, 84],  light: [255, 178, 138] },
+      { hour: 19, isDay: false, top: [19, 29, 66],   mid: [74, 49, 92],    bot: [153, 75, 90],   light: [226, 186, 232] },
+      { hour: 20, isDay: false, top: [12, 20, 48],   mid: [29, 36, 76],    bot: [59, 48, 92],    light: [198, 206, 255] },
+      { hour: 21, isDay: false, top: [8, 14, 38],    mid: [19, 27, 61],    bot: [36, 45, 87],    light: [188, 212, 255] },
+      { hour: 22, isDay: false, top: [5, 10, 30],    mid: [14, 22, 54],    bot: [26, 37, 77],    light: [184, 212, 255] },
+      { hour: 23, isDay: false, top: [4, 7, 23],     mid: [10, 18, 46],    bot: [20, 32, 69],    light: [184, 212, 255] }
+    ];
+
+    const nowInit = new Date();
+    const state = {
+      lang: 'ko',
+      useRealtime: true,
+      hour: nowInit.getHours(),
+      minute: nowInit.getMinutes(),
+      moveBodies: true,
+      atmosphere: true,
+      mouseLight: true,
+      autoOrbit: true,
+      panelOpen: false
+    };
+
+    const runtime = {
+      lastTs: 0,
+      bodyProgress: 0.35,
+      displayHourFloat: nowInit.getHours() + nowInit.getMinutes() / 60,
+      targetHourFloat: nowInit.getHours() + nowInit.getMinutes() / 60,
+      stars: [],
+      meteors: [],
+      meteorTimer: 0,
+      mouseX: window.innerWidth * 0.5,
+      mouseY: window.innerHeight * 0.35,
+      targetMouseX: window.innerWidth * 0.5,
+      targetMouseY: window.innerHeight * 0.35,
+      orbitAngle: 0,
+      orbitVelocity: 0,
+      targetSnapAngle: null,
+      isDragging: false,
+      dragMoved: false,
+      dragStartX: 0,
+      lastDragX: 0,
+      hoveringCard: false,
+      frontIndex: 0,
+      observedServiceCount: SERVICES.length,
+      timeScale: 1,
+      simTime: 0
+    };
+
+    let toastTimer = null;
+
+    function t() {
+      return I18N[state.lang] || I18N.ko;
+    }
+
+    function setText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
+    // 사용자 설정 로드 및 저장
+    function loadPreferences() {
+      let saved = null;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) saved = JSON.parse(raw);
+      } catch (e) {
+        saved = null;
+      }
+
+      if (saved && typeof saved === 'object') {
+        if (saved.lang === 'ko' || saved.lang === 'en') state.lang = saved.lang;
+        if (typeof saved.moveBodies === 'boolean') state.moveBodies = saved.moveBodies;
+        if (typeof saved.atmosphere === 'boolean') state.atmosphere = saved.atmosphere;
+        if (typeof saved.mouseLight === 'boolean') state.mouseLight = saved.mouseLight;
+        if (typeof saved.autoOrbit === 'boolean') state.autoOrbit = saved.autoOrbit;
+      } else {
+        try {
+          const browserLang = (navigator.language || '').toLowerCase();
+          if (browserLang && !browserLang.startsWith('ko')) {
+            state.lang = 'en';
+          }
+          if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            state.moveBodies = false;
+            state.atmosphere = false;
+            state.mouseLight = false;
+            state.autoOrbit = false;
+          }
+        } catch (e) {}
+      }
+    }
+
+    function savePreferences() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          lang: state.lang,
+          moveBodies: state.moveBodies,
+          atmosphere: state.atmosphere,
+          mouseLight: state.mouseLight,
+          autoOrbit: state.autoOrbit
+        }));
+      } catch (e) {}
+    }
+
+    function lerp(a, b, f) {
+      return a + (b - a) * f;
+    }
+
+    function lerpRgb(c1, c2, f) {
+      return [
+        Math.round(lerp(c1[0], c2[0], f)),
+        Math.round(lerp(c1[1], c2[1], f)),
+        Math.round(lerp(c1[2], c2[2], f))
+      ];
+    }
+
+    function getInterpolatedSky(hourFloat) {
+      const wrapped = ((hourFloat % 24) + 24) % 24;
+      const h0 = Math.floor(wrapped);
+      const h1 = (h0 + 1) % 24;
+      const frac = wrapped - h0;
+      const p0 = SKY_PALETTE_24H[h0];
+      const p1 = SKY_PALETTE_24H[h1];
+      const top = lerpRgb(p0.top, p1.top, frac);
+      const mid = lerpRgb(p0.mid, p1.mid, frac);
+      const bot = lerpRgb(p0.bot, p1.bot, frac);
+      const light = lerpRgb(p0.light, p1.light, frac);
+      const isDay = wrapped >= 6 && wrapped < 19;
+      return {
+        isDay,
+        topCss: `rgb(${top[0]}, ${top[1]}, ${top[2]})`,
+        midCss: `rgb(${mid[0]}, ${mid[1]}, ${mid[2]})`,
+        botCss: `rgb(${bot[0]}, ${bot[1]}, ${bot[2]})`,
+        lightRgb: `${light[0]}, ${light[1]}, ${light[2]}`
+      };
+    }
+
+    function getStaticBodyProgress(hour, minute) {
+      const tVal = hour + minute / 60;
+      if (tVal >= 6 && tVal <= 18) return (tVal - 6) / 12;
+      const nightT = tVal >= 19 ? tVal - 19 : tVal + 5;
+      return Math.min(1, Math.max(0, nightT / 11));
+    }
+
+    function formatClock(hour, minute) {
+      return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      const text = document.getElementById('toast-message');
+      if (!el || !text) return;
+      text.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function copyEmail(email) {
+      try {
+        const temp = document.createElement('textarea');
+        temp.value = email;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        showToast(t().toastCopied(email));
+      } catch (e) {
+        showToast(email);
+      }
+    }
+
+    function updateSkyStatusBadge() {
+      const pack = t();
+      const statusText = document.getElementById('sky-status-text');
+      const statusDot = document.getElementById('sky-status-dot');
+      const manualDot = document.getElementById('manual-sky-dot');
+      const clock = formatClock(state.hour, state.minute);
+
+      if (statusText) {
+        statusText.textContent = state.useRealtime
+          ? `${pack.realtime} · ${clock}`
+          : `${pack.manualTag} · ${clock}`;
+      }
+      if (statusDot) {
+        statusDot.className = state.useRealtime
+          ? 'w-1.5 h-1.5 rounded-full bg-emerald-400'
+          : 'w-1.5 h-1.5 rounded-full bg-amber-300';
+      }
+      if (manualDot) {
+        manualDot.classList.toggle('hidden', state.useRealtime);
+      }
+    }
+
+    function applyLanguageUI() {
+      const pack = t();
+      document.documentElement.lang = state.lang;
+      document.title = pack.docTitle;
+
+      setText('brand-title', pack.brandTitle);
+      setText('cmd-trigger-label', pack.searchBtnLabel);
+      setText('toggle-panel-label', pack.obsLabel);
+      setText('btn-mode-realtime', pack.realtime);
+
+      const cmdBtn = document.getElementById('cmd-trigger-btn');
+      if (cmdBtn) {
+        cmdBtn.title = pack.searchBtnTitle;
+        cmdBtn.setAttribute('aria-label', pack.searchBtnTitle);
+      }
+
+      const langLabel = document.getElementById('lang-toggle-label');
+      const langBtn = document.getElementById('lang-toggle-btn');
+      const langIndicator = document.getElementById('lang-toggle-indicator');
+      if (langLabel) langLabel.textContent = pack.langBtnLabel;
+      if (langBtn) {
+        langBtn.title = pack.langBtnTitle;
+        langBtn.dataset.active = state.lang === 'en' ? 'true' : 'false';
+      }
+      if (langIndicator) {
+        langIndicator.style.opacity = state.lang === 'en' ? '0.85' : '0.35';
+      }
+
+      const toggleBtn = document.getElementById('toggle-panel-btn');
+      if (toggleBtn) {
+        toggleBtn.title = pack.obsTitle;
+        toggleBtn.setAttribute('aria-label', pack.obsTitle);
+      }
+
+      const presetLabels = {
+        4: pack.dawn,
+        6: pack.sunrise,
+        12: pack.noon,
+        18: pack.sunset,
+        23: pack.midnight
+      };
+      document.querySelectorAll('[data-preset-hour]').forEach((btn) => {
+        const label = presetLabels[Number(btn.dataset.presetHour)];
+        if (label) btn.textContent = label;
+      });
+
+      setText('hero-eyebrow', pack.eyebrow);
+      setText('hero-title', pack.heroTitle);
+      const heroDesc = document.getElementById('hero-desc');
+      if (heroDesc) {
+        heroDesc.innerHTML = `${pack.heroDescPrefix}<span class="font-mono ui-ink font-medium">yunyun.page</span>${pack.heroDescSuffix}`;
+      }
+
+      const heroCount = document.getElementById('hero-count');
+      if (heroCount) {
+        const count = typeof runtime.observedServiceCount === 'number'
+          ? runtime.observedServiceCount
+          : SERVICES.length;
+        heroCount.innerHTML = `<span>${pack.observedCount(count)}</span>`;
+      }
+
+      const orbitSec = document.getElementById('orbit-section');
+      if (orbitSec) orbitSec.setAttribute('aria-label', pack.orbitAria);
+
+      setText('orbit-hint', pack.orbitHint);
+      setText('footer-heading', pack.footerHeading);
+
+      const footerGrid = document.getElementById('footer-grid');
+      if (footerGrid) {
+        footerGrid.innerHTML = `
+          <div class="space-y-1">
+            <p><span class="ui-ink-muted">${pack.bizNameLabel}</span> <strong class="font-semibold ui-ink">${pack.bizNameVal}</strong></p>
+            <p><span class="ui-ink-muted">${pack.bizDateLabel}</span> ${pack.bizDateVal}</p>
+          </div>
+          <div class="space-y-1">
+            <p><span class="ui-ink-muted">${pack.bizRegLabel}</span> <span class="font-mono">${BIZ.registrationNumber || ''}</span></p>
+            <p>
+              <span class="ui-ink-muted">${pack.bizContactLabel}</span>
+              <button type="button" onclick="copyEmail('${BIZ.email || ''}')" class="ui-ink underline underline-offset-2 hover:opacity-80 cursor-pointer">${BIZ.email || ''}</button>
+            </p>
+          </div>
+          <div class="space-y-1">
+            <p><span class="ui-ink-muted">${pack.bizTypeLabel}</span> ${pack.bizTypeVal}</p>
+          </div>
+        `;
+      }
+
+      const footerBottom = document.getElementById('footer-bottom');
+      if (footerBottom) {
+        footerBottom.innerHTML = `
+          <span>${pack.copyright}</span>
+          <div class="inline-flex items-center gap-2">
+            <span>${pack.syncInfo}</span>
+          </div>
+        `;
+      }
+
+      const cmdInput = document.getElementById('cmd-input');
+      if (cmdInput) cmdInput.placeholder = pack.searchPlaceholder;
+
+      const cmdFooter = document.getElementById('cmd-footer');
+      if (cmdFooter) {
+        cmdFooter.innerHTML = `
+          <span>${pack.searchHint}</span>
+          <span class="font-mono">yunyun.page</span>
+        `;
+      }
+
+      updateSkyStatusBadge();
+      syncControlsUI();
+    }
+
+    function renderOrbitIndicators() {
+      const box = document.getElementById('orbit-indicators');
+      if (!box) return;
+      const lang = state.lang;
+      box.innerHTML = SERVICES.map((svc, idx) => {
+        const name = svc.name[lang] || svc.name.ko;
+        const isFront = idx === runtime.frontIndex;
+        return `
+          <button type="button"
+                  role="tab"
+                  data-dot-idx="${idx}"
+                  aria-current="${isFront ? 'true' : 'false'}"
+                  aria-label="${name}"
+                  title="${name}"
+                  onclick="rotateToPlanet(${idx})"
+                  class="orbit-dot"></button>
+        `;
+      }).join('');
+    }
+
+    function renderOrbitNodes() {
+      const wrap = document.getElementById('orbit-nodes');
+      if (!wrap) return;
+      const pack = t();
+      const lang = state.lang;
+
+      if (runtime.frontIndex >= SERVICES.length) runtime.frontIndex = 0;
+
+      wrap.innerHTML = SERVICES.map((svc, idx) => {
+        const name = svc.name[lang] || svc.name.ko;
+        const category = svc.category[lang] || svc.category.ko;
+        const status = svc.status[lang] || svc.status.ko;
+        const description = svc.description[lang] || svc.description.ko;
+        const isFront = idx === runtime.frontIndex;
+
+        return `
+          <article
+            data-idx="${idx}"
+            data-svc-id="${svc.id}"
+            data-front="${isFront ? 'true' : 'false'}"
+            onpointerenter="if (event.pointerType === 'mouse') runtime.hoveringCard = true"
+            onpointerleave="runtime.hoveringCard = false"
+            onclick="focusPlanet(${idx}, '${svc.id}')"
+            class="planet-node planet-card absolute left-1/2 top-1/2 w-[280px] sm:w-[324px] p-5 rounded-[22px] cursor-pointer">
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl svc-icon ${svc.iconClass} flex items-center justify-center shrink-0">
+                  ${svc.iconSvg}
                 </div>
                 <div class="min-w-0">
-                  <p class="text-xs font-medium text-[var(--text-muted)]">{project.category}</p>
-                  <h2 class="mt-0.5 text-lg font-bold leading-snug tracking-tight text-[var(--text-primary)]">
-                    {project.name}
-                  </h2>
+                  <div class="text-[11px] ui-ink-muted truncate">${category}</div>
+                  <h2 class="text-base font-bold ui-ink tracking-tight truncate">${name}</h2>
                 </div>
               </div>
-
-              <span class:list={['shrink-0', statusBadgeClass(project.status)]}>
-                <span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>
-                <span>{statusLabel(project.status)}</span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0"
+                    style="background: var(--status-bg); color: var(--status-ink); border: 1px solid var(--status-line);">
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background: var(--status-ink);"></span>
+                ${status}
               </span>
             </div>
 
-            <!-- 2. Description -->
-            <p class="mt-3.5 text-sm leading-relaxed text-[var(--text-secondary)]">
-              {project.description}
+            <p class="mt-3.5 text-[13px] ui-ink-sub leading-relaxed line-clamp-2 min-h-[42px]">
+              ${description}
             </p>
-          </div>
 
-          <!-- 3. Platforms + Hostname + Explicit '서비스 열기' Link -->
-          <div class="mt-5 flex items-center justify-between gap-3 border-t border-[var(--border-default)] pt-4">
-            <div class="min-w-0 space-y-1.5">
-              <div class="flex flex-wrap gap-1.5">
-                {project.platforms.map((pf) => (
-                  <span class="badge badge--blue">{pf}</span>
-                ))}
-              </div>
-              <p class="truncate text-xs text-[var(--text-muted)]">
-                {project.hostname ?? project.url.replace(/^https?:\/\//, '')}
-              </p>
-            </div>
-
-            <a
-              href={project.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="service-open-btn shrink-0"
-            >
-              <span>서비스 열기</span>
-              <svg class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M7 17 17 7" />
-                <path d="M7 7h10v10" />
-              </svg>
-            </a>
-          </div>
-        </article>
-      ))}
-    </div>
-
-    <!-- Empty State -->
-    <div id="launcher-empty" class="ui-panel mt-5 hidden p-8 text-center">
-      <p class="text-sm font-medium text-[var(--text-secondary)]">선택한 조건에 맞는 서비스가 없습니다.</p>
-      <button type="button" id="launcher-reset" class="pill mt-4 px-4">필터 초기화</button>
-    </div>
-
-    <!-- Subtle Sync Metadata Caption -->
-    <div class="meta-line mt-6 justify-between">
-      <span class="inline-flex items-center gap-1.5">
-        <span class="h-1.5 w-1.5 rounded-full bg-[var(--success)]" aria-hidden="true"></span>
-        <span id="launcher-updated">마지막 동기화: {updatedLabel} KST · 매일 00:00 자동 갱신</span>
-      </span>
-      <span>{SITE.domain}</span>
-    </div>
-  </section>
-</BaseLayout>
-
-<script>
-  interface LauncherProject {
-    id: string;
-    name: string;
-    description: string;
-    url: string;
-    hostname?: string;
-    category: string;
-    platforms: string[];
-    status: 'live' | 'beta' | 'coming_soon';
-    icon: string;
-  }
-
-  const gridEl = document.getElementById('launcher-grid');
-  const filtersEl = document.getElementById('launcher-filters');
-  const countEl = document.getElementById('launcher-count');
-  const emptyEl = document.getElementById('launcher-empty');
-  const resetBtn = document.getElementById('launcher-reset');
-
-  let activeStatus = 'all';
-  let activePlatform = '전체';
-  let totalCount = gridEl?.querySelectorAll('.ui-card').length ?? 0;
-
-  function escapeHtml(text: string): string {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  }
-
-  function statusLabel(status: string): string {
-    if (status === 'beta') return '베타';
-    if (status === 'coming_soon') return '준비 중';
-    return '운영 중';
-  }
-
-  function statusBadgeClass(status: string): string {
-    if (status === 'beta') return 'badge badge--amber';
-    if (status === 'coming_soon') return 'badge badge--neutral';
-    return 'badge badge--green';
-  }
-
-  function applyFilters() {
-    if (!gridEl) return;
-    let visible = 0;
-    gridEl.querySelectorAll<HTMLElement>('.ui-card').forEach((card) => {
-      const status = card.dataset.status ?? '';
-      const platforms = (card.dataset.platforms ?? '').split(',').map((s) => s.trim());
-      const show =
-        (activeStatus === 'all' || (activeStatus === 'beta' ? status !== 'live' : status === activeStatus)) &&
-        (activePlatform === '전체' || platforms.includes(activePlatform));
-      card.classList.toggle('hidden', !show);
-      if (show) visible += 1;
-    });
-
-    if (emptyEl) emptyEl.classList.toggle('hidden', visible > 0);
-    if (countEl) {
-      countEl.textContent =
-        activePlatform === '전체' && activeStatus === 'all'
-          ? `총 ${totalCount}개 서비스`
-          : `${visible}개 표시 (전체 ${totalCount}개)`;
-    }
-  }
-
-  function setActive(selector: string, current: HTMLElement) {
-    document.querySelectorAll<HTMLElement>(selector).forEach((btn) => {
-      const active = btn === current;
-      btn.setAttribute('aria-pressed', String(active));
-      btn.classList.toggle('pill--active', active);
-    });
-  }
-
-  document.querySelectorAll<HTMLElement>('[data-status-filter]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeStatus = btn.dataset.statusFilter ?? 'all';
-      setActive('[data-status-filter]', btn);
-      applyFilters();
-    });
-  });
-
-  function bindPlatformButtons() {
-    if (!filtersEl) return;
-    filtersEl.querySelectorAll<HTMLElement>('[data-platform-filter]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activePlatform = btn.dataset.platformFilter ?? '전체';
-        setActive('[data-platform-filter]', btn);
-        applyFilters();
-      });
-    });
-  }
-
-  bindPlatformButtons();
-
-  resetBtn?.addEventListener('click', () => {
-    activePlatform = '전체';
-    activeStatus = 'all';
-    const firstPlatform = filtersEl?.querySelector<HTMLElement>('[data-platform-filter="전체"]');
-    if (firstPlatform) setActive('[data-platform-filter]', firstPlatform);
-    const firstStatus = document.querySelector<HTMLElement>('[data-status-filter="all"]');
-    if (firstStatus) setActive('[data-status-filter]', firstStatus);
-    applyFilters();
-  });
-
-  function renderCards(projects: LauncherProject[]) {
-    if (!gridEl || !filtersEl) return;
-
-    const platforms = ['전체', ...Array.from(new Set(projects.flatMap((p) => p.platforms || ['Web'])))];
-    if (!platforms.includes(activePlatform)) activePlatform = '전체';
-
-    filtersEl.innerHTML = platforms
-      .map((pf, idx) => {
-        const active = pf === activePlatform;
-        const count = pf === '전체' ? projects.length : projects.filter((p) => (p.platforms || []).includes(pf)).length;
-        return `<button type="button" data-platform-filter="${escapeHtml(pf)}" aria-pressed="${active}" class="pill${active ? ' pill--active' : ''}"><span>${escapeHtml(pf)}</span>${idx > 0 ? `<span class="text-[11px] opacity-75">${count}</span>` : ''}</button>`;
-      })
-      .join('');
-
-    gridEl.innerHTML = projects
-      .map((p) => {
-        const host = p.hostname || p.url.replace(/^https?:\/\//, '');
-        const pfTags = (p.platforms || ['Web'])
-          .map((pf) => `<span class="badge badge--blue">${escapeHtml(pf)}</span>`)
-          .join('');
-        const initial = escapeHtml((p.name || 'Y').slice(0, 1));
-
-        return `
-          <article data-status="${escapeHtml(p.status)}" data-platforms="${escapeHtml((p.platforms || []).join(','))}" class="ui-card group flex flex-col justify-between p-5 sm:p-6">
-            <div>
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex min-w-0 items-center gap-3.5">
-                  <div class="ui-inset flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl">
-                    <img src="${escapeHtml(p.icon)}" alt="" width="44" height="44" loading="lazy" class="h-8 w-8 rounded-lg object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-                    <span class="hidden h-full w-full items-center justify-center text-sm font-bold text-[var(--accent)]">${initial}</span>
-                  </div>
-                  <div class="min-w-0">
-                    <p class="text-xs font-medium text-[var(--text-muted)]">${escapeHtml(p.category)}</p>
-                    <h2 class="mt-0.5 text-lg font-bold leading-snug tracking-tight text-[var(--text-primary)]">${escapeHtml(p.name)}</h2>
-                  </div>
-                </div>
-                <span class="shrink-0 ${statusBadgeClass(p.status)}">
-                  <span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>
-                  <span>${statusLabel(p.status)}</span>
-                </span>
-              </div>
-              <p class="mt-3.5 text-sm leading-relaxed text-[var(--text-secondary)]">${escapeHtml(p.description)}</p>
-            </div>
-            <div class="mt-5 flex items-center justify-between gap-3 border-t border-[var(--border-default)] pt-4">
-              <div class="min-w-0 space-y-1.5">
-                <div class="flex flex-wrap gap-1.5">${pfTags}</div>
-                <p class="truncate text-xs text-[var(--text-muted)]">${escapeHtml(host)}</p>
-              </div>
-              <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="service-open-btn shrink-0">
-                <span>서비스 열기</span>
-                <svg class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M7 17 17 7" />
-                  <path d="M7 7h10v10" />
+            <div class="mt-4 pt-3.5 border-t ui-divider flex items-center justify-between gap-2">
+              <div class="text-[11px] font-mono ui-ink-muted truncate">${svc.domain}</div>
+              <a href="https://${svc.domain}"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 onclick="event.stopPropagation(); notifyServiceOpen('${svc.id}')"
+                 class="ui-btn-active px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer">
+                <span>${pack.openBtn}</span>
+                <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M7 7h10v10" />
                 </svg>
               </a>
             </div>
           </article>
         `;
-      })
-      .join('');
+      }).join('');
 
-    totalCount = projects.length;
-    bindPlatformButtons();
-    applyFilters();
-  }
-
-  applyFilters();
-
-  fetch('/projects.json', { cache: 'default' })
-    .then((res) => (res.ok ? res.json() : null))
-    .then((data) => {
-      if (data && Array.isArray(data.projects) && data.projects.length > 0) {
-        const current = Array.from(document.querySelectorAll('.ui-card h2'))
-          .map((el) => el.textContent?.trim())
-          .join('|');
-        const next = data.projects.map((p: LauncherProject) => p.name.trim()).join('|');
-        if (current !== next) renderCards(data.projects);
+      runtime.observedServiceCount = wrap.querySelectorAll('.planet-node').length;
+      const heroCount = document.getElementById('hero-count');
+      if (heroCount) {
+        heroCount.innerHTML = `<span>${pack.observedCount(runtime.observedServiceCount)}</span>`;
       }
-    })
-    .catch(() => {
-      // 빌드 시 사전 렌더링된 카드 유지
-    });
-</script>
+      renderOrbitIndicators();
+    }
+
+    function applySkyUI(hourFloatOverride) {
+      const hFloat = typeof hourFloatOverride === 'number'
+        ? hourFloatOverride
+        : runtime.displayHourFloat;
+      const sky = getInterpolatedSky(hFloat);
+
+      document.body.dataset.skyTone = sky.isDay ? 'day' : 'night';
+
+      const gradEl = document.getElementById('sky-gradient');
+      if (gradEl) {
+        gradEl.style.background = `linear-gradient(180deg, ${sky.topCss} 0%, ${sky.midCss} 52%, ${sky.botCss} 100%)`;
+      }
+
+      const lightEl = document.getElementById('mouse-light');
+      if (lightEl) {
+        lightEl.style.opacity = state.mouseLight ? '1' : '0';
+        const inner = sky.isDay ? 'rgba(255, 246, 206, 0.34)' : `rgba(${sky.lightRgb}, 0.24)`;
+        const mid = sky.isDay ? 'rgba(255, 212, 138, 0.14)' : 'rgba(147, 197, 253, 0.09)';
+        lightEl.style.background = `radial-gradient(circle at center, ${inner} 0%, ${mid} 40%, transparent 72%)`;
+      }
+    }
+
+    function updateTargetSkyHour() {
+      runtime.targetHourFloat = state.hour + state.minute / 60;
+      updateSkyStatusBadge();
+    }
+
+    function syncControlsUI() {
+      const pack = t();
+      const rtBtn = document.getElementById('btn-mode-realtime');
+      if (rtBtn) {
+        rtBtn.setAttribute('aria-pressed', String(state.useRealtime));
+        rtBtn.classList.toggle('drawer-on', state.useRealtime);
+        rtBtn.classList.toggle('drawer-off', !state.useRealtime);
+      }
+
+      document.querySelectorAll('[data-preset-hour]').forEach((btn) => {
+        const isSelected = !state.useRealtime && Number(btn.dataset.presetHour) === state.hour;
+        btn.classList.toggle('drawer-on', isSelected);
+        btn.classList.toggle('drawer-off', !isSelected);
+      });
+
+      const renderToggle = (id, isOn, label) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.dataset.state = isOn ? 'on' : 'off';
+        el.setAttribute('aria-pressed', String(isOn));
+        el.classList.toggle('drawer-on', isOn);
+        el.classList.toggle('drawer-off', !isOn);
+        el.innerHTML = `<span class="truncate text-center">${label}</span>`;
+      };
+
+      renderToggle('btn-bodies', state.moveBodies, pack.bodies);
+      renderToggle('btn-atmo', state.atmosphere, pack.atmo);
+      renderToggle('btn-mouse', state.mouseLight, pack.mouse);
+      renderToggle('btn-orbit', state.autoOrbit, pack.orbit);
+
+      const fabIndicator = document.getElementById('toggle-panel-indicator');
+      if (fabIndicator) {
+        fabIndicator.style.opacity = state.panelOpen ? '0.85' : '0.35';
+      }
+      updateSkyStatusBadge();
+    }
+
+    function initParticles(w, h) {
+      runtime.stars = Array.from({ length: 120 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h * 0.84,
+        r: Math.random() * 1.4 + 0.4,
+        phase: Math.random() * Math.PI * 2,
+        speed: Math.random() * 1.6 + 0.5,
+        alpha: Math.random() * 0.6 + 0.22
+      }));
+      runtime.meteors = [];
+    }
+
+    function spawnMeteor(w, h) {
+      const fromRight = Math.random() > 0.35;
+      const x = fromRight ? w * (0.35 + Math.random() * 0.62) : w * (Math.random() * 0.55);
+      const y = h * (0.05 + Math.random() * 0.3);
+      const speed = 560 + Math.random() * 360;
+      const angle = fromRight ? (Math.PI * 0.74 + Math.random() * 0.12) : (Math.PI * 0.22 + Math.random() * 0.12);
+      runtime.meteors.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        len: 85 + Math.random() * 90,
+        life: 0,
+        maxLife: 0.72 + Math.random() * 0.48
+      });
+    }
+
+    function drawSkyCanvas(dt) {
+      const canvas = document.getElementById('sky-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        initParticles(w, h);
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const sky = getInterpolatedSky(runtime.displayHourFloat);
+      const nowSec = runtime.simTime;
+
+      if (state.moveBodies) {
+        runtime.bodyProgress = (runtime.bodyProgress + dt * 0.032) % 1.0;
+      }
+
+      const p = runtime.bodyProgress;
+      const bx = w * (-0.08 + p * 1.16);
+      const by = h * (0.42 - Math.sin(p * Math.PI) * 0.28);
+
+      if (state.atmosphere) {
+        runtime.stars.forEach((st) => {
+          const tw = 0.45 + 0.55 * Math.sin(nowSec * st.speed + st.phase);
+          const baseAlpha = sky.isDay ? st.alpha * 0.32 : st.alpha;
+          ctx.fillStyle = `rgba(226, 238, 255, ${(baseAlpha * tw).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        runtime.meteorTimer += dt;
+        if (runtime.meteorTimer > 2.4) {
+          runtime.meteorTimer = 0;
+          if (Math.random() < 0.7) spawnMeteor(w, h);
+        }
+
+        for (let i = runtime.meteors.length - 1; i >= 0; i--) {
+          const m = runtime.meteors[i];
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          m.life += dt;
+          const prog = m.life / m.maxLife;
+          if (prog >= 1) {
+            runtime.meteors.splice(i, 1);
+            continue;
+          }
+          const alpha = Math.sin(prog * Math.PI) * (sky.isDay ? 0.52 : 0.92);
+          const mag = Math.hypot(m.vx, m.vy) || 1;
+          const tx = m.x - (m.vx / mag) * m.len;
+          const ty = m.y - (m.vy / mag) * m.len;
+
+          const mg = ctx.createLinearGradient(m.x, m.y, tx, ty);
+          mg.addColorStop(0, `rgba(255, 255, 255, ${alpha.toFixed(3)})`);
+          mg.addColorStop(0.35, `rgba(176, 214, 255, ${(alpha * 0.48).toFixed(3)})`);
+          mg.addColorStop(1, 'rgba(176, 214, 255, 0)');
+          ctx.strokeStyle = mg;
+          ctx.lineWidth = 1.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(m.x, m.y);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+        }
+      }
+
+      if (sky.isDay) {
+        const isGolden = runtime.displayHourFloat <= 7.5 || runtime.displayHourFloat >= 16.5;
+        const sunR = isGolden ? 34 : 28;
+        const outerR = sunR * 5.2;
+        const glow = ctx.createRadialGradient(bx, by, 0, bx, by, outerR);
+        glow.addColorStop(0, isGolden ? 'rgba(255, 232, 174, 0.90)' : 'rgba(255, 251, 226, 0.90)');
+        glow.addColorStop(0.18, isGolden ? 'rgba(255, 212, 138, 0.62)' : 'rgba(255, 244, 196, 0.56)');
+        glow.addColorStop(0.42, isGolden ? 'rgba(255, 174, 96, 0.24)' : 'rgba(255, 232, 168, 0.20)');
+        glow.addColorStop(0.72, isGolden ? 'rgba(255, 154, 86, 0.07)' : 'rgba(255, 232, 180, 0.06)');
+        glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(bx, by, outerR, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const moonR = 24;
+        const outerR = moonR * 4.8;
+        const mGlow = ctx.createRadialGradient(bx, by, 0, bx, by, outerR);
+        mGlow.addColorStop(0, 'rgba(234, 242, 255, 0.78)');
+        mGlow.addColorStop(0.18, 'rgba(210, 228, 255, 0.46)');
+        mGlow.addColorStop(0.45, 'rgba(147, 197, 253, 0.18)');
+        mGlow.addColorStop(0.75, 'rgba(147, 197, 253, 0.05)');
+        mGlow.addColorStop(1, 'rgba(147, 197, 253, 0)');
+        ctx.fillStyle = mGlow;
+        ctx.beginPath();
+        ctx.arc(bx, by, outerR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function updateMouseLight(dt) {
+      const el = document.getElementById('mouse-light');
+      if (!el || !state.mouseLight) return;
+      const s = Math.min(1, dt * 8.5);
+      runtime.mouseX += (runtime.targetMouseX - runtime.mouseX) * s;
+      runtime.mouseY += (runtime.targetMouseY - runtime.mouseY) * s;
+      el.style.transform = `translate3d(${(runtime.mouseX - 260).toFixed(1)}px, ${(runtime.mouseY - 260).toFixed(1)}px, 0)`;
+    }
+
+    function updateOrbit(dt, rawDt = dt) {
+      const stage = document.getElementById('orbit-stage');
+      if (!stage) return;
+      const cards = stage.querySelectorAll('.planet-node');
+      const total = cards.length;
+      if (total === 0) return;
+
+      const step = (Math.PI * 2) / total;
+
+      if (!runtime.isDragging) {
+        if (runtime.targetSnapAngle !== null) {
+          const diff = runtime.targetSnapAngle - runtime.orbitAngle;
+          if (Math.abs(diff) < 0.004) {
+            runtime.orbitAngle = runtime.targetSnapAngle;
+            runtime.targetSnapAngle = null;
+          } else {
+            runtime.orbitAngle += diff * Math.min(1, rawDt * 7.5);
+          }
+        } else if (Math.abs(runtime.orbitVelocity) > 0.0006) {
+          runtime.orbitAngle += runtime.orbitVelocity * dt;
+          runtime.orbitVelocity *= Math.pow(0.05, dt);
+        } else {
+          runtime.orbitVelocity = 0;
+          if (state.autoOrbit) {
+            runtime.orbitAngle += dt * 0.22;
+          }
+        }
+      }
+
+      const stageW = stage.clientWidth;
+      const stageH = stage.clientHeight;
+      const rx = Math.max(96, Math.min(stageW * 0.35, 320));
+      const ry = Math.max(44, Math.min(stageH * 0.22, 78));
+
+      let maxDepth = -999;
+      let frontIdx = 0;
+
+      cards.forEach((card, idx) => {
+        const theta = total === 1 ? 0 : runtime.orbitAngle + idx * step;
+        const x = Math.sin(theta) * rx;
+        const depth = Math.cos(theta);
+        const y = depth * ry;
+
+        const norm = (depth + 1) / 2;
+        const scale = total === 1 ? 1 : (0.76 + norm * 0.24);
+        const opacity = total === 1 ? 1 : (0.46 + norm * 0.54);
+        const zIndex = Math.round(10 + norm * 30);
+        const sat = (0.78 + norm * 0.22).toFixed(2);
+
+        card.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px), 0) scale(${scale.toFixed(3)})`;
+        card.style.opacity = opacity.toFixed(3);
+        card.style.zIndex = zIndex;
+        card.style.filter = total === 1 ? 'none' : `saturate(${sat})`;
+
+        if (depth > maxDepth) {
+          maxDepth = depth;
+          frontIdx = idx;
+        }
+      });
+
+      if (frontIdx !== runtime.frontIndex) {
+        runtime.frontIndex = frontIdx;
+        cards.forEach((card, idx) => {
+          card.dataset.front = idx === frontIdx ? 'true' : 'false';
+        });
+        document.querySelectorAll('[data-dot-idx]').forEach((dot) => {
+          dot.setAttribute('aria-current', Number(dot.dataset.dotIdx) === frontIdx ? 'true' : 'false');
+        });
+      }
+    }
+
+    function toggleLanguage() {
+      state.lang = state.lang === 'ko' ? 'en' : 'ko';
+      savePreferences();
+      applyLanguageUI();
+      renderOrbitNodes();
+      const cmdInput = document.getElementById('cmd-input');
+      if (cmdInput) renderCommandResults(cmdInput.value);
+      showToast(t().toastLangSwitched);
+    }
+
+    function notifyServiceOpen(svcId) {
+      const svc = SERVICES.find((s) => s.id === svcId);
+      if (!svc) return;
+      const localizedName = svc.name[state.lang] || svc.name.ko;
+      showToast(t().toastOpen(localizedName, svc.domain));
+    }
+
+    function openServiceById(svcId) {
+      const svc = SERVICES.find((s) => s.id === svcId);
+      if (!svc) return;
+      notifyServiceOpen(svcId);
+      window.open(`https://${svc.domain}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function toggleControlPanel(forceOpen) {
+      state.panelOpen = typeof forceOpen === 'boolean' ? forceOpen : !state.panelOpen;
+      const drawer = document.getElementById('nav-motion-drawer');
+      const btn = document.getElementById('toggle-panel-btn');
+      if (drawer) {
+        drawer.dataset.open = state.panelOpen ? 'true' : 'false';
+      }
+      if (btn) btn.setAttribute('aria-expanded', String(state.panelOpen));
+      syncControlsUI();
+    }
+
+    function setManualHour(val) {
+      const targetHour = Number(val);
+      if (!state.useRealtime && state.hour === targetHour) {
+        state.useRealtime = true;
+        const now = new Date();
+        state.hour = now.getHours();
+        state.minute = now.getMinutes();
+        runtime.bodyProgress = getStaticBodyProgress(state.hour, state.minute);
+        updateTargetSkyHour();
+        showToast(t().toastRealtime);
+        syncControlsUI();
+        return;
+      }
+
+      state.useRealtime = false;
+      state.hour = targetHour;
+      state.minute = 0;
+      runtime.bodyProgress = getStaticBodyProgress(state.hour, 0);
+      updateTargetSkyHour();
+      syncControlsUI();
+    }
+
+    function setRealtimeMode(isRealtime = true) {
+      const alreadyRealtime = state.useRealtime && isRealtime;
+      state.useRealtime = isRealtime;
+      if (state.useRealtime) {
+        const now = new Date();
+        state.hour = now.getHours();
+        state.minute = now.getMinutes();
+        runtime.bodyProgress = getStaticBodyProgress(state.hour, state.minute);
+        updateTargetSkyHour();
+        if (!alreadyRealtime) {
+          showToast(t().toastRealtime);
+        }
+      }
+      syncControlsUI();
+    }
+
+    function toggleOption(key) {
+      state[key] = !state[key];
+      savePreferences();
+      applySkyUI();
+      syncControlsUI();
+    }
+
+    function stepOrbit(dir) {
+      const step = (Math.PI * 2) / SERVICES.length;
+      const base = runtime.targetSnapAngle !== null ? runtime.targetSnapAngle : runtime.orbitAngle;
+      runtime.targetSnapAngle = Math.round(base / step) * step - dir * step;
+      runtime.orbitVelocity = 0;
+    }
+
+    function rotateToPlanet(idx) {
+      const step = (Math.PI * 2) / SERVICES.length;
+      const currentItemAngle = runtime.orbitAngle + idx * step;
+      const diff = -Math.atan2(Math.sin(currentItemAngle), Math.cos(currentItemAngle));
+      runtime.targetSnapAngle = runtime.orbitAngle + diff;
+      runtime.orbitVelocity = 0;
+    }
+
+    function focusPlanet(idx, svcId) {
+      if (runtime.dragMoved) return;
+      if (idx === runtime.frontIndex) {
+        openServiceById(svcId);
+        return;
+      }
+      rotateToPlanet(idx);
+    }
+
+    function openCommandPalette() {
+      const modal = document.getElementById('cmd-modal');
+      const input = document.getElementById('cmd-input');
+      const cmdBtn = document.getElementById('cmd-trigger-btn');
+      const cmdIndicator = document.getElementById('cmd-trigger-indicator');
+      if (!modal || !input) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (cmdBtn) {
+        cmdBtn.dataset.active = 'true';
+        cmdBtn.setAttribute('aria-expanded', 'true');
+      }
+      if (cmdIndicator) cmdIndicator.style.opacity = '0.85';
+      input.value = '';
+      renderCommandResults('');
+      setTimeout(() => input.focus(), 40);
+    }
+
+    function closeCommandPalette() {
+      const modal = document.getElementById('cmd-modal');
+      const cmdBtn = document.getElementById('cmd-trigger-btn');
+      const cmdIndicator = document.getElementById('cmd-trigger-indicator');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (cmdBtn) {
+        cmdBtn.dataset.active = 'false';
+        cmdBtn.setAttribute('aria-expanded', 'false');
+      }
+      if (cmdIndicator) cmdIndicator.style.opacity = '0.35';
+    }
+
+    function renderCommandResults(query) {
+      const q = query.trim().toLowerCase();
+      const lang = state.lang;
+      const pack = t();
+
+      const matched = SERVICES.filter((s) => {
+        const nameKo = s.name.ko.toLowerCase();
+        const nameEn = s.name.en.toLowerCase();
+        const catKo = s.category.ko.toLowerCase();
+        const catEn = s.category.en.toLowerCase();
+        const descKo = s.description.ko.toLowerCase();
+        const descEn = s.description.en.toLowerCase();
+        const domain = s.domain.toLowerCase();
+        return (
+          nameKo.includes(q) ||
+          nameEn.includes(q) ||
+          catKo.includes(q) ||
+          catEn.includes(q) ||
+          descKo.includes(q) ||
+          descEn.includes(q) ||
+          domain.includes(q)
+        );
+      });
+
+      const box = document.getElementById('cmd-results');
+      if (!box) return;
+      if (matched.length === 0) {
+        box.innerHTML = `<div class="py-8 text-center text-xs ui-ink-muted">${pack.searchEmpty}</div>`;
+        return;
+      }
+
+      box.innerHTML = matched.map((svc) => {
+        const name = svc.name[lang] || svc.name.ko;
+        const category = svc.category[lang] || svc.category.ko;
+        return `
+          <a href="https://${svc.domain}"
+             target="_blank"
+             rel="noopener noreferrer"
+             onclick="closeCommandPalette(); notifyServiceOpen('${svc.id}')"
+             class="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl hover:bg-white/15 transition text-left cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-8 h-8 rounded-xl svc-icon ${svc.iconClass} flex items-center justify-center shrink-0">
+                ${svc.iconSvg}
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold ui-ink truncate">${name}</div>
+                <div class="text-xs font-mono ui-ink-muted truncate">${svc.domain}</div>
+              </div>
+            </div>
+            <span class="text-[11px] ui-ink-muted whitespace-nowrap shrink-0">${category}</span>
+          </a>
+        `;
+      }).join('');
+    }
+
+    function serviceFromProject(project) {
+      const id = project.id === 'sundaynotification' ? 'sunday' : project.id;
+      const domain = project.hostname || (() => {
+        try {
+          return new URL(project.url).hostname;
+        } catch (e) {
+          return String(project.url || '').replace(/^https?:\/\//, '');
+        }
+      })();
+      const prev = SERVICES.find((s) => s.id === id || s.domain === domain);
+      const status = project.status === 'beta'
+        ? { ko: '베타', en: 'Beta' }
+        : project.status === 'coming_soon'
+          ? { ko: '준비 중', en: 'Coming soon' }
+          : { ko: '운영 중', en: 'Active' };
+
+      return {
+        id,
+        name: { ko: project.name, en: prev?.name.en || project.name },
+        category: { ko: project.category, en: prev?.category.en || project.category },
+        status,
+        description: { ko: project.description, en: prev?.description.en || project.description },
+        domain,
+        url: project.url,
+        iconClass: prev?.iconClass || 'svc-icon--default',
+        iconSvg: prev?.iconSvg || FALLBACK_ICON
+      };
+    }
+
+    async function refreshServices() {
+      try {
+        const res = await fetch('/projects.json', { cache: 'default' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || !Array.isArray(data.projects) || data.projects.length === 0) return;
+        const next = data.projects.map(serviceFromProject);
+        const signature = (list) => list.map((s) => `${s.domain}:${s.name.ko}`).join('|');
+        if (signature(next) === signature(SERVICES)) return;
+
+        SERVICES = next;
+        if (runtime.frontIndex >= SERVICES.length) runtime.frontIndex = 0;
+        renderOrbitNodes();
+        applyLanguageUI();
+      } catch (e) {
+        // 빌드 시 생성된 데이터 유지
+      }
+    }
+
+    function bindEvents() {
+      window.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        runtime.targetMouseX = e.clientX;
+        runtime.targetMouseY = e.clientY;
+      }, { passive: true });
+
+      const stage = document.getElementById('orbit-stage');
+      if (stage) {
+        stage.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button, a')) return;
+          runtime.isDragging = true;
+          runtime.dragMoved = false;
+          runtime.dragStartX = e.clientX;
+          runtime.lastDragX = e.clientX;
+          runtime.targetSnapAngle = null;
+          stage.setPointerCapture(e.pointerId);
+        });
+
+        stage.addEventListener('pointermove', (e) => {
+          if (!runtime.isDragging) return;
+          const dx = e.clientX - runtime.lastDragX;
+          if (Math.abs(e.clientX - runtime.dragStartX) > 6) {
+            runtime.dragMoved = true;
+          }
+          runtime.orbitAngle += dx * 0.0068;
+          runtime.orbitVelocity = dx * 0.34;
+          runtime.lastDragX = e.clientX;
+        });
+
+        const endDrag = () => {
+          runtime.isDragging = false;
+          setTimeout(() => { runtime.dragMoved = false; }, 60);
+        };
+        stage.addEventListener('pointerup', endDrag);
+        stage.addEventListener('pointercancel', endDrag);
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          openCommandPalette();
+          return;
+        }
+        if (e.key === 'Escape') {
+          const modal = document.getElementById('cmd-modal');
+          if (modal && !modal.classList.contains('hidden')) {
+            closeCommandPalette();
+          } else if (state.panelOpen) {
+            toggleControlPanel(false);
+          }
+          return;
+        }
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        if (e.key === 'ArrowLeft') stepOrbit(-1);
+        if (e.key === 'ArrowRight') stepOrbit(1);
+      });
+
+      setInterval(() => {
+        if (!state.useRealtime) return;
+        const now = new Date();
+        if (now.getHours() !== state.hour || now.getMinutes() !== state.minute) {
+          state.hour = now.getHours();
+          state.minute = now.getMinutes();
+          updateTargetSkyHour();
+          syncControlsUI();
+        }
+      }, 30000);
+    }
+
+    function startLoop() {
+      runtime.lastTs = performance.now();
+      runtime.bodyProgress = getStaticBodyProgress(state.hour, state.minute);
+      runtime.displayHourFloat = state.hour + state.minute / 60;
+      runtime.targetHourFloat = runtime.displayHourFloat;
+      applySkyUI(runtime.displayHourFloat);
+
+      const frame = (ts) => {
+        const rawDt = Math.min(0.05, (ts - runtime.lastTs) / 1000);
+        runtime.lastTs = ts;
+
+        let hourDiff = runtime.targetHourFloat - runtime.displayHourFloat;
+        if (hourDiff > 12) hourDiff -= 24;
+        if (hourDiff < -12) hourDiff += 24;
+        if (Math.abs(hourDiff) > 0.002) {
+          runtime.displayHourFloat = (runtime.displayHourFloat + hourDiff * Math.min(1, rawDt * 4.5) + 24) % 24;
+          applySkyUI(runtime.displayHourFloat);
+        } else if (runtime.displayHourFloat !== runtime.targetHourFloat) {
+          runtime.displayHourFloat = runtime.targetHourFloat;
+          applySkyUI(runtime.displayHourFloat);
+        }
+
+        const targetScale = runtime.hoveringCard ? 0.1 : 1.0;
+        runtime.timeScale += (targetScale - runtime.timeScale) * Math.min(1, rawDt * 10);
+        const scaledDt = rawDt * runtime.timeScale;
+        runtime.simTime += scaledDt;
+
+        drawSkyCanvas(scaledDt);
+        updateMouseLight(scaledDt);
+        updateOrbit(scaledDt, rawDt);
+
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    }
+
+    function init() {
+      loadPreferences();
+      applyLanguageUI();
+      renderOrbitNodes();
+      updateTargetSkyHour();
+      bindEvents();
+      startLoop();
+      refreshServices();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init, { once: true });
+    } else {
+      init();
+    }
+  </script>
+</BaseLayout>
