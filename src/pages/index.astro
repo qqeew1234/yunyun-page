@@ -378,18 +378,18 @@ const bizData = {
     </footer>
   </div>
 
-  <!-- 중앙 빠른 검색 팝업 -->
+  <!-- 중앙 빠른 검색 팝업 (전체 화면 블러 없음, 고정 크기 천체 글래스) -->
   <div
     id="cmd-modal"
-    class="fixed inset-0 z-50 hidden items-center justify-center px-4 bg-black/45 backdrop-blur-md"
+    class="fixed inset-0 z-50 hidden items-center justify-center px-4"
     role="dialog"
     aria-modal="true"
     aria-label="서비스 빠른 검색"
     onclick="if(event.target === this) closeCommandPalette()"
   >
-    <div class="ui-surface-strong w-full max-w-lg rounded-[24px] overflow-hidden shadow-2xl border border-[rgba(125,211,252,0.22)]">
-      <div class="flex items-center gap-3 px-4 py-3.5 border-b ui-divider">
-        <svg class="w-4 h-4 ui-ink-muted shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+    <div class="cmd-panel w-full max-w-lg rounded-[24px] overflow-hidden">
+      <div class="flex items-center gap-3 px-5 py-4 border-b border-white/10">
+        <svg class="w-4 h-4 text-[#7dd3fc] shrink-0 opacity-85" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
         </svg>
         <input
@@ -399,10 +399,10 @@ const bizData = {
           class="w-full min-w-0 bg-transparent text-sm ui-ink placeholder-[var(--ink-muted)] focus:outline-none"
           oninput="renderCommandResults(this.value)"
         />
-        <button type="button" onclick="closeCommandPalette()" class="ui-btn-subtle px-2 py-0.5 rounded-lg text-[10px] font-mono whitespace-nowrap shrink-0 cursor-pointer">ESC</button>
+        <button type="button" onclick="closeCommandPalette()" class="footer-ghost-btn px-1 text-[11px] font-mono tracking-wider whitespace-nowrap shrink-0 cursor-pointer">ESC</button>
       </div>
-      <div id="cmd-results" class="p-2 max-h-72 overflow-y-auto space-y-1"></div>
-      <div id="cmd-footer" class="px-4 py-2.5 border-t ui-divider flex items-center justify-between text-[11px] ui-ink-muted">
+      <div id="cmd-results" class="p-2.5 h-[264px] overflow-y-auto space-y-1"></div>
+      <div id="cmd-footer" class="px-5 py-2.5 border-t border-white/10 flex items-center justify-between text-[11px] ui-ink-muted">
         <span>클릭하여 서비스 바로 열기</span>
         <span class="font-mono">yunyun.page</span>
       </div>
@@ -1531,7 +1531,7 @@ const bizData = {
       const box = document.getElementById('cmd-results');
       if (!box) return;
       if (matched.length === 0) {
-        box.innerHTML = `<div class="py-8 text-center text-xs ui-ink-muted">${pack.searchEmpty}</div>`;
+        box.innerHTML = `<div class="h-full flex items-center justify-center text-xs ui-ink-muted">${pack.searchEmpty}</div>`;
         return;
       }
 
@@ -1543,7 +1543,7 @@ const bizData = {
              target="_blank"
              rel="noopener noreferrer"
              onclick="closeCommandPalette(); notifyServiceOpen('${svc.id}')"
-             class="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl hover:bg-white/15 transition text-left cursor-pointer">
+             class="cmd-result-item w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-8 h-8 rounded-xl svc-icon ${svc.iconClass} flex items-center justify-center shrink-0">
                 ${svc.iconSvg}
