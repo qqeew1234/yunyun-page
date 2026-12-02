@@ -47,6 +47,16 @@
       status: 'live',
       icon: 'https://sundaynotification.yunyun.page/favicon.png',
     },
+    {
+      id: 'intel',
+      name: 'AI Intel',
+      description: 'Signal-first tracker for official AI releases, SDK updates, and Gemini-evaluated industry signals.',
+      url: 'https://intel.yunyun.page',
+      hostname: 'intel.yunyun.page',
+      platforms: ['Web'],
+      status: 'live',
+      icon: 'https://intel.yunyun.page/favicon.ico?v=4',
+    },
   ];
 
   function shouldHideForInApp() {
@@ -93,6 +103,21 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function renderActiveBadge() {
+    return `
+      <span class="yy-active-status" title="현재 이용 중">
+        <span class="yy-sonar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" overflow="visible">
+            <circle class="yy-sonar-halo" cx="12" cy="12" r="5" />
+            <circle class="yy-sonar-ring" cx="12" cy="12" r="3.2" fill="none" stroke-width="1.4" />
+            <circle class="yy-sonar-core" cx="12" cy="12" r="2.75" />
+          </svg>
+        </span>
+        <span class="yy-active-text">현재 이용 중</span>
+      </span>
+    `;
   }
 
   class YunyunAppSwitcher extends HTMLElement {
@@ -233,7 +258,7 @@
               <span class="yy-item-body">
                 <span class="yy-item-top">
                   <span class="yy-item-name">${escapeText(p.name)}</span>
-                  ${isCurrent ? '<span class="yy-badge">현재 이용 중</span>' : ''}
+                  ${isCurrent ? renderActiveBadge() : ''}
                 </span>
                 <span class="yy-item-desc">${escapeText(p.description)}</span>
               </span>
@@ -275,49 +300,64 @@
           }
           .yy-wrap {
             ${posCss}
-            --yy-bg: rgba(255, 255, 255, 0.92);
-            --yy-panel-bg: #ffffff;
-            --yy-border: #e3e6eb;
-            --yy-text: #181a1f;
-            --yy-muted: #5f6672;
-            --yy-hover: #f1f3f6;
-            --yy-accent: #2563eb;
-            --yy-accent-soft: #ecf2ff;
-            --yy-shadow: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+            --yy-bg: rgba(248, 250, 252, 0.84);
+            --yy-panel-bg: rgba(248, 250, 252, 0.9);
+            --yy-border: rgba(15, 23, 42, 0.1);
+            --yy-border-glow: rgba(2, 132, 199, 0.34);
+            --yy-text: #0f172a;
+            --yy-muted: #64748b;
+            --yy-hover: rgba(14, 165, 233, 0.08);
+            --yy-hover-border: rgba(14, 165, 233, 0.22);
+            --yy-accent: #0284c7;
+            --yy-accent-glow: rgba(14, 165, 233, 0.42);
+            --yy-hub-bg: rgba(14, 165, 233, 0.07);
+            --yy-hub-border: rgba(14, 165, 233, 0.18);
+            --yy-icon-bg: rgba(255, 255, 255, 0.78);
+            --yy-divider: rgba(15, 23, 42, 0.08);
+            --yy-shadow: 0 18px 42px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
             color: var(--yy-text);
             word-break: keep-all;
             overflow-wrap: break-word;
           }
           .yy-wrap.yy-dark {
-            --yy-bg: rgba(30, 32, 35, 0.9);
-            --yy-panel-bg: #1e2023;
-            --yy-border: #34373c;
-            --yy-text: #ededee;
-            --yy-muted: #a7adb4;
-            --yy-hover: #24262a;
-            --yy-accent: #60a5fa;
-            --yy-accent-soft: #1c3252;
-            --yy-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+            --yy-bg: rgba(10, 18, 30, 0.62);
+            --yy-panel-bg: rgba(12, 20, 36, 0.8);
+            --yy-border: rgba(125, 211, 252, 0.2);
+            --yy-border-glow: rgba(125, 211, 252, 0.44);
+            --yy-text: rgba(232, 240, 248, 0.96);
+            --yy-muted: rgba(186, 202, 220, 0.72);
+            --yy-hover: rgba(125, 211, 252, 0.09);
+            --yy-hover-border: rgba(125, 211, 252, 0.2);
+            --yy-accent: #7dd3fc;
+            --yy-accent-glow: rgba(125, 211, 252, 0.55);
+            --yy-hub-bg: rgba(125, 211, 252, 0.08);
+            --yy-hub-border: rgba(125, 211, 252, 0.18);
+            --yy-icon-bg: rgba(255, 255, 255, 0.05);
+            --yy-divider: rgba(164, 192, 218, 0.14);
+            --yy-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 36px rgba(125, 211, 252, 0.12), 0 24px 54px rgba(3, 8, 20, 0.56);
           }
           .yy-trigger {
             width: 44px;
             height: 44px;
-            border-radius: 12px;
+            border-radius: 14px;
             border: 1px solid var(--yy-border);
             background: var(--yy-bg);
             color: var(--yy-text);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
             display: inline-flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
-            transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+            box-shadow: 0 6px 20px rgba(3, 8, 20, 0.18);
+            transition: transform 0.15s ease, color 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
             padding: 0;
           }
-          .yy-trigger:hover {
-            background: var(--yy-hover);
+          .yy-trigger:hover,
+          .yy-trigger[aria-expanded="true"] {
+            color: var(--yy-accent);
+            border-color: var(--yy-border-glow);
+            box-shadow: 0 0 20px rgba(125, 211, 252, 0.22), 0 8px 22px rgba(3, 8, 20, 0.26);
             transform: translateY(-1px);
           }
           .yy-trigger:focus-visible {
@@ -327,16 +367,18 @@
           .yy-panel {
             position: absolute;
             ${panelPosCss}
-            width: min(328px, calc(100vw - 24px));
+            width: min(336px, calc(100vw - 24px));
             background: var(--yy-panel-bg);
             border: 1px solid var(--yy-border);
-            border-radius: 16px;
+            border-radius: 22px;
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
             box-shadow: var(--yy-shadow);
-            padding: 10px;
+            padding: 12px;
             opacity: 0;
             visibility: hidden;
             transform: scale(0.96);
-            transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+            transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.18s ease;
             box-sizing: border-box;
           }
           .yy-panel.yy-open {
@@ -349,16 +391,17 @@
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            padding: 10px 12px;
-            border-radius: 12px;
-            background: var(--yy-accent-soft);
+            padding: 11px 13px;
+            border-radius: 16px;
+            background: var(--yy-hub-bg);
             color: var(--yy-text);
             text-decoration: none;
-            border: 1px solid transparent;
-            transition: border-color 0.15s ease;
+            border: 1px solid var(--yy-hub-border);
+            transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.2s ease;
           }
           .yy-hub-link:hover {
-            border-color: var(--yy-accent);
+            border-color: var(--yy-border-glow);
+            box-shadow: 0 0 20px rgba(125, 211, 252, 0.14);
           }
           .yy-hub-left {
             display: flex;
@@ -367,14 +410,15 @@
             min-width: 0;
           }
           .yy-hub-mark {
-            width: 28px;
-            height: 28px;
+            width: 32px;
+            height: 32px;
             flex-shrink: 0;
             object-fit: contain;
             display: block;
+            filter: drop-shadow(0 0 10px rgba(125, 211, 252, 0.36));
           }
           .yy-hub-title {
-            font-size: 13px;
+            font-size: 13.5px;
             font-weight: 700;
             display: block;
             line-height: 1.3;
@@ -385,11 +429,46 @@
             display: block;
             line-height: 1.3;
           }
-          .yy-section-label {
+          .yy-hub-cta {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
             font-size: 12px;
             font-weight: 600;
             color: var(--yy-muted);
-            padding: 10px 8px 6px;
+            padding: 2px 0;
+            flex-shrink: 0;
+            transition: color 0.18s ease, text-shadow 0.2s ease;
+          }
+          .yy-hub-cta::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -1px;
+            height: 1.5px;
+            border-radius: 999px;
+            background: var(--yy-accent);
+            box-shadow: 0 0 8px var(--yy-accent-glow);
+            opacity: 0;
+            transform: scaleX(0.35);
+            transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+          }
+          .yy-hub-link:hover .yy-hub-cta {
+            color: var(--yy-text);
+            text-shadow: 0 0 12px var(--yy-accent-glow);
+          }
+          .yy-hub-link:hover .yy-hub-cta::after {
+            opacity: 1;
+            transform: scaleX(1);
+          }
+          .yy-section-label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            color: var(--yy-muted);
+            padding: 12px 8px 6px;
           }
           .yy-list {
             display: flex;
@@ -401,27 +480,30 @@
           .yy-item {
             display: flex;
             align-items: flex-start;
-            gap: 10px;
+            gap: 11px;
             padding: 9px 10px;
-            border-radius: 11px;
+            border-radius: 14px;
+            border: 1px solid transparent;
             text-decoration: none;
             color: var(--yy-text);
             min-height: 44px;
             box-sizing: border-box;
-            transition: background-color 0.14s ease;
+            transition: background-color 0.16s ease, border-color 0.16s ease;
           }
           .yy-item:hover {
             background: var(--yy-hover);
+            border-color: var(--yy-hover-border);
           }
           .yy-item.yy-current {
             background: var(--yy-hover);
+            border-color: var(--yy-hover-border);
           }
           .yy-item-icon {
             width: 34px;
             height: 34px;
-            border-radius: 10px;
-            border: 1px solid var(--yy-border);
-            background: var(--yy-panel-bg);
+            border-radius: 11px;
+            border: 1px solid var(--yy-divider);
+            background: var(--yy-icon-bg);
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -455,7 +537,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 6px;
+            gap: 8px;
           }
           .yy-item-name {
             font-size: 13px;
@@ -465,44 +547,109 @@
           .yy-item-desc {
             font-size: 12px;
             color: var(--yy-muted);
-            line-height: 1.4;
+            line-height: 1.45;
             margin-top: 2px;
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
             overflow: hidden;
           }
-          .yy-badge {
-            font-size: 10px;
-            font-weight: 700;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-            color: var(--yy-accent);
-            background: var(--yy-accent-soft);
-            border: 1px solid var(--yy-accent-soft);
-            padding: 3px 8px;
-            border-radius: 6px;
+          .yy-active-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
             flex-shrink: 0;
           }
+          .yy-sonar {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+          }
+          .yy-sonar-halo {
+            fill: rgba(125, 211, 252, 0.18);
+          }
+          .yy-sonar-ring {
+            stroke: var(--yy-accent);
+            transform-box: view-box;
+            transform-origin: 12px 12px;
+            animation: yy-sonar-wave 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+          }
+          .yy-sonar-core {
+            fill: var(--yy-accent);
+            filter: drop-shadow(0 0 4px var(--yy-accent-glow));
+          }
+          .yy-active-text {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--yy-accent);
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+            line-height: 1;
+          }
+          @keyframes yy-sonar-wave {
+            0% {
+              transform: scale(0.85);
+              opacity: 0.72;
+            }
+            72% {
+              transform: scale(2.75);
+              opacity: 0;
+            }
+            100% {
+              transform: scale(2.75);
+              opacity: 0;
+            }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .yy-sonar-ring {
+              animation: none;
+              transform: scale(2);
+              opacity: 0.28;
+            }
+          }
           .yy-footer {
-            margin-top: 8px;
-            padding: 8px 8px 2px;
-            border-top: 1px solid var(--yy-border);
+            margin-top: 10px;
+            padding: 10px 6px 2px;
+            border-top: 1px solid var(--yy-divider);
             display: flex;
             align-items: center;
             justify-content: space-between;
             font-size: 12px;
           }
           .yy-footer a {
+            position: relative;
             color: var(--yy-muted);
             text-decoration: none;
             font-weight: 500;
-            padding: 4px 6px;
-            border-radius: 6px;
+            padding: 3px 2px;
+            transition: color 0.18s ease, text-shadow 0.2s ease;
           }
-          .yy-footer a:hover {
-            color: var(--yy-accent);
-            background: var(--yy-hover);
+          .yy-footer a::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 1.5px;
+            border-radius: 999px;
+            background: var(--yy-accent);
+            box-shadow: 0 0 8px var(--yy-accent-glow);
+            opacity: 0;
+            transform: scaleX(0.35);
+            transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+          }
+          .yy-footer a:hover,
+          .yy-footer a:focus-visible {
+            color: var(--yy-text);
+            text-shadow: 0 0 12px var(--yy-accent-glow);
+          }
+          .yy-footer a:hover::after,
+          .yy-footer a:focus-visible::after {
+            opacity: 1;
+            transform: scaleX(1);
           }
         </style>
 
@@ -539,8 +686,8 @@
               </span>
               ${
                 isHubCurrent
-                  ? '<span class="yy-badge">현재 이용 중</span>'
-                  : '<span class="yy-hub-sub" style="font-weight:600;">열기 →</span>'
+                  ? renderActiveBadge()
+                  : '<span class="yy-hub-cta"><span>열기</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M7 7h10v10" /></svg></span>'
               }
             </a>
 
