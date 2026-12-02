@@ -12,8 +12,10 @@
     offsetRight: ds.offsetRight || '12px',
     offsetBottom: ds.offsetBottom || '16px',
     mountSelector: ds.mount || '',
+    draggable: !ds.mount && ds.draggable !== 'false',
     hideInWebView: ds.hideInWebview !== 'false',
     cacheKey: 'yunyun_nav_projects_v1',
+    posCacheKey: 'yunyun_nav_pos_v1',
   };
 
   const FALLBACK_PROJECTS = [
@@ -129,6 +131,12 @@
       this._onDocClick = this._handleDocClick.bind(this);
       this._onKeyDown = this._handleKeyDown.bind(this);
       this._onThemeChange = this._applyTheme.bind(this);
+      this._onResize = this._handleResize.bind(this);
+      this._onPointerMove = this._handlePointerMove.bind(this);
+      this._onPointerUp = this._handlePointerUp.bind(this);
+      this._drag = { active: false, moved: false, startX: 0, startY: 0, originLeft: 0, originTop: 0 };
+      this._pos = { side: 'right', left: 0, top: 12 };
+      this._suppressClick = false;
     }
 
     _loadCachedProjects() {
@@ -153,6 +161,13 @@
 
       document.addEventListener('click', this._onDocClick, true);
       document.addEventListener('keydown', this._onKeyDown);
+      if (CONFIG.draggable) {
+        this._initFloatingPos();
+        window.addEventListener('resize', this._onResize, { passive: true });
+        window.addEventListener('pointermove', this._onPointerMove, { passive: true });
+        window.addEventListener('pointerup', this._onPointerUp);
+        window.addEventListener('pointercancel', this._onPointerUp);
+      }
 
       if (window.matchMedia) {
         this._mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -177,6 +192,12 @@
     disconnectedCallback() {
       document.removeEventListener('click', this._onDocClick, true);
       document.removeEventListener('keydown', this._onKeyDown);
+      if (CONFIG.draggable) {
+        window.removeEventListener('resize', this._onResize);
+        window.removeEventListener('pointermove', this._onPointerMove);
+        window.removeEventListener('pointerup', this._onPointerUp);
+        window.removeEventListener('pointercancel', this._onPointerUp);
+      }
       if (this._mq && this._mq.removeEventListener) {
         this._mq.removeEventListener('change', this._onThemeChange);
       }
@@ -211,8 +232,158 @@
       this._isOpen = next;
       const btn = this._shadow.querySelector('.yy-trigger');
       const panel = this._shadow.querySelector('.yy-panel');
+      if (next && CONFIG.draggable) this._updatePanelDirection();
       if (btn) btn.setAttribute('aria-expanded', String(next));
       if (panel) panel.classList.toggle('yy-open', next);
+    }
+
+    _getBounds() {
+      const margin = 12;
+      const btnSize = 44;
+      const vw = Math.max(btnSize + margin * 2, window.innerWidth || 360);
+      const vh = Math.max(btnSize + margin * 2, window.innerHeight || 640);
+      return {
+        margin,
+        btnSize,
+        vw,
+        vh,
+        minLeft: margin,
+        maxLeft: vw - btnSize - margin,
+        minTop: margin,
+        maxTop: vh - btnSize - margin,
+      };
+    }
+
+    _clamp(val, min, max) {
+      return Math.min(max, Math.max(min, val));
+    }
+
+    _getDefaultPos() {
+      const b = this._getBounds();
+      const offsetTop = parseFloat(CONFIG.offsetTop) || b.margin;
+      const offsetRight = parseFloat(CONFIG.offsetRight) || b.margin;
+      const offsetBottom = parseFloat(CONFIG.offsetBottom) || 16;
+      const isBottom = CONFIG.position === 'bottom-right';
+      const left = this._clamp(b.vw - b.btnSize - offsetRight, b.minLeft, b.maxLeft);
+      const top = this._clamp(isBottom ? b.vh - b.btnSize - offsetBottom : offsetTop, b.minTop, b.maxTop);
+      return { side: 'right', left, top };
+    }
+
+    _initFloatingPos() {
+      const b = this._getBounds();
+      let pos = this._getDefaultPos();
+      try {
+        const raw = localStorage.getItem(CONFIG.posCacheKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && (parsed.side === 'left' || parsed.side === 'right') && typeof parsed.yRatio === 'number') {
+            const side = parsed.side;
+            const left = side === 'left' ? b.minLeft : b.maxLeft;
+            const top = this._clamp(b.minTop + (b.maxTop - b.minTop) * parsed.yRatio, b.minTop, b.maxTop);
+            pos = { side, left, top };
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+      this._pos = pos;
+      this._applyPos(pos.left, pos.top);
+    }
+
+    _savePos(side, top) {
+      const b = this._getBounds();
+      const range = Math.max(1, b.maxTop - b.minTop);
+      const yRatio = this._clamp((top - b.minTop) / range, 0, 1);
+      try {
+        localStorage.setItem(CONFIG.posCacheKey, JSON.stringify({ side, yRatio }));
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    _applyPos(left, top) {
+      const wrap = this._shadow.querySelector('.yy-wrap');
+      if (!wrap) return;
+      wrap.style.left = `${Math.round(left)}px`;
+      wrap.style.top = `${Math.round(top)}px`;
+      wrap.style.right = 'auto';
+      wrap.style.bottom = 'auto';
+      this._updatePanelDirection();
+    }
+
+    _updatePanelDirection() {
+      const panel = this._shadow.querySelector('.yy-panel');
+      if (!panel) return;
+      const b = this._getBounds();
+      const centerX = this._pos.left + b.btnSize / 2;
+      const centerY = this._pos.top + b.btnSize / 2;
+      const openRight = centerX < b.vw / 2;
+      const openUp = centerY > b.vh * 0.55;
+
+      panel.style.left = openRight ? '0' : 'auto';
+      panel.style.right = openRight ? 'auto' : '0';
+      panel.style.top = openUp ? 'auto' : '54px';
+      panel.style.bottom = openUp ? '54px' : 'auto';
+      panel.style.transformOrigin = `${openUp ? 'bottom' : 'top'} ${openRight ? 'left' : 'right'}`;
+    }
+
+    _handleResize() {
+      if (!CONFIG.draggable) return;
+      const b = this._getBounds();
+      const left = this._pos.side === 'left' ? b.minLeft : b.maxLeft;
+      const top = this._clamp(this._pos.top, b.minTop, b.maxTop);
+      this._pos.left = left;
+      this._pos.top = top;
+      const wrap = this._shadow.querySelector('.yy-wrap');
+      if (wrap) wrap.classList.remove('yy-snapping');
+      this._applyPos(left, top);
+    }
+
+    _handlePointerMove(e) {
+      if (!this._drag.active) return;
+      const dx = e.clientX - this._drag.startX;
+      const dy = e.clientY - this._drag.startY;
+      if (!this._drag.moved && Math.hypot(dx, dy) > 6) {
+        this._drag.moved = true;
+        if (this._isOpen) this._setOpen(false);
+        const wrap = this._shadow.querySelector('.yy-wrap');
+        if (wrap) {
+          wrap.classList.remove('yy-snapping');
+          wrap.classList.add('yy-dragging');
+        }
+      }
+      if (!this._drag.moved) return;
+      const b = this._getBounds();
+      const nextLeft = this._clamp(this._drag.originLeft + dx, b.minLeft, b.maxLeft);
+      const nextTop = this._clamp(this._drag.originTop + dy, b.minTop, b.maxTop);
+      this._pos.left = nextLeft;
+      this._pos.top = nextTop;
+      this._applyPos(nextLeft, nextTop);
+    }
+
+    _handlePointerUp() {
+      if (!this._drag.active) return;
+      const wasMoved = this._drag.moved;
+      this._drag.active = false;
+      this._drag.moved = false;
+      const wrap = this._shadow.querySelector('.yy-wrap');
+      if (wrap) wrap.classList.remove('yy-dragging');
+
+      if (wasMoved) {
+        this._suppressClick = true;
+        setTimeout(() => {
+          this._suppressClick = false;
+        }, 80);
+
+        const b = this._getBounds();
+        const side = this._pos.left + b.btnSize / 2 < b.vw / 2 ? 'left' : 'right';
+        const snappedLeft = side === 'left' ? b.minLeft : b.maxLeft;
+        const clampedTop = this._clamp(this._pos.top, b.minTop, b.maxTop);
+        this._pos = { side, left: snappedLeft, top: clampedTop };
+        if (wrap) wrap.classList.add('yy-snapping');
+        this._applyPos(snappedLeft, clampedTop);
+        this._savePos(side, clampedTop);
+      }
     }
 
     async _fetchProjects() {
@@ -336,6 +507,9 @@
             --yy-divider: rgba(164, 192, 218, 0.14);
             --yy-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 36px rgba(125, 211, 252, 0.12), 0 24px 54px rgba(3, 8, 20, 0.56);
           }
+          .yy-wrap.yy-snapping {
+            transition: left 0.26s cubic-bezier(0.22, 1, 0.36, 1), top 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+          }
           .yy-trigger {
             width: 44px;
             height: 44px;
@@ -348,10 +522,19 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            cursor: pointer;
+            cursor: ${CONFIG.draggable ? 'grab' : 'pointer'};
+            touch-action: ${CONFIG.draggable ? 'none' : 'manipulation'};
+            user-select: none;
             box-shadow: 0 6px 20px rgba(3, 8, 20, 0.18);
             transition: transform 0.15s ease, color 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
             padding: 0;
+          }
+          .yy-wrap.yy-dragging .yy-trigger {
+            cursor: grabbing;
+            transform: scale(1.06);
+            color: var(--yy-accent);
+            border-color: var(--yy-border-glow);
+            box-shadow: 0 0 24px rgba(125, 211, 252, 0.28), 0 12px 28px rgba(3, 8, 20, 0.35);
           }
           .yy-trigger:hover,
           .yy-trigger[aria-expanded="true"] {
@@ -704,8 +887,23 @@
 
       const trigger = this._shadow.querySelector('.yy-trigger');
       if (trigger) {
+        if (CONFIG.draggable) {
+          trigger.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            this._drag.active = true;
+            this._drag.moved = false;
+            this._drag.startX = e.clientX;
+            this._drag.startY = e.clientY;
+            this._drag.originLeft = this._pos.left;
+            this._drag.originTop = this._pos.top;
+          });
+        }
         trigger.addEventListener('click', (e) => {
           e.stopPropagation();
+          if (this._suppressClick) {
+            e.preventDefault();
+            return;
+          }
           this._setOpen(!this._isOpen);
         });
       }
