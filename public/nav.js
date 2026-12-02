@@ -471,41 +471,31 @@
           }
           .yy-wrap {
             ${posCss}
-            --yy-bg: rgba(248, 250, 252, 0.84);
-            --yy-panel-bg: rgba(248, 250, 252, 0.9);
-            --yy-border: rgba(15, 23, 42, 0.1);
-            --yy-border-glow: rgba(2, 132, 199, 0.34);
+            --yy-panel-bg: rgba(250, 252, 255, 0.86);
             --yy-text: #0f172a;
             --yy-muted: #64748b;
-            --yy-hover: rgba(14, 165, 233, 0.08);
-            --yy-hover-border: rgba(14, 165, 233, 0.22);
+            --yy-hover: rgba(14, 165, 233, 0.06);
             --yy-accent: #0284c7;
             --yy-accent-glow: rgba(14, 165, 233, 0.42);
-            --yy-hub-bg: rgba(14, 165, 233, 0.07);
-            --yy-hub-border: rgba(14, 165, 233, 0.18);
-            --yy-icon-bg: rgba(255, 255, 255, 0.78);
             --yy-divider: rgba(15, 23, 42, 0.08);
-            --yy-shadow: 0 18px 42px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
+            --yy-trigger-color: rgba(15, 23, 42, 0.72);
+            --yy-trigger-shadow: drop-shadow(0 1px 3px rgba(255, 255, 255, 0.75));
+            --yy-shadow: 0 20px 48px rgba(15, 23, 42, 0.14), 0 2px 10px rgba(15, 23, 42, 0.05);
             color: var(--yy-text);
             word-break: keep-all;
             overflow-wrap: break-word;
           }
           .yy-wrap.yy-dark {
-            --yy-bg: rgba(10, 18, 30, 0.62);
-            --yy-panel-bg: rgba(12, 20, 36, 0.8);
-            --yy-border: rgba(125, 211, 252, 0.2);
-            --yy-border-glow: rgba(125, 211, 252, 0.44);
+            --yy-panel-bg: rgba(10, 18, 32, 0.74);
             --yy-text: rgba(232, 240, 248, 0.96);
             --yy-muted: rgba(186, 202, 220, 0.72);
-            --yy-hover: rgba(125, 211, 252, 0.09);
-            --yy-hover-border: rgba(125, 211, 252, 0.2);
+            --yy-hover: rgba(125, 211, 252, 0.06);
             --yy-accent: #7dd3fc;
             --yy-accent-glow: rgba(125, 211, 252, 0.55);
-            --yy-hub-bg: rgba(125, 211, 252, 0.08);
-            --yy-hub-border: rgba(125, 211, 252, 0.18);
-            --yy-icon-bg: rgba(255, 255, 255, 0.05);
             --yy-divider: rgba(164, 192, 218, 0.14);
-            --yy-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 36px rgba(125, 211, 252, 0.12), 0 24px 54px rgba(3, 8, 20, 0.56);
+            --yy-trigger-color: rgba(226, 232, 240, 0.78);
+            --yy-trigger-shadow: drop-shadow(0 1px 6px rgba(3, 8, 20, 0.65));
+            --yy-shadow: 0 0 36px rgba(125, 211, 252, 0.1), 0 24px 56px rgba(3, 8, 20, 0.58);
           }
           .yy-wrap.yy-snapping {
             transition: left 0.26s cubic-bezier(0.22, 1, 0.36, 1), top 0.26s cubic-bezier(0.22, 1, 0.36, 1);
@@ -513,51 +503,72 @@
           .yy-trigger {
             width: 44px;
             height: 44px;
-            border-radius: 14px;
-            border: 1px solid var(--yy-border);
-            background: var(--yy-bg);
-            color: var(--yy-text);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
+            border: none;
+            background: transparent;
+            box-shadow: none;
+            color: var(--yy-trigger-color);
             display: inline-flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
+            gap: 4px;
             cursor: ${CONFIG.draggable ? 'grab' : 'pointer'};
             touch-action: ${CONFIG.draggable ? 'none' : 'manipulation'};
             user-select: none;
-            box-shadow: 0 6px 20px rgba(3, 8, 20, 0.18);
-            transition: transform 0.15s ease, color 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            transition: transform 0.15s ease, color 0.18s ease;
             padding: 0;
+          }
+          .yy-trigger svg {
+            filter: var(--yy-trigger-shadow);
+            transition: filter 0.2s ease, transform 0.15s ease;
+          }
+          .yy-trigger-indicator {
+            width: 16px;
+            height: 1.5px;
+            border-radius: 999px;
+            background: var(--yy-accent);
+            box-shadow: 0 0 8px var(--yy-accent-glow);
+            opacity: 0;
+            transform: scaleX(0.35);
+            transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+          }
+          .yy-trigger:hover,
+          .yy-trigger:focus-visible,
+          .yy-trigger[aria-expanded="true"],
+          .yy-wrap.yy-dragging .yy-trigger {
+            color: var(--yy-text);
+          }
+          .yy-trigger:hover svg,
+          .yy-trigger:focus-visible svg,
+          .yy-trigger[aria-expanded="true"] svg,
+          .yy-wrap.yy-dragging .yy-trigger svg {
+            filter: drop-shadow(0 0 10px var(--yy-accent-glow));
+          }
+          .yy-trigger:hover .yy-trigger-indicator,
+          .yy-trigger:focus-visible .yy-trigger-indicator,
+          .yy-trigger[aria-expanded="true"] .yy-trigger-indicator,
+          .yy-wrap.yy-dragging .yy-trigger .yy-trigger-indicator {
+            opacity: 1;
+            transform: scaleX(1);
           }
           .yy-wrap.yy-dragging .yy-trigger {
             cursor: grabbing;
             transform: scale(1.06);
-            color: var(--yy-accent);
-            border-color: var(--yy-border-glow);
-            box-shadow: 0 0 24px rgba(125, 211, 252, 0.28), 0 12px 28px rgba(3, 8, 20, 0.35);
-          }
-          .yy-trigger:hover,
-          .yy-trigger[aria-expanded="true"] {
-            color: var(--yy-accent);
-            border-color: var(--yy-border-glow);
-            box-shadow: 0 0 20px rgba(125, 211, 252, 0.22), 0 8px 22px rgba(3, 8, 20, 0.26);
-            transform: translateY(-1px);
           }
           .yy-trigger:focus-visible {
-            outline: 2px solid var(--yy-accent);
-            outline-offset: 2px;
+            outline: none;
           }
           .yy-panel {
             position: absolute;
             ${panelPosCss}
             width: min(336px, calc(100vw - 24px));
             background: var(--yy-panel-bg);
-            border: 1px solid var(--yy-border);
+            border: none;
             border-radius: 22px;
-            backdrop-filter: blur(22px);
-            -webkit-backdrop-filter: blur(22px);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
             box-shadow: var(--yy-shadow);
-            padding: 12px;
+            padding: 14px;
             opacity: 0;
             visibility: hidden;
             transform: scale(0.96);
@@ -574,17 +585,14 @@
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            padding: 11px 13px;
-            border-radius: 16px;
-            background: var(--yy-hub-bg);
+            padding: 4px 4px 14px;
+            border-radius: 0;
+            background: transparent;
             color: var(--yy-text);
             text-decoration: none;
-            border: 1px solid var(--yy-hub-border);
-            transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.2s ease;
-          }
-          .yy-hub-link:hover {
-            border-color: var(--yy-border-glow);
-            box-shadow: 0 0 20px rgba(125, 211, 252, 0.14);
+            border: none;
+            border-bottom: 1px solid var(--yy-divider);
+            transition: opacity 0.18s ease;
           }
           .yy-hub-left {
             display: flex;
@@ -651,48 +659,62 @@
             font-weight: 600;
             letter-spacing: 0.02em;
             color: var(--yy-muted);
-            padding: 12px 8px 6px;
+            padding: 12px 6px 6px;
           }
           .yy-list {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 3px;
             max-height: 55vh;
             overflow-y: auto;
           }
           .yy-item {
+            position: relative;
             display: flex;
             align-items: flex-start;
             gap: 11px;
             padding: 9px 10px;
-            border-radius: 14px;
-            border: 1px solid transparent;
+            border-radius: 12px;
+            border: none;
             text-decoration: none;
             color: var(--yy-text);
             min-height: 44px;
             box-sizing: border-box;
-            transition: background-color 0.16s ease, border-color 0.16s ease;
+            transition: background-color 0.16s ease;
           }
           .yy-item:hover {
             background: var(--yy-hover);
-            border-color: var(--yy-hover-border);
+          }
+          .yy-item:hover .yy-item-name {
+            color: var(--yy-text);
+            text-shadow: 0 0 12px var(--yy-accent-glow);
           }
           .yy-item.yy-current {
             background: var(--yy-hover);
-            border-color: var(--yy-hover-border);
+          }
+          .yy-item.yy-current::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 10px;
+            bottom: 10px;
+            width: 2px;
+            border-radius: 999px;
+            background: var(--yy-accent);
+            box-shadow: 0 0 8px var(--yy-accent-glow);
           }
           .yy-item-icon {
-            width: 34px;
-            height: 34px;
-            border-radius: 11px;
-            border: 1px solid var(--yy-divider);
-            background: var(--yy-icon-bg);
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: none;
+            background: transparent;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
             overflow: hidden;
-            margin-top: 1px;
+            margin-top: 2px;
           }
           .yy-item-icon img {
             width: 22px;
@@ -856,6 +878,7 @@
               <circle cx="12" cy="19" r="2" />
               <circle cx="19" cy="19" r="2" />
             </svg>
+            <span class="yy-trigger-indicator" aria-hidden="true"></span>
           </button>
 
           <div class="yy-panel" role="menu" aria-label="윤윤 서비스 목록">
