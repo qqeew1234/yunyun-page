@@ -507,6 +507,7 @@
             background: transparent;
             box-shadow: none;
             color: var(--yy-trigger-color);
+            opacity: 0.58;
             display: inline-flex;
             flex-direction: column;
             align-items: center;
@@ -515,10 +516,15 @@
             cursor: ${CONFIG.draggable ? 'grab' : 'pointer'};
             touch-action: ${CONFIG.draggable ? 'none' : 'manipulation'};
             user-select: none;
-            transition: transform 0.15s ease, color 0.18s ease;
+            transition: opacity 0.2s ease, transform 0.15s ease, color 0.18s ease;
             padding: 0;
           }
-          .yy-trigger svg {
+          .yy-trigger-icon {
+            width: 28px;
+            height: 28px;
+            object-fit: contain;
+            display: block;
+            pointer-events: none;
             filter: var(--yy-trigger-shadow);
             transition: filter 0.2s ease, transform 0.15s ease;
           }
@@ -536,12 +542,13 @@
           .yy-trigger:focus-visible,
           .yy-trigger[aria-expanded="true"],
           .yy-wrap.yy-dragging .yy-trigger {
+            opacity: 1;
             color: var(--yy-text);
           }
-          .yy-trigger:hover svg,
-          .yy-trigger:focus-visible svg,
-          .yy-trigger[aria-expanded="true"] svg,
-          .yy-wrap.yy-dragging .yy-trigger svg {
+          .yy-trigger:hover .yy-trigger-icon,
+          .yy-trigger:focus-visible .yy-trigger-icon,
+          .yy-trigger[aria-expanded="true"] .yy-trigger-icon,
+          .yy-wrap.yy-dragging .yy-trigger .yy-trigger-icon {
             filter: drop-shadow(0 0 10px var(--yy-accent-glow));
           }
           .yy-trigger:hover .yy-trigger-indicator,
@@ -564,11 +571,12 @@
             width: min(336px, calc(100vw - 24px));
             background: var(--yy-panel-bg);
             border: none;
-            border-radius: 22px;
+            border-radius: 20px;
+            overflow: hidden;
             backdrop-filter: blur(24px);
             -webkit-backdrop-filter: blur(24px);
             box-shadow: var(--yy-shadow);
-            padding: 14px;
+            padding: 0;
             opacity: 0;
             visibility: hidden;
             transform: scale(0.96);
@@ -585,14 +593,25 @@
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            padding: 4px 4px 14px;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 14px 16px;
             border-radius: 0;
             background: transparent;
             color: var(--yy-text);
             text-decoration: none;
             border: none;
             border-bottom: 1px solid var(--yy-divider);
-            transition: opacity 0.18s ease;
+            transition: background-color 0.16s ease;
+          }
+          .yy-hub-link:hover,
+          .yy-hub-link:focus-visible {
+            background: var(--yy-hover);
+            outline: none;
+          }
+          .yy-hub-link:hover .yy-hub-title,
+          .yy-hub-link:focus-visible .yy-hub-title {
+            text-shadow: 0 0 12px var(--yy-accent-glow);
           }
           .yy-hub-left {
             display: flex;
@@ -613,6 +632,7 @@
             font-weight: 700;
             display: block;
             line-height: 1.3;
+            transition: text-shadow 0.2s ease;
           }
           .yy-hub-sub {
             font-size: 12px;
@@ -620,61 +640,29 @@
             display: block;
             line-height: 1.3;
           }
-          .yy-hub-cta {
-            position: relative;
-            display: inline-flex;
-            align-items: center;
-            gap: 3px;
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--yy-muted);
-            padding: 2px 0;
-            flex-shrink: 0;
-            transition: color 0.18s ease, text-shadow 0.2s ease;
-          }
-          .yy-hub-cta::after {
-            content: '';
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: -1px;
-            height: 1.5px;
-            border-radius: 999px;
-            background: var(--yy-accent);
-            box-shadow: 0 0 8px var(--yy-accent-glow);
-            opacity: 0;
-            transform: scaleX(0.35);
-            transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-          }
-          .yy-hub-link:hover .yy-hub-cta {
-            color: var(--yy-text);
-            text-shadow: 0 0 12px var(--yy-accent-glow);
-          }
-          .yy-hub-link:hover .yy-hub-cta::after {
-            opacity: 1;
-            transform: scaleX(1);
-          }
           .yy-section-label {
             font-size: 11px;
             font-weight: 600;
             letter-spacing: 0.02em;
             color: var(--yy-muted);
-            padding: 12px 6px 6px;
+            padding: 10px 16px 6px;
           }
           .yy-list {
             display: flex;
             flex-direction: column;
-            gap: 3px;
+            gap: 0;
             max-height: 55vh;
             overflow-y: auto;
+            padding-bottom: 4px;
           }
           .yy-item {
             position: relative;
             display: flex;
             align-items: flex-start;
             gap: 11px;
-            padding: 9px 10px;
-            border-radius: 12px;
+            width: 100%;
+            padding: 11px 16px;
+            border-radius: 0;
             border: none;
             text-decoration: none;
             color: var(--yy-text);
@@ -682,10 +670,13 @@
             box-sizing: border-box;
             transition: background-color 0.16s ease;
           }
-          .yy-item:hover {
+          .yy-item:hover,
+          .yy-item:focus-visible {
             background: var(--yy-hover);
+            outline: none;
           }
-          .yy-item:hover .yy-item-name {
+          .yy-item:hover .yy-item-name,
+          .yy-item:focus-visible .yy-item-name {
             color: var(--yy-text);
             text-shadow: 0 0 12px var(--yy-accent-glow);
           }
@@ -696,10 +687,10 @@
             content: '';
             position: absolute;
             left: 0;
-            top: 10px;
-            bottom: 10px;
-            width: 2px;
-            border-radius: 999px;
+            top: 0;
+            bottom: 0;
+            width: 2.5px;
+            border-radius: 0;
             background: var(--yy-accent);
             box-shadow: 0 0 8px var(--yy-accent-glow);
           }
@@ -815,47 +806,6 @@
               opacity: 0.28;
             }
           }
-          .yy-footer {
-            margin-top: 10px;
-            padding: 10px 6px 2px;
-            border-top: 1px solid var(--yy-divider);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            font-size: 12px;
-          }
-          .yy-footer a {
-            position: relative;
-            color: var(--yy-muted);
-            text-decoration: none;
-            font-weight: 500;
-            padding: 3px 2px;
-            transition: color 0.18s ease, text-shadow 0.2s ease;
-          }
-          .yy-footer a::after {
-            content: '';
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            height: 1.5px;
-            border-radius: 999px;
-            background: var(--yy-accent);
-            box-shadow: 0 0 8px var(--yy-accent-glow);
-            opacity: 0;
-            transform: scaleX(0.35);
-            transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-          }
-          .yy-footer a:hover,
-          .yy-footer a:focus-visible {
-            color: var(--yy-text);
-            text-shadow: 0 0 12px var(--yy-accent-glow);
-          }
-          .yy-footer a:hover::after,
-          .yy-footer a:focus-visible::after {
-            opacity: 1;
-            transform: scaleX(1);
-          }
         </style>
 
         <div class="yy-wrap">
@@ -867,43 +817,24 @@
             aria-expanded="false"
             title="윤윤 서비스 허브"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <circle cx="5" cy="5" r="2" />
-              <circle cx="12" cy="5" r="2" />
-              <circle cx="19" cy="5" r="2" />
-              <circle cx="5" cy="12" r="2" />
-              <circle cx="12" cy="12" r="2" />
-              <circle cx="19" cy="12" r="2" />
-              <circle cx="5" cy="19" r="2" />
-              <circle cx="12" cy="19" r="2" />
-              <circle cx="19" cy="19" r="2" />
-            </svg>
+            <img class="yy-trigger-icon" src="${CONFIG.hubUrl}/icon-192.png" alt="" width="28" height="28" decoding="async" aria-hidden="true" />
             <span class="yy-trigger-indicator" aria-hidden="true"></span>
           </button>
 
           <div class="yy-panel" role="menu" aria-label="윤윤 서비스 목록">
             <a class="yy-hub-link" href="${CONFIG.hubUrl}">
               <span class="yy-hub-left">
-                <img class="yy-hub-mark" src="${CONFIG.hubUrl}/icon-192.png" alt="" width="28" height="28" decoding="async" aria-hidden="true" />
+                <img class="yy-hub-mark" src="${CONFIG.hubUrl}/icon-192.png" alt="" width="32" height="32" decoding="async" aria-hidden="true" />
                 <span>
                   <span class="yy-hub-title">윤윤 메인 허브</span>
                   <span class="yy-hub-sub">yunyun.page</span>
                 </span>
               </span>
-              ${
-                isHubCurrent
-                  ? renderActiveBadge()
-                  : '<span class="yy-hub-cta"><span>열기</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M7 7h10v10" /></svg></span>'
-              }
+              ${isHubCurrent ? renderActiveBadge() : ''}
             </a>
 
             <div class="yy-section-label">운영 중인 서비스</div>
             <div class="yy-list"></div>
-
-            <div class="yy-footer">
-              <a href="${CONFIG.hubUrl}/support">고객지원</a>
-              <a href="${CONFIG.hubUrl}/privacy">개인정보처리방침</a>
-            </div>
           </div>
         </div>
       `;
