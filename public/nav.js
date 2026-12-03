@@ -3,10 +3,14 @@
 
   const currentScript = document.currentScript;
   const ds = (currentScript && currentScript.dataset) || {};
+  const isLocalHost =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
   const CONFIG = {
     hubUrl: 'https://yunyun.page',
-    apiUrl: ds.api || 'https://yunyun.page/projects.json',
+    apiUrl: ds.api || (isLocalHost ? '/projects.json' : 'https://yunyun.page/projects.json'),
+    syncUrl: ds.syncUrl || (isLocalHost ? '/api/cron/sync' : 'https://yunyun.page/api/cron/sync'),
+    enableSync: ds.enableSync !== 'false',
     position: ds.position === 'bottom-right' ? 'bottom-right' : 'top-right',
     offsetTop: ds.offsetTop || '12px',
     offsetRight: ds.offsetRight || '12px',
@@ -87,6 +91,9 @@
     if (attrTheme === 'light') return false;
     if (html.classList.contains('dark') || (body && body.classList.contains('dark'))) return true;
     if (html.classList.contains('light') || (body && body.classList.contains('light'))) return false;
+    const skyTone = (body && body.getAttribute('data-sky-tone') || '').toLowerCase();
+    if (skyTone === 'night') return true;
+    if (skyTone === 'day') return false;
     return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
   }
 
@@ -137,6 +144,8 @@
       this._drag = { active: false, moved: false, startX: 0, startY: 0, originLeft: 0, originTop: 0 };
       this._pos = { side: 'right', left: 0, top: 12 };
       this._suppressClick = false;
+      this._syncOpen = false;
+      this._syncBusy = false;
     }
 
     _loadCachedProjects() {
@@ -184,7 +193,7 @@
       if (document.body) {
         this._observer.observe(document.body, {
           attributes: true,
-          attributeFilter: ['data-theme', 'class'],
+          attributeFilter: ['data-theme', 'class', 'data-sky-tone'],
         });
       }
     }
@@ -235,6 +244,10 @@
       if (next && CONFIG.draggable) this._updatePanelDirection();
       if (btn) btn.setAttribute('aria-expanded', String(next));
       if (panel) panel.classList.toggle('yy-open', next);
+      if (!next && !this._syncBusy) {
+        const input = this._shadow.querySelector('.yy-sync-input');
+        if (input) input.value = '';
+      }
     }
 
     _getBounds() {
@@ -386,9 +399,17 @@
       }
     }
 
-    async _fetchProjects() {
+    async _fetchProjects(force = false) {
       try {
-        const res = await fetch(CONFIG.apiUrl, { mode: 'cors', credentials: 'omit' });
+        let url = CONFIG.apiUrl;
+        if (force) {
+          url += (url.includes('?') ? '&' : '?') + `t=${Date.now()}`;
+        }
+        const res = await fetch(url, {
+          mode: 'cors',
+          credentials: 'omit',
+          cache: force ? 'no-store' : 'default',
+        });
         if (!res.ok) return;
         const data = await res.json();
         if (data && Array.isArray(data.projects) && data.projects.length > 0) {
@@ -806,6 +827,120 @@
               opacity: 0.28;
             }
           }
+          .yy-sync-section {
+            border-top: 1px solid var(--yy-divider);
+          }
+          .yy-sync-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+            padding: 11px 16px;
+            border: none;
+            background: transparent;
+            color: var(--yy-muted);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            box-sizing: border-box;
+            transition: background-color 0.16s ease, color 0.16s ease;
+          }
+          .yy-sync-toggle:hover,
+          .yy-sync-toggle:focus-visible {
+            background: var(--yy-hover);
+            color: var(--yy-text);
+            outline: none;
+          }
+          .yy-sync-toggle-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+          }
+          .yy-sync-chevron {
+            transition: transform 0.18s ease;
+            opacity: 0.72;
+          }
+          .yy-sync-section.yy-sync-open .yy-sync-chevron {
+            transform: rotate(180deg);
+          }
+          .yy-sync-body {
+            display: none;
+            padding: 0 16px 14px;
+            box-sizing: border-box;
+          }
+          .yy-sync-section.yy-sync-open .yy-sync-body {
+            display: block;
+          }
+          .yy-sync-form {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+          }
+          .yy-sync-input {
+            flex: 1;
+            min-width: 0;
+            height: 34px;
+            padding: 0 10px;
+            border-radius: 10px;
+            border: 1px solid var(--yy-divider);
+            background: rgba(148, 163, 184, 0.08);
+            color: var(--yy-text);
+            font-family: inherit;
+            font-size: 12.5px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease;
+          }
+          .yy-sync-input::placeholder {
+            color: var(--yy-muted);
+            opacity: 0.8;
+          }
+          .yy-sync-input:focus {
+            border-color: var(--yy-accent);
+            box-shadow: 0 0 0 2px var(--yy-accent-glow);
+          }
+          .yy-sync-submit {
+            height: 34px;
+            padding: 0 12px;
+            border-radius: 10px;
+            border: 1px solid var(--yy-divider);
+            background: var(--yy-hover);
+            color: var(--yy-accent);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background-color 0.16s ease, opacity 0.16s ease;
+          }
+          .yy-sync-submit:hover:not(:disabled),
+          .yy-sync-submit:focus-visible:not(:disabled) {
+            background: rgba(14, 165, 233, 0.16);
+            outline: none;
+          }
+          .yy-sync-submit:disabled,
+          .yy-sync-input:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+          }
+          .yy-sync-status {
+            margin-top: 7px;
+            font-size: 11.5px;
+            line-height: 1.4;
+            color: var(--yy-muted);
+            min-height: 0;
+          }
+          .yy-sync-status:empty {
+            display: none;
+          }
+          .yy-sync-status[data-tone="ok"] {
+            color: #10b981;
+          }
+          .yy-sync-status[data-tone="err"] {
+            color: #ef4444;
+          }
         </style>
 
         <div class="yy-wrap">
@@ -835,6 +970,40 @@
 
             <div class="yy-section-label">운영 중인 서비스</div>
             <div class="yy-list"></div>
+
+            ${
+              CONFIG.enableSync
+                ? `
+            <div class="yy-sync-section">
+              <button type="button" class="yy-sync-toggle" aria-expanded="false">
+                <span class="yy-sync-toggle-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                    <polyline points="21 3 21 9 15 9" />
+                  </svg>
+                  <span>수동 동기화</span>
+                </span>
+                <svg class="yy-sync-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+              <div class="yy-sync-body">
+                <form class="yy-sync-form">
+                  <input
+                    type="password"
+                    class="yy-sync-input"
+                    placeholder="비밀번호 입력"
+                    autocomplete="off"
+                    aria-label="수동 동기화 비밀번호"
+                  />
+                  <button type="submit" class="yy-sync-submit">실행</button>
+                </form>
+                <div class="yy-sync-status" aria-live="polite"></div>
+              </div>
+            </div>
+                `
+                : ''
+            }
           </div>
         </div>
       `;
@@ -862,7 +1031,103 @@
         });
       }
 
+      if (CONFIG.enableSync) {
+        this._bindSyncEvents();
+      }
+
       this._renderList();
+    }
+
+    _bindSyncEvents() {
+      const section = this._shadow.querySelector('.yy-sync-section');
+      const toggleBtn = this._shadow.querySelector('.yy-sync-toggle');
+      const form = this._shadow.querySelector('.yy-sync-form');
+      const input = this._shadow.querySelector('.yy-sync-input');
+      const submitBtn = this._shadow.querySelector('.yy-sync-submit');
+      const statusEl = this._shadow.querySelector('.yy-sync-status');
+
+      if (!section || !toggleBtn || !form || !input || !submitBtn || !statusEl) return;
+
+      const setStatus = (msg, tone = '') => {
+        statusEl.textContent = msg;
+        if (tone) statusEl.setAttribute('data-tone', tone);
+        else statusEl.removeAttribute('data-tone');
+      };
+
+      toggleBtn.addEventListener('click', () => {
+        this._syncOpen = !this._syncOpen;
+        section.classList.toggle('yy-sync-open', this._syncOpen);
+        toggleBtn.setAttribute('aria-expanded', String(this._syncOpen));
+        if (this._syncOpen) {
+          input.focus();
+        }
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (this._syncBusy) return;
+
+        const password = input.value.trim();
+        if (!password) {
+          setStatus('비밀번호를 입력하세요.', 'err');
+          input.focus();
+          return;
+        }
+
+        this._syncBusy = true;
+        input.disabled = true;
+        submitBtn.disabled = true;
+        setStatus('동기화 중...');
+
+        try {
+          const res = await fetch(CONFIG.syncUrl, {
+            method: 'POST',
+            mode: 'cors',
+            credentials: 'omit',
+            headers: {
+              Authorization: `Bearer ${password}`,
+            },
+          });
+
+          let data = null;
+          try {
+            data = await res.json();
+          } catch {
+            data = null;
+          }
+
+          if (res.status === 401) {
+            setStatus('비밀번호가 올바르지 않습니다.', 'err');
+            input.select();
+            return;
+          }
+
+          if (!res.ok || !data || !data.ok) {
+            const errMsg = (data && data.error) || `동기화 실패 (HTTP ${res.status})`;
+            setStatus(errMsg, 'err');
+            return;
+          }
+
+          try {
+            localStorage.removeItem(CONFIG.cacheKey);
+          } catch {
+            // ignore storage errors
+          }
+
+          input.value = '';
+          await this._fetchProjects(true);
+          window.dispatchEvent(new CustomEvent('yunyun:projects-synced', { detail: data }));
+
+          const count = typeof data.count === 'number' ? data.count : this._projects.length;
+          setStatus(`완료 · ${count}개 서비스 갱신`, 'ok');
+        } catch {
+          setStatus('네트워크 오류가 발생했습니다.', 'err');
+        } finally {
+          this._syncBusy = false;
+          input.disabled = false;
+          submitBtn.disabled = false;
+        }
+      });
     }
   }
 

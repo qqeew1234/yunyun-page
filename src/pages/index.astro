@@ -1627,9 +1627,10 @@ const bizData = {
       }
     }
 
-    async function refreshServices() {
+    async function refreshServices(force = false) {
       try {
-        const res = await fetch('/projects.json', { cache: 'default' });
+        const url = force ? `/projects.json?t=${Date.now()}` : '/projects.json';
+        const res = await fetch(url, { cache: force ? 'no-store' : 'default' });
         if (!res.ok) return;
         const data = await res.json();
         if (!data || !Array.isArray(data.projects) || data.projects.length === 0) return;
@@ -1728,6 +1729,10 @@ const bizData = {
         if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
         if (e.key === 'ArrowLeft') stepOrbit(-1);
         if (e.key === 'ArrowRight') stepOrbit(1);
+      });
+
+      window.addEventListener('yunyun:projects-synced', () => {
+        refreshServices(true);
       });
 
       setInterval(() => {
