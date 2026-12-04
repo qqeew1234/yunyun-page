@@ -331,8 +331,12 @@ const bizData = {
         >
           <div class="orbit-track pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[78%] max-w-[660px] h-[138px] sm:h-[164px] rounded-[100%]"></div>
           <div
-            class="orbit-core-symbol pointer-events-none select-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[24] flex items-center justify-center"
-            aria-hidden="true"
+            id="orbit-core-btn"
+            class="orbit-core-symbol select-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[24] flex items-center justify-center pointer-events-auto cursor-pointer"
+            role="button"
+            tabindex="0"
+            aria-label="수동 동기화"
+            title="수동 동기화"
           >
             <span class="orbit-core-halo absolute w-28 h-28 sm:w-36 sm:h-36 rounded-full"></span>
             <img
@@ -383,6 +387,35 @@ const bizData = {
             <span>클릭하여 서비스 바로 열기</span>
             <span class="font-mono">yunyun.page</span>
           </div>
+        </div>
+      </div>
+
+      <!-- 수동 동기화 오버레이 (중앙 로고 클릭 시) -->
+      <div
+        id="sync-modal"
+        class="sync-stage-overlay hidden absolute inset-0 z-[80] flex-col items-center justify-center px-4 py-8"
+        role="dialog"
+        aria-modal="true"
+        aria-label="수동 동기화"
+        onclick="if(event.target === this) closeSyncDialog()"
+      >
+        <div class="sync-card">
+          <div class="sync-head">
+            <span class="sync-title">수동 동기화</span>
+            <button type="button" class="sync-close" onclick="closeSyncDialog()" aria-label="닫기">ESC</button>
+          </div>
+          <form id="sync-form" class="sync-form" onsubmit="handleSyncSubmit(event)">
+            <input
+              id="sync-input"
+              type="password"
+              class="sync-input"
+              placeholder="비밀번호 입력"
+              autocomplete="off"
+              aria-label="동기화 비밀번호"
+            />
+            <button type="submit" id="sync-submit" class="sync-submit">동기화</button>
+          </form>
+          <div id="sync-status" class="sync-status" aria-live="polite"></div>
         </div>
       </div>
     </div>
@@ -602,7 +635,8 @@ const bizData = {
       mouseLight: true,
       autoOrbit: true,
       panelOpen: false,
-      searchOpen: false
+      searchOpen: false,
+      syncOpen: false
     };
 
     const runtime = {
@@ -1658,12 +1692,133 @@ const bizData = {
       }
     }
 
+    const SYNC_API_URL = '/api/cron/sync';
+    const NAV_CACHE_KEY = 'yunyun_nav_projects_v1';
+    let syncBusy = false;
+
+    function setSyncStatus(msg, tone) {
+      const el = document.getElementById('sync-status');
+      if (!el) return;
+      el.textContent = msg || '';
+      if (tone) el.dataset.tone = tone;
+      else delete el.dataset.tone;
+    }
+
+    function openSyncDialog() {
+      const modal = document.getElementById('sync-modal');
+      if (!modal) return;
+      if (state.searchOpen) closeCommandPalette();
+      state.syncOpen = true;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const input = document.getElementById('sync-input');
+      setSyncStatus('');
+      if (input) {
+        input.value = '';
+        input.disabled = false;
+        setTimeout(() => input.focus(), 40);
+      }
+      const submit = document.getElementById('sync-submit');
+      if (submit) submit.disabled = false;
+    }
+
+    function closeSyncDialog() {
+      const modal = document.getElementById('sync-modal');
+      if (!modal) return;
+      state.syncOpen = false;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function handleSyncSubmit(e) {
+      e.preventDefault();
+      if (syncBusy) return;
+      const input = document.getElementById('sync-input');
+      const submit = document.getElementById('sync-submit');
+      const password = input ? input.value.trim() : '';
+      if (!password) {
+        setSyncStatus('비밀번호를 입력하세요.', 'err');
+        if (input) input.focus();
+        return;
+      }
+
+      syncBusy = true;
+      if (input) input.disabled = true;
+      if (submit) submit.disabled = true;
+      setSyncStatus('동기화 중...');
+
+      try {
+        const res = await fetch(SYNC_API_URL, {
+          method: 'POST',
+          mode: 'cors',
+          credentials: 'omit',
+          headers: { Authorization: `Bearer ${password}` }
+        });
+
+        let data = null;
+        try {
+          data = await res.json();
+        } catch {
+          data = null;
+        }
+
+        if (res.status === 401) {
+          setSyncStatus('비밀번호가 올바르지 않습니다.', 'err');
+          if (input) input.select();
+          return;
+        }
+        if (!res.ok || !data || !data.ok) {
+          const errMsg = (data && data.error) || `동기화 실패 (HTTP ${res.status})`;
+          setSyncStatus(errMsg, 'err');
+          return;
+        }
+
+        // nav.js 캐시 갱신
+        try {
+          const fresh = await fetch(`/projects.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (fresh.ok) {
+            const pj = await fresh.json();
+            if (pj && Array.isArray(pj.projects) && pj.projects.length > 0) {
+              localStorage.setItem(NAV_CACHE_KEY, JSON.stringify({ projects: pj.projects, ts: Date.now() }));
+            }
+          }
+        } catch {
+          // ignore cache update errors
+        }
+
+        if (input) input.value = '';
+        const count = typeof data.count === 'number' ? data.count : SERVICES.length;
+        setSyncStatus(`완료 · ${count}개 서비스 갱신`, 'ok');
+        window.dispatchEvent(new CustomEvent('yunyun:projects-synced', { detail: data }));
+      } catch {
+        setSyncStatus('네트워크 오류가 발생했습니다.', 'err');
+      } finally {
+        syncBusy = false;
+        if (input) input.disabled = false;
+        if (submit) submit.disabled = false;
+      }
+    }
+
     function bindEvents() {
       window.addEventListener('pointermove', (e) => {
         if (e.pointerType !== 'mouse') return;
         runtime.targetMouseX = e.clientX;
         runtime.targetMouseY = e.clientY;
       }, { passive: true });
+
+      const coreBtn = document.getElementById('orbit-core-btn');
+      if (coreBtn) {
+        coreBtn.addEventListener('click', () => {
+          if (runtime.dragMoved) return;
+          openSyncDialog();
+        });
+        coreBtn.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openSyncDialog();
+          }
+        });
+      }
 
       const stage = document.getElementById('orbit-stage');
       if (stage) {
@@ -1717,7 +1872,9 @@ const bizData = {
           return;
         }
         if (e.key === 'Escape') {
-          if (state.searchOpen) {
+          if (state.syncOpen) {
+            closeSyncDialog();
+          } else if (state.searchOpen) {
             closeCommandPalette();
           } else if (runtime.expandedIndex !== null) {
             setExpandedCard(null);
@@ -1809,4 +1966,122 @@ const bizData = {
       init();
     }
   </script>
+
+  <style>
+    .sync-stage-overlay {
+      background: rgba(3, 8, 20, 0.55);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .sync-card {
+      width: min(360px, 100%);
+      box-sizing: border-box;
+      padding: 16px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(20, 24, 33, 0.72);
+      backdrop-filter: blur(24px) saturate(1.4);
+      -webkit-backdrop-filter: blur(24px) saturate(1.4);
+      box-shadow: 0 24px 56px rgba(3, 8, 20, 0.58);
+      color: #e8f0f8;
+    }
+    .sync-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .sync-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .sync-close {
+      border: none;
+      background: transparent;
+      color: rgba(226, 232, 240, 0.72);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 8px;
+    }
+    .sync-close:hover,
+    .sync-close:focus-visible {
+      background: rgba(125, 211, 252, 0.08);
+      color: #e8f0f8;
+      outline: none;
+    }
+    .sync-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sync-input {
+      flex: 1;
+      min-width: 0;
+      height: 34px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 10px;
+      background: rgba(148, 163, 184, 0.16);
+      color: #e8f0f8;
+      font-family: inherit;
+      font-size: 12.5px;
+      box-sizing: border-box;
+      outline: none;
+      transition: background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .sync-input::placeholder {
+      color: rgba(226, 232, 240, 0.72);
+      opacity: 0.8;
+    }
+    .sync-input:focus {
+      background: rgba(148, 163, 184, 0.22);
+      box-shadow: 0 0 0 2px rgba(125, 211, 252, 0.55);
+    }
+    .sync-submit {
+      height: 34px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 10px;
+      background: rgba(125, 211, 252, 0.16);
+      color: #7dd3fc;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.16s ease, opacity 0.16s ease;
+    }
+    .sync-submit:hover:not(:disabled),
+    .sync-submit:focus-visible:not(:disabled) {
+      background: rgba(125, 211, 252, 0.26);
+      outline: none;
+    }
+    .sync-submit:disabled,
+    .sync-input:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .sync-status {
+      margin-top: 8px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: rgba(226, 232, 240, 0.72);
+      min-height: 0;
+    }
+    .sync-status:empty {
+      display: none;
+    }
+    .sync-status[data-tone="ok"] {
+      color: #10b981;
+    }
+    .sync-status[data-tone="err"] {
+      color: #ef4444;
+    }
+  </style>
 </BaseLayout>
