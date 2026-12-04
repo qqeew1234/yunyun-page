@@ -146,6 +146,11 @@
       this._suppressClick = false;
       this._syncOpen = false;
       this._syncBusy = false;
+      this._hovering = false;
+      this._focusWithin = false;
+      this._touchRevealed = false;
+      this._peekTimer = null;
+      this._canHover = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
     }
 
     _loadCachedProjects() {
@@ -222,10 +227,13 @@
     }
 
     _handleDocClick(e) {
-      if (!this._isOpen) return;
       const path = e.composedPath ? e.composedPath() : [];
-      if (!path.includes(this)) {
-        this._setOpen(false);
+      if (path.includes(this)) return;
+      if (this._isOpen) this._setOpen(false);
+      if (this._touchRevealed || this._hovering) {
+        this._touchRevealed = false;
+        this._hovering = false;
+        this._applyPeekState();
       }
     }
 
@@ -248,6 +256,34 @@
         const input = this._shadow.querySelector('.yy-sync-input');
         if (input) input.value = '';
       }
+      this._applyPeekState();
+    }
+
+    _shouldPeek() {
+      if (CONFIG.mountSelector) return false;
+      if (this._isOpen) return false;
+      if (this._drag.active || this._drag.moved) return false;
+      if (this._hovering) return false;
+      if (this._focusWithin) return false;
+      if (this._touchRevealed) return false;
+      return true;
+    }
+
+    _applyPeekState() {
+      const wrap = this._shadow.querySelector('.yy-wrap');
+      if (!wrap) return;
+      const peekX = this._pos.side === 'left' ? '-24px' : '24px';
+      wrap.style.setProperty('--yy-peek-x', peekX);
+      wrap.classList.toggle('yy-peek', this._shouldPeek());
+    }
+
+    _schedulePeek(delay = 2600) {
+      if (this._peekTimer) clearTimeout(this._peekTimer);
+      this._peekTimer = setTimeout(() => {
+        this._peekTimer = null;
+        this._touchRevealed = false;
+        this._applyPeekState();
+      }, delay);
     }
 
     _getBounds() {
@@ -322,6 +358,7 @@
       wrap.style.right = 'auto';
       wrap.style.bottom = 'auto';
       this._updatePanelDirection();
+      this._applyPeekState();
     }
 
     _updatePanelDirection() {
@@ -396,6 +433,7 @@
         if (wrap) wrap.classList.add('yy-snapping');
         this._applyPos(snappedLeft, clampedTop);
         this._savePos(side, clampedTop);
+        if (!this._canHover) this._schedulePeek(1200);
       }
     }
 
@@ -505,6 +543,14 @@
             color: var(--yy-text);
             word-break: keep-all;
             overflow-wrap: break-word;
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
+          }
+          .yy-wrap.yy-peek {
+            transform: translateX(var(--yy-peek-x, 0px));
+          }
+          .yy-wrap.yy-dragging {
+            transition: none;
           }
           .yy-wrap.yy-dark {
             --yy-panel-bg: rgba(10, 18, 32, 0.74);
@@ -519,7 +565,7 @@
             --yy-shadow: 0 0 36px rgba(125, 211, 252, 0.1), 0 24px 56px rgba(3, 8, 20, 0.58);
           }
           .yy-wrap.yy-snapping {
-            transition: left 0.26s cubic-bezier(0.22, 1, 0.36, 1), top 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: left 0.26s cubic-bezier(0.22, 1, 0.36, 1), top 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
           }
           .yy-trigger {
             width: 44px;
@@ -821,6 +867,9 @@
             }
           }
           @media (prefers-reduced-motion: reduce) {
+            .yy-wrap {
+              transition: none;
+            }
             .yy-sonar-ring {
               animation: none;
               transform: scale(2);
@@ -1008,7 +1057,31 @@
         </div>
       `;
 
+      const wrap = this._shadow.querySelector('.yy-wrap');
       const trigger = this._shadow.querySelector('.yy-trigger');
+      if (wrap) {
+        wrap.addEventListener('pointerenter', (e) => {
+          if (e.pointerType === 'touch') return;
+          this._hovering = true;
+          this._applyPeekState();
+        });
+        wrap.addEventListener('pointerleave', (e) => {
+          if (e.pointerType === 'touch') return;
+          this._hovering = false;
+          this._applyPeekState();
+        });
+        wrap.addEventListener('focusin', (e) => {
+          this._focusWithin = !!(e.target && e.target.matches && e.target.matches(':focus-visible'));
+          this._applyPeekState();
+        });
+        wrap.addEventListener('focusout', () => {
+          setTimeout(() => {
+            const active = document.activeElement;
+            this._focusWithin = !!(wrap.contains(active) && active && active.matches && active.matches(':focus-visible'));
+            this._applyPeekState();
+          }, 0);
+        });
+      }
       if (trigger) {
         if (CONFIG.draggable) {
           trigger.addEventListener('pointerdown', (e) => {
@@ -1027,7 +1100,18 @@
             e.preventDefault();
             return;
           }
+          if (this._peekTimer) {
+            clearTimeout(this._peekTimer);
+            this._peekTimer = null;
+          }
           this._setOpen(!this._isOpen);
+          if (this._isOpen) {
+            this._touchRevealed = true;
+          } else {
+            this._touchRevealed = false;
+            if (!this._canHover) this._schedulePeek(0);
+          }
+          this._applyPeekState();
         });
       }
 
@@ -1036,6 +1120,7 @@
       }
 
       this._renderList();
+      this._applyPeekState();
     }
 
     _bindSyncEvents() {
