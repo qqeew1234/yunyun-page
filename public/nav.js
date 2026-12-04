@@ -9,8 +9,6 @@
   const CONFIG = {
     hubUrl: 'https://yunyun.page',
     apiUrl: ds.api || (isLocalHost ? '/projects.json' : 'https://yunyun.page/projects.json'),
-    syncUrl: ds.syncUrl || (isLocalHost ? '/api/cron/sync' : 'https://yunyun.page/api/cron/sync'),
-    enableSync: ds.enableSync !== 'false',
     position: ds.position === 'bottom-right' ? 'bottom-right' : 'top-right',
     offsetTop: ds.offsetTop || '12px',
     offsetRight: ds.offsetRight || '12px',
@@ -83,20 +81,6 @@
   if (shouldHideForInApp()) return;
   if (document.querySelector('yunyun-app-switcher')) return;
 
-  function detectDarkMode() {
-    const html = document.documentElement;
-    const body = document.body;
-    const attrTheme = (html.getAttribute('data-theme') || (body && body.getAttribute('data-theme')) || '').toLowerCase();
-    if (attrTheme === 'dark') return true;
-    if (attrTheme === 'light') return false;
-    if (html.classList.contains('dark') || (body && body.classList.contains('dark'))) return true;
-    if (html.classList.contains('light') || (body && body.classList.contains('light'))) return false;
-    const skyTone = (body && body.getAttribute('data-sky-tone') || '').toLowerCase();
-    if (skyTone === 'night') return true;
-    if (skyTone === 'day') return false;
-    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  }
-
   function safeHost(urlStr) {
     try {
       return new URL(urlStr).hostname.toLowerCase();
@@ -137,15 +121,12 @@
       this._projects = this._loadCachedProjects();
       this._onDocClick = this._handleDocClick.bind(this);
       this._onKeyDown = this._handleKeyDown.bind(this);
-      this._onThemeChange = this._applyTheme.bind(this);
       this._onResize = this._handleResize.bind(this);
       this._onPointerMove = this._handlePointerMove.bind(this);
       this._onPointerUp = this._handlePointerUp.bind(this);
       this._drag = { active: false, moved: false, startX: 0, startY: 0, originLeft: 0, originTop: 0 };
       this._pos = { side: 'right', left: 0, top: 12 };
       this._suppressClick = false;
-      this._syncOpen = false;
-      this._syncBusy = false;
       this._hovering = false;
       this._focusWithin = false;
       this._touchRevealed = false;
@@ -170,7 +151,6 @@
 
     connectedCallback() {
       this._render();
-      this._applyTheme();
       this._fetchProjects();
 
       document.addEventListener('click', this._onDocClick, true);
@@ -182,25 +162,6 @@
         window.addEventListener('pointerup', this._onPointerUp);
         window.addEventListener('pointercancel', this._onPointerUp);
       }
-
-      if (window.matchMedia) {
-        this._mq = window.matchMedia('(prefers-color-scheme: dark)');
-        if (this._mq.addEventListener) {
-          this._mq.addEventListener('change', this._onThemeChange);
-        }
-      }
-
-      this._observer = new MutationObserver(this._onThemeChange);
-      this._observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['data-theme', 'class'],
-      });
-      if (document.body) {
-        this._observer.observe(document.body, {
-          attributes: true,
-          attributeFilter: ['data-theme', 'class', 'data-sky-tone'],
-        });
-      }
     }
 
     disconnectedCallback() {
@@ -211,18 +172,6 @@
         window.removeEventListener('pointermove', this._onPointerMove);
         window.removeEventListener('pointerup', this._onPointerUp);
         window.removeEventListener('pointercancel', this._onPointerUp);
-      }
-      if (this._mq && this._mq.removeEventListener) {
-        this._mq.removeEventListener('change', this._onThemeChange);
-      }
-      if (this._observer) this._observer.disconnect();
-    }
-
-    _applyTheme() {
-      const dark = detectDarkMode();
-      const wrap = this._shadow.querySelector('.yy-wrap');
-      if (wrap) {
-        wrap.classList.toggle('yy-dark', dark);
       }
     }
 
@@ -252,10 +201,6 @@
       if (next && CONFIG.draggable) this._updatePanelDirection();
       if (btn) btn.setAttribute('aria-expanded', String(next));
       if (panel) panel.classList.toggle('yy-open', next);
-      if (!next && !this._syncBusy) {
-        const input = this._shadow.querySelector('.yy-sync-input');
-        if (input) input.value = '';
-      }
       this._applyPeekState();
     }
 
@@ -530,16 +475,16 @@
           }
           .yy-wrap {
             ${posCss}
-            --yy-panel-bg: rgba(250, 252, 255, 0.86);
-            --yy-text: #0f172a;
-            --yy-muted: #64748b;
-            --yy-hover: rgba(14, 165, 233, 0.06);
-            --yy-accent: #0284c7;
-            --yy-accent-glow: rgba(14, 165, 233, 0.42);
-            --yy-divider: rgba(15, 23, 42, 0.08);
-            --yy-trigger-color: rgba(15, 23, 42, 0.72);
-            --yy-trigger-shadow: drop-shadow(0 1px 3px rgba(255, 255, 255, 0.75));
-            --yy-shadow: 0 20px 48px rgba(15, 23, 42, 0.14), 0 2px 10px rgba(15, 23, 42, 0.05);
+            --yy-panel-bg: rgba(20, 24, 33, 0.72);
+            --yy-text: #e8f0f8;
+            --yy-muted: rgba(226, 232, 240, 0.72);
+            --yy-hover: rgba(125, 211, 252, 0.08);
+            --yy-accent: #7dd3fc;
+            --yy-accent-glow: rgba(125, 211, 252, 0.55);
+            --yy-divider: rgba(255, 255, 255, 0.14);
+            --yy-trigger-color: rgba(226, 232, 240, 0.80);
+            --yy-trigger-shadow: drop-shadow(0 0 1px rgba(255, 255, 255, 0.35)) drop-shadow(0 0 6px rgba(3, 8, 20, 0.55));
+            --yy-shadow: 0 24px 56px rgba(3, 8, 20, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.06);
             color: var(--yy-text);
             word-break: keep-all;
             overflow-wrap: break-word;
@@ -551,18 +496,6 @@
           }
           .yy-wrap.yy-dragging {
             transition: none;
-          }
-          .yy-wrap.yy-dark {
-            --yy-panel-bg: rgba(10, 18, 32, 0.74);
-            --yy-text: rgba(232, 240, 248, 0.96);
-            --yy-muted: rgba(186, 202, 220, 0.72);
-            --yy-hover: rgba(125, 211, 252, 0.06);
-            --yy-accent: #7dd3fc;
-            --yy-accent-glow: rgba(125, 211, 252, 0.55);
-            --yy-divider: rgba(164, 192, 218, 0.14);
-            --yy-trigger-color: rgba(226, 232, 240, 0.78);
-            --yy-trigger-shadow: drop-shadow(0 1px 6px rgba(3, 8, 20, 0.65));
-            --yy-shadow: 0 0 36px rgba(125, 211, 252, 0.1), 0 24px 56px rgba(3, 8, 20, 0.58);
           }
           .yy-wrap.yy-snapping {
             transition: left 0.26s cubic-bezier(0.22, 1, 0.36, 1), top 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
@@ -618,10 +551,7 @@
           .yy-wrap.yy-dragging .yy-trigger .yy-trigger-icon {
             filter: drop-shadow(0 0 10px var(--yy-accent-glow));
           }
-          .yy-trigger:hover .yy-trigger-indicator,
-          .yy-trigger:focus-visible .yy-trigger-indicator,
-          .yy-trigger[aria-expanded="true"] .yy-trigger-indicator,
-          .yy-wrap.yy-dragging .yy-trigger .yy-trigger-indicator {
+          .yy-trigger[aria-expanded="true"] .yy-trigger-indicator {
             opacity: 1;
             transform: scaleX(1);
           }
@@ -637,11 +567,11 @@
             ${panelPosCss}
             width: min(336px, calc(100vw - 24px));
             background: var(--yy-panel-bg);
-            border: none;
+            border: 1px solid var(--yy-divider);
             border-radius: 20px;
             overflow: hidden;
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
+            backdrop-filter: blur(24px) saturate(1.4);
+            -webkit-backdrop-filter: blur(24px) saturate(1.4);
             box-shadow: var(--yy-shadow);
             padding: 0;
             opacity: 0;
@@ -707,20 +637,13 @@
             display: block;
             line-height: 1.3;
           }
-          .yy-section-label {
-            font-size: 11px;
-            font-weight: 600;
-            letter-spacing: 0.02em;
-            color: var(--yy-muted);
-            padding: 10px 16px 6px;
-          }
           .yy-list {
             display: flex;
             flex-direction: column;
             gap: 0;
             max-height: 55vh;
             overflow-y: auto;
-            padding-bottom: 4px;
+            padding-bottom: 0;
           }
           .yy-item {
             position: relative;
@@ -876,120 +799,6 @@
               opacity: 0.28;
             }
           }
-          .yy-sync-section {
-            border-top: 1px solid var(--yy-divider);
-          }
-          .yy-sync-toggle {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            width: 100%;
-            padding: 11px 16px;
-            border: none;
-            background: transparent;
-            color: var(--yy-muted);
-            font-family: inherit;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            box-sizing: border-box;
-            transition: background-color 0.16s ease, color 0.16s ease;
-          }
-          .yy-sync-toggle:hover,
-          .yy-sync-toggle:focus-visible {
-            background: var(--yy-hover);
-            color: var(--yy-text);
-            outline: none;
-          }
-          .yy-sync-toggle-left {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-          }
-          .yy-sync-chevron {
-            transition: transform 0.18s ease;
-            opacity: 0.72;
-          }
-          .yy-sync-section.yy-sync-open .yy-sync-chevron {
-            transform: rotate(180deg);
-          }
-          .yy-sync-body {
-            display: none;
-            padding: 0 16px 14px;
-            box-sizing: border-box;
-          }
-          .yy-sync-section.yy-sync-open .yy-sync-body {
-            display: block;
-          }
-          .yy-sync-form {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-          }
-          .yy-sync-input {
-            flex: 1;
-            min-width: 0;
-            height: 34px;
-            padding: 0 10px;
-            border-radius: 10px;
-            border: 1px solid var(--yy-divider);
-            background: rgba(148, 163, 184, 0.08);
-            color: var(--yy-text);
-            font-family: inherit;
-            font-size: 12.5px;
-            box-sizing: border-box;
-            outline: none;
-            transition: border-color 0.16s ease, box-shadow 0.16s ease;
-          }
-          .yy-sync-input::placeholder {
-            color: var(--yy-muted);
-            opacity: 0.8;
-          }
-          .yy-sync-input:focus {
-            border-color: var(--yy-accent);
-            box-shadow: 0 0 0 2px var(--yy-accent-glow);
-          }
-          .yy-sync-submit {
-            height: 34px;
-            padding: 0 12px;
-            border-radius: 10px;
-            border: 1px solid var(--yy-divider);
-            background: var(--yy-hover);
-            color: var(--yy-accent);
-            font-family: inherit;
-            font-size: 12px;
-            font-weight: 700;
-            white-space: nowrap;
-            cursor: pointer;
-            transition: background-color 0.16s ease, opacity 0.16s ease;
-          }
-          .yy-sync-submit:hover:not(:disabled),
-          .yy-sync-submit:focus-visible:not(:disabled) {
-            background: rgba(14, 165, 233, 0.16);
-            outline: none;
-          }
-          .yy-sync-submit:disabled,
-          .yy-sync-input:disabled {
-            opacity: 0.55;
-            cursor: not-allowed;
-          }
-          .yy-sync-status {
-            margin-top: 7px;
-            font-size: 11.5px;
-            line-height: 1.4;
-            color: var(--yy-muted);
-            min-height: 0;
-          }
-          .yy-sync-status:empty {
-            display: none;
-          }
-          .yy-sync-status[data-tone="ok"] {
-            color: #10b981;
-          }
-          .yy-sync-status[data-tone="err"] {
-            color: #ef4444;
-          }
         </style>
 
         <div class="yy-wrap">
@@ -1010,49 +819,14 @@
               <span class="yy-hub-left">
                 <img class="yy-hub-mark" src="${CONFIG.hubUrl}/icon-192.png" alt="" width="32" height="32" decoding="async" aria-hidden="true" />
                 <span>
-                  <span class="yy-hub-title">윤윤 메인 허브</span>
+                  <span class="yy-hub-title">윤윤 허브</span>
                   <span class="yy-hub-sub">yunyun.page</span>
                 </span>
               </span>
               ${isHubCurrent ? renderActiveBadge() : ''}
             </a>
 
-            <div class="yy-section-label">운영 중인 서비스</div>
             <div class="yy-list"></div>
-
-            ${
-              CONFIG.enableSync
-                ? `
-            <div class="yy-sync-section">
-              <button type="button" class="yy-sync-toggle" aria-expanded="false">
-                <span class="yy-sync-toggle-left">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-                    <polyline points="21 3 21 9 15 9" />
-                  </svg>
-                  <span>수동 동기화</span>
-                </span>
-                <svg class="yy-sync-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
-              </button>
-              <div class="yy-sync-body">
-                <form class="yy-sync-form">
-                  <input
-                    type="password"
-                    class="yy-sync-input"
-                    placeholder="비밀번호 입력"
-                    autocomplete="off"
-                    aria-label="수동 동기화 비밀번호"
-                  />
-                  <button type="submit" class="yy-sync-submit">실행</button>
-                </form>
-                <div class="yy-sync-status" aria-live="polite"></div>
-              </div>
-            </div>
-                `
-                : ''
-            }
           </div>
         </div>
       `;
@@ -1115,104 +889,8 @@
         });
       }
 
-      if (CONFIG.enableSync) {
-        this._bindSyncEvents();
-      }
-
       this._renderList();
       this._applyPeekState();
-    }
-
-    _bindSyncEvents() {
-      const section = this._shadow.querySelector('.yy-sync-section');
-      const toggleBtn = this._shadow.querySelector('.yy-sync-toggle');
-      const form = this._shadow.querySelector('.yy-sync-form');
-      const input = this._shadow.querySelector('.yy-sync-input');
-      const submitBtn = this._shadow.querySelector('.yy-sync-submit');
-      const statusEl = this._shadow.querySelector('.yy-sync-status');
-
-      if (!section || !toggleBtn || !form || !input || !submitBtn || !statusEl) return;
-
-      const setStatus = (msg, tone = '') => {
-        statusEl.textContent = msg;
-        if (tone) statusEl.setAttribute('data-tone', tone);
-        else statusEl.removeAttribute('data-tone');
-      };
-
-      toggleBtn.addEventListener('click', () => {
-        this._syncOpen = !this._syncOpen;
-        section.classList.toggle('yy-sync-open', this._syncOpen);
-        toggleBtn.setAttribute('aria-expanded', String(this._syncOpen));
-        if (this._syncOpen) {
-          input.focus();
-        }
-      });
-
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (this._syncBusy) return;
-
-        const password = input.value.trim();
-        if (!password) {
-          setStatus('비밀번호를 입력하세요.', 'err');
-          input.focus();
-          return;
-        }
-
-        this._syncBusy = true;
-        input.disabled = true;
-        submitBtn.disabled = true;
-        setStatus('동기화 중...');
-
-        try {
-          const res = await fetch(CONFIG.syncUrl, {
-            method: 'POST',
-            mode: 'cors',
-            credentials: 'omit',
-            headers: {
-              Authorization: `Bearer ${password}`,
-            },
-          });
-
-          let data = null;
-          try {
-            data = await res.json();
-          } catch {
-            data = null;
-          }
-
-          if (res.status === 401) {
-            setStatus('비밀번호가 올바르지 않습니다.', 'err');
-            input.select();
-            return;
-          }
-
-          if (!res.ok || !data || !data.ok) {
-            const errMsg = (data && data.error) || `동기화 실패 (HTTP ${res.status})`;
-            setStatus(errMsg, 'err');
-            return;
-          }
-
-          try {
-            localStorage.removeItem(CONFIG.cacheKey);
-          } catch {
-            // ignore storage errors
-          }
-
-          input.value = '';
-          await this._fetchProjects(true);
-          window.dispatchEvent(new CustomEvent('yunyun:projects-synced', { detail: data }));
-
-          const count = typeof data.count === 'number' ? data.count : this._projects.length;
-          setStatus(`완료 · ${count}개 서비스 갱신`, 'ok');
-        } catch {
-          setStatus('네트워크 오류가 발생했습니다.', 'err');
-        } finally {
-          this._syncBusy = false;
-          input.disabled = false;
-          submitBtn.disabled = false;
-        }
-      });
     }
   }
 
