@@ -24,7 +24,7 @@
   --border-card: #dde2e9;
   --text-primary: #181a1f;
   --text-secondary: #5f6672;
-  --text-muted: #8b929d;
+  --text-muted: #626b78;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --accent-solid: #2563eb;
@@ -48,7 +48,7 @@
   --border-card: #2b3b4e;
   --text-primary: #ededee;
   --text-secondary: #a7adb4;
-  --text-muted: #7c838b;
+  --text-muted: #8a929c;
   --accent: #60a5fa;
   --accent-hover: #93c5fd;
   --accent-solid: #2563eb;
@@ -65,9 +65,24 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    /* 스티키 독 헤더가 키보드 포커스·앵커 위치를 가리지 않게 여유 확보 */
+    scroll-padding-top: 96px;
     scrollbar-gutter: stable;
     background-color: var(--bg-canvas);
     font-family: var(--font-sans);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 
   body {
@@ -160,7 +175,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 36px;
+    min-height: 44px;
     padding: 6px 14px;
     border-radius: 999px;
     border: 1px solid var(--border-default);
@@ -210,7 +225,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 36px;
+    min-height: 44px;
     padding: 4px 12px;
     border-radius: 999px;
     color: var(--text-secondary);
@@ -279,7 +294,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 8px 18px;
     border-radius: 999px;
     background: var(--accent-solid);
@@ -310,7 +325,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 40px;
+    min-height: 44px;
     padding: 6px 10px;
     border-radius: 10px;
     border: 1px solid var(--border-default);
@@ -340,7 +355,7 @@
   .footer-link {
     display: inline-flex;
     align-items: center;
-    min-height: 36px;
+    min-height: 44px;
     color: var(--text-secondary);
     transition: color 0.16s ease;
   }
@@ -357,7 +372,7 @@
     align-items: center;
     justify-content: center;
     gap: 5px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 7px 14px;
     border-radius: 10px;
     border: 1px solid var(--accent-border);

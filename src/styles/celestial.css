@@ -216,6 +216,10 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
     0 12px 28px rgba(3, 8, 20, 0.2);
   transition: border-color 0.24s ease, background-color 0.24s ease, box-shadow 0.26s ease, filter 0.24s ease;
 }
+.planet-card:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 3px;
+}
 .planet-card:hover {
   background: rgba(14, 24, 42, 0.54);
   border-color: rgba(125, 211, 252, 0.3);
@@ -288,20 +292,60 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   box-shadow: 0 12px 28px rgba(3, 8, 20, 0.28);
 }
 
-/* 하단 푸터 & 서비스 카드 열기 보더리스 고스트 + 발광 밑줄 버튼 (상단 바 버튼과 통일) */
-.footer-ghost-btn,
+/* 하단 푸터 고스트 버튼: 얇은 텍스트 링크 + 호버 발광 밑줄 */
+.footer-ghost-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  background: transparent;
+  border: none;
+  padding: 4px 2px;
+  color: rgba(226, 232, 240, 0.84);
+  transition: color 0.18s ease, text-shadow 0.2s ease, transform 0.15s ease;
+}
+/* 서비스 카드 '열기' CTA: 호버 없이도 경계가 보이는 알약형 버튼으로 시인성 확보 */
 .card-open-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
-  background: transparent;
-  border: none;
-  padding: 2px 0;
-  color: rgba(226, 232, 240, 0.84);
-  transition: color 0.18s ease, text-shadow 0.2s ease, transform 0.15s ease;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  background: rgba(125, 211, 252, 0.14);
+  color: #bae6fd;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
 }
-.card-open-btn {
-  padding: 4px 2px;
+.card-open-btn:hover,
+.card-open-btn:focus-visible {
+  background: rgba(125, 211, 252, 0.28);
+  border-color: rgba(125, 211, 252, 0.7);
+  color: #ffffff;
+}
+.card-open-btn::after {
+  display: none;
+}
+/* 카드 상세 펼치기 버튼 (키보드 접근용) */
+.card-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(164, 192, 218, 0.28);
+  background: rgba(148, 178, 206, 0.1);
+  color: rgba(226, 232, 240, 0.88);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.card-expand-btn:hover,
+.card-expand-btn:focus-visible {
+  background: rgba(148, 178, 206, 0.2);
+  border-color: rgba(164, 192, 218, 0.5);
+  color: #ffffff;
 }
 .footer-ghost-btn::after,
 .card-open-btn::after {
@@ -392,21 +436,38 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   }
 }
 
-/* 궤도 하단 인디케이터 점 */
+/* 궤도 하단 인디케이터: 버튼 hit area 24px, 안쪽 핍만 크기 변화 */
 .orbit-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+.orbit-dot-pip {
+  display: block;
   width: 7px;
   height: 7px;
   border-radius: 999px;
   background: rgba(232, 240, 248, 0.32);
   border: 1px solid rgba(10, 18, 30, 0.18);
   transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, opacity 0.2s ease;
-  cursor: pointer;
 }
-.orbit-dot:hover {
+.orbit-dot:hover .orbit-dot-pip,
+.orbit-dot:focus-visible .orbit-dot-pip {
   background: rgba(232, 240, 248, 0.65);
 }
-.orbit-dot[aria-current="true"] {
-  width: 22px;
+.orbit-dot:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+.orbit-dot[aria-current="true"] .orbit-dot-pip {
+  width: 20px;
   background: rgba(232, 240, 248, 0.92);
 }
 
@@ -415,8 +476,8 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   position: relative;
   box-sizing: border-box;
   width: 100%;
-  height: 21px;
-  padding: 0 6px 2px;
+  min-height: 28px;
+  padding: 4px 6px;
   border: none;
   background: transparent;
   font-size: 11.5px;
@@ -515,7 +576,8 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
 /* 네비게이션 바 내부에서 왼쪽으로 매끄럽게 펼쳐지는 모션 제어 바 */
 .nav-motion-drawer {
   box-sizing: border-box;
-  height: 48px;
+  /* 열림/닫힘과 무관하게 높이를 고정해 상단바 크기가 변하지 않게 한다 */
+  height: 64px;
   max-width: 0;
   opacity: 0;
   overflow: hidden;
@@ -534,8 +596,8 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   width: 364px;
   min-width: 364px;
   max-width: 364px;
-  height: 48px;
-  padding: 1px 12px 1px 4px;
+  height: 64px;
+  padding: 2px 12px 2px 4px;
   border: none;
   border-right: 1px solid rgba(164, 192, 218, 0.16);
   background: transparent;
@@ -546,13 +608,17 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
 
 @media (max-width: 767px) {
   .drawer-btn {
-    height: 26px;
+    min-height: 36px;
   }
+  /* 모바일에서는 흐름에서 빼고 헤더 아래에 겹쳐 뜨게 해 상단바 크기가 변하지 않게 한다 */
   .nav-motion-drawer {
-    flex-basis: 100%;
-    width: 100%;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    z-index: 40;
     height: auto;
-    max-width: 100%;
+    max-width: none;
     max-height: 0;
     padding: 0 !important;
     border-width: 0 !important;
@@ -560,15 +626,17 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
     transition: max-height 0.24s ease, opacity 0.2s ease, transform 0.24s ease;
   }
   .nav-motion-drawer[data-open="true"] {
-    width: 100%;
     min-width: 0;
-    max-width: 100%;
+    max-width: none;
     height: auto;
-    max-height: 96px;
-    padding: 8px 0 2px !important;
-    border: none !important;
-    border-top: 1px solid rgba(164, 192, 218, 0.14) !important;
-    background: transparent;
+    max-height: 240px;
+    padding: 10px 12px !important;
+    border: 1px solid rgba(164, 192, 218, 0.22) !important;
+    border-radius: 16px;
+    background: rgba(10, 18, 30, 0.86);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 18px 40px -16px rgba(2, 6, 16, 0.75);
     transform: translateY(0);
   }
 }
@@ -598,6 +666,9 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  #main-stage-content {
+    transition: none;
+  }
   .planet-node {
     will-change: auto;
   }

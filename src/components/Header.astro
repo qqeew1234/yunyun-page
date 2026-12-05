@@ -30,7 +30,7 @@ function isActive(href: string): boolean {
         <span class="text-lg font-bold tracking-tight">{SITE.name}</span>
       </a>
 
-      <nav class="hidden shrink-0 md:grid md:grid-cols-4 md:items-center md:gap-1.5" aria-label="주 메뉴">
+      <nav class="hidden shrink-0 md:flex md:items-center md:gap-1.5" aria-label="주 메뉴">
         {NAV_ITEMS.map((item) => {
           const active = isActive(item.href);
           return (

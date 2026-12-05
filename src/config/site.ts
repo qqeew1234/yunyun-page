@@ -35,7 +35,4 @@ export const ADSENSE = {
 
 export const NAV_ITEMS: NavItem[] = [
   { label: '홈', href: '/' },
-  { label: '소개', href: '/about' },
-  { label: '고객지원', href: '/support' },
-  { label: '문의', href: '/contact' },
 ];

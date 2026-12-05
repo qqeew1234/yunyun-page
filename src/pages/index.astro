@@ -169,8 +169,9 @@ const bizData = {
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- 본문은 전역 Pretendard Variable로 통일하고, 수치/시간용 JetBrains Mono만 로딩 -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
   </Fragment>
@@ -186,10 +187,10 @@ const bizData = {
   <div class="min-h-screen w-full flex flex-col justify-between">
     <!-- 상단 풀-와이드 반투명 독 -->
     <header id="top-nav-header" class="ui-dock-top sticky top-0 z-30 w-full">
-      <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-3.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 sm:gap-4">
+      <div class="relative w-full max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-3.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 sm:gap-4">
         <a
           href="#"
-          onclick="event.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' })"
+          onclick="event.preventDefault(); window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })"
           class="flex items-center gap-3.5 shrink-0"
         >
           <img
@@ -215,11 +216,11 @@ const bizData = {
             >
               <div class="grid grid-cols-6 gap-1 w-full shrink-0">
                 <button type="button" id="btn-mode-realtime" onclick="setRealtimeMode(true)" aria-pressed="true" class="drawer-btn drawer-on">실시간</button>
-                <button type="button" data-preset-hour="4" onclick="setManualHour(4)" class="drawer-btn drawer-off">여명</button>
-                <button type="button" data-preset-hour="6" onclick="setManualHour(6)" class="drawer-btn drawer-off">일출</button>
-                <button type="button" data-preset-hour="12" onclick="setManualHour(12)" class="drawer-btn drawer-off">정오</button>
-                <button type="button" data-preset-hour="18" onclick="setManualHour(18)" class="drawer-btn drawer-off">일몰</button>
-                <button type="button" data-preset-hour="23" onclick="setManualHour(23)" class="drawer-btn drawer-off">심야</button>
+                <button type="button" data-preset-hour="4" onclick="setManualHour(4)" aria-pressed="false" class="drawer-btn drawer-off">여명</button>
+                <button type="button" data-preset-hour="6" onclick="setManualHour(6)" aria-pressed="false" class="drawer-btn drawer-off">일출</button>
+                <button type="button" data-preset-hour="12" onclick="setManualHour(12)" aria-pressed="false" class="drawer-btn drawer-off">정오</button>
+                <button type="button" data-preset-hour="18" onclick="setManualHour(18)" aria-pressed="false" class="drawer-btn drawer-off">일몰</button>
+                <button type="button" data-preset-hour="23" onclick="setManualHour(23)" aria-pressed="false" class="drawer-btn drawer-off">심야</button>
               </div>
 
               <div class="grid grid-cols-4 gap-1 w-full shrink-0">
@@ -353,7 +354,7 @@ const bizData = {
 
         <!-- 궤도 인디케이터 및 조작 힌트 -->
         <div class="hero-readable mt-4 sm:mt-1 flex flex-col items-center gap-2">
-          <div id="orbit-indicators" class="flex items-center justify-center gap-2" role="tablist" aria-label="서비스 선택"></div>
+          <div id="orbit-indicators" class="flex items-center justify-center gap-1" role="group" aria-label="서비스 선택"></div>
           <p id="orbit-hint" class="text-[11px] ui-ink-muted tracking-tight">드래그 또는 ← → 키로 궤도 탐색</p>
         </div>
       </section>
@@ -423,21 +424,21 @@ const bizData = {
     <!-- 하단 풀-와이드 반투명 독 -->
     <footer class="ui-dock-bottom relative z-30 w-full">
       <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs ui-ink-sub">
-          <div id="footer-grid" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 leading-relaxed">
-            <span id="footer-heading" class="text-[11px] font-semibold uppercase tracking-wider ui-ink-muted">사업자 정보</span>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div id="footer-grid" class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs ui-ink-sub leading-relaxed">
+            <span id="footer-heading" class="block w-full text-[11px] font-semibold uppercase tracking-wider ui-ink-muted">사업자 정보</span>
             <span><span class="ui-ink-muted">상호:</span> <strong class="font-semibold ui-ink">{BUSINESS.companyName}</strong></span>
+            <span aria-hidden="true" class="ui-ink-muted">·</span>
             <span><span class="ui-ink-muted">사업자등록번호:</span> <span class="font-mono">{BUSINESS.registrationNumber}</span></span>
+            <span aria-hidden="true" class="ui-ink-muted">·</span>
             <span class="inline-flex items-center gap-1">
               <span class="ui-ink-muted">문의:</span>
               <button type="button" onclick={`copyEmail('${BUSINESS.email}')`} class="footer-ghost-btn font-medium cursor-pointer">{BUSINESS.email}</button>
             </span>
           </div>
-        </div>
 
-        <div id="footer-bottom" class="mt-2.5 pt-2.5 border-t ui-divider flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-[11px] ui-ink-muted">
-          <span>© {currentYear} {BUSINESS.companyName}. All rights reserved.</span>
-          <div class="inline-flex items-center gap-2">
+          <div id="footer-bottom" class="flex flex-col gap-0.5 text-[11px] ui-ink-muted shrink-0 sm:items-end sm:text-right">
+            <span>© {currentYear} {BUSINESS.companyName}. All rights reserved.</span>
             <span>마지막 동기화: {updatedLabel} KST · 매일 00:00 자동 갱신</span>
           </div>
         </div>
@@ -528,6 +529,8 @@ const bizData = {
         orbitAria: '서비스 행성 공전 궤도',
         orbitHint: '드래그 또는 ← → 키로 궤도 탐색',
         openBtn: '열기',
+        detailBtn: '자세히',
+        closeDetailBtn: '닫기',
         footerHeading: '사업자 정보',
         bizNameLabel: '상호:',
         bizNameVal: BIZ.companyName || '윤윤',
@@ -575,6 +578,8 @@ const bizData = {
         orbitAria: 'Service planet orbit stage',
         orbitHint: 'Drag or press ← → keys to explore orbit',
         openBtn: 'Open',
+        detailBtn: 'Details',
+        closeDetailBtn: 'Close',
         footerHeading: 'Business Information',
         bizNameLabel: 'Entity:',
         bizNameVal: BIZ.englishName || 'YunYun',
@@ -703,14 +708,17 @@ const bizData = {
           if (browserLang && !browserLang.startsWith('ko')) {
             state.lang = 'en';
           }
-          if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            state.moveBodies = false;
-            state.atmosphere = false;
-            state.mouseLight = false;
-            state.autoOrbit = false;
-          }
         } catch (e) {}
       }
+      // reduced-motion 설정은 저장된 모션 설정보다 우선해 이번 세션 기본값을 끈다 (천체 패널에서 재개 가능)
+      try {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          state.moveBodies = false;
+          state.atmosphere = false;
+          state.mouseLight = false;
+          state.autoOrbit = false;
+        }
+      } catch (e) {}
     }
 
     function savePreferences() {
@@ -890,9 +898,11 @@ const bizData = {
       const footerGrid = document.getElementById('footer-grid');
       if (footerGrid) {
         footerGrid.innerHTML = `
-          <span id="footer-heading" class="text-[11px] font-semibold uppercase tracking-wider ui-ink-muted">${pack.footerHeading}</span>
+          <span id="footer-heading" class="block w-full text-[11px] font-semibold uppercase tracking-wider ui-ink-muted">${pack.footerHeading}</span>
           <span><span class="ui-ink-muted">${pack.bizNameLabel}</span> <strong class="font-semibold ui-ink">${pack.bizNameVal}</strong></span>
+          <span aria-hidden="true" class="ui-ink-muted">·</span>
           <span><span class="ui-ink-muted">${pack.bizRegLabel}</span> <span class="font-mono">${BIZ.registrationNumber || ''}</span></span>
+          <span aria-hidden="true" class="ui-ink-muted">·</span>
           <span class="inline-flex items-center gap-1">
             <span class="ui-ink-muted">${pack.bizContactLabel}</span>
             <button type="button" onclick="copyEmail('${BIZ.email || ''}')" class="footer-ghost-btn font-medium cursor-pointer">${BIZ.email || ''}</button>
@@ -904,9 +914,7 @@ const bizData = {
       if (footerBottom) {
         footerBottom.innerHTML = `
           <span>${pack.copyright}</span>
-          <div class="inline-flex items-center gap-2">
-            <span>${typeof pack.syncInfo === 'function' ? pack.syncInfo() : pack.syncInfo}</span>
-          </div>
+          <span>${typeof pack.syncInfo === 'function' ? pack.syncInfo() : pack.syncInfo}</span>
         `;
       }
 
@@ -937,14 +945,12 @@ const bizData = {
         const isFront = idx === runtime.frontIndex;
         return `
           <button type="button"
-                  role="tab"
                   data-dot-idx="${idx}"
                   aria-current="${isFront ? 'true' : 'false'}"
-                  aria-selected="${isFront ? 'true' : 'false'}"
                   aria-label="${name}"
                   title="${name}"
                   onclick="rotateToPlanet(${idx})"
-                  class="orbit-dot"></button>
+                  class="orbit-dot"><span class="orbit-dot-pip" aria-hidden="true"></span></button>
         `;
       }).join('');
     }
@@ -1006,7 +1012,7 @@ const bizData = {
             onpointerenter="if (event.pointerType === 'mouse') runtime.hoveringCard = true"
             onpointerleave="runtime.hoveringCard = false"
             onclick="focusPlanet(${idx}, '${svc.id}')"
-            class="planet-node planet-card absolute left-1/2 top-1/2 w-[280px] sm:w-[324px] p-5 rounded-[22px] cursor-pointer">
+            class="planet-node planet-card absolute left-1/2 top-1/2 w-[min(280px,calc(100vw-2rem))] sm:w-[324px] p-5 rounded-[22px] cursor-pointer">
             <div class="flex items-start justify-between gap-2.5">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="w-10 h-10 rounded-xl svc-icon ${svc.iconClass} flex items-center justify-center shrink-0">
@@ -1026,16 +1032,24 @@ const bizData = {
 
             <div class="mt-4 pt-3.5 border-t ui-divider flex items-center justify-between gap-2">
               <div class="text-[11px] font-mono ui-ink-muted truncate">${svc.domain}</div>
-              <a href="https://${svc.domain}"
-                 target="_blank"
-                 rel="noopener noreferrer"
-                 onclick="event.stopPropagation(); notifyServiceOpen('${svc.id}')"
-                 class="card-open-btn text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer">
-                <span>${pack.openBtn}</span>
-                <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M7 7h10v10" />
-                </svg>
-              </a>
+              <div class="inline-flex items-center gap-2 shrink-0">
+                <button type="button"
+                        data-expand-idx="${idx}"
+                        aria-expanded="${runtime.expandedIndex === idx ? 'true' : 'false'}"
+                        aria-label="${name}"
+                        onclick="event.stopPropagation(); focusPlanet(${idx}, '${svc.id}')"
+                        class="card-expand-btn whitespace-nowrap shrink-0">${runtime.expandedIndex === idx ? pack.closeDetailBtn : pack.detailBtn}</button>
+                <a href="https://${svc.domain}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   onclick="event.stopPropagation(); notifyServiceOpen('${svc.id}')"
+                   class="card-open-btn text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer">
+                  <span>${pack.openBtn}</span>
+                  <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M7 7h10v10" />
+                  </svg>
+                </a>
+              </div>
             </div>
           </article>
         `;
@@ -1090,6 +1104,7 @@ const bizData = {
         const isSelected = !state.useRealtime && Number(btn.dataset.presetHour) === state.hour;
         btn.classList.toggle('drawer-on', isSelected);
         btn.classList.toggle('drawer-off', !isSelected);
+        btn.setAttribute('aria-pressed', String(isSelected));
       });
 
       const renderToggle = (id, isOn, label) => {
@@ -1295,8 +1310,8 @@ const bizData = {
       const stageH = stage.clientHeight;
       const rx = Math.max(96, Math.min(stageW * 0.35, 320));
       const ry = Math.max(44, Math.min(stageH * 0.22, 78));
-      const baseCardW = stageW < 640 ? 280 : 324;
-      const expandScale = Math.max(1.14, Math.min(1.68, (stageW - 32) / baseCardW));
+      const baseCardW = stageW < 640 ? Math.min(280, Math.max(200, stageW - 32)) : 324;
+      const expandScale = Math.max(1, Math.min(1.68, (stageW - 16) / baseCardW));
       const activeExpandIdx = runtime.expandedIndex !== null ? runtime.expandedIndex : runtime.lastExpandedIndex;
       const p = runtime.expandProgress;
 
@@ -1355,7 +1370,6 @@ const bizData = {
         document.querySelectorAll('[data-dot-idx]').forEach((dot) => {
           const active = Number(dot.dataset.dotIdx) === frontIdx ? 'true' : 'false';
           dot.setAttribute('aria-current', active);
-          dot.setAttribute('aria-selected', active);
         });
       }
     }
@@ -1457,6 +1471,12 @@ const bizData = {
       document.querySelectorAll('.planet-node').forEach((card, i) => {
         card.dataset.expanded = runtime.expandedIndex === i ? 'true' : 'false';
       });
+      const pack = t();
+      document.querySelectorAll('[data-expand-idx]').forEach((btn) => {
+        const isOpen = runtime.expandedIndex === Number(btn.dataset.expandIdx);
+        btn.setAttribute('aria-expanded', String(isOpen));
+        btn.textContent = isOpen ? pack.closeDetailBtn : pack.detailBtn;
+      });
     }
 
     function stepOrbit(dir) {
@@ -1518,6 +1538,8 @@ const bizData = {
 
       if (stageContent) {
         stageContent.dataset.blurred = next ? 'true' : 'false';
+        // 오버레이 열림 동안 배경의 포커스 가능 요소가 탭 순서에 남지 않게 격리
+        try { stageContent.inert = next; } catch (e) {}
       }
       if (modal) {
         modal.classList.toggle('hidden', !next);
@@ -1534,6 +1556,9 @@ const bizData = {
         setTimeout(() => input.focus(), 40);
       } else if (!next && input && document.activeElement === input) {
         input.blur();
+        if (cmdBtn) {
+          try { cmdBtn.focus({ preventScroll: true }); } catch (e) { cmdBtn.focus(); }
+        }
       }
     }
 
@@ -1708,6 +1733,10 @@ const bizData = {
       const modal = document.getElementById('sync-modal');
       if (!modal) return;
       if (state.searchOpen) closeCommandPalette();
+      const stageContent = document.getElementById('main-stage-content');
+      if (stageContent) {
+        try { stageContent.inert = true; } catch (e) {}
+      }
       state.syncOpen = true;
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -1726,6 +1755,10 @@ const bizData = {
       const modal = document.getElementById('sync-modal');
       if (!modal) return;
       state.syncOpen = false;
+      const stageContent = document.getElementById('main-stage-content');
+      if (stageContent) {
+        try { stageContent.inert = false; } catch (e) {}
+      }
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
@@ -1888,6 +1921,20 @@ const bizData = {
         if (e.key === 'ArrowRight') stepOrbit(1);
       });
 
+      try {
+        const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const onMqChange = (e) => {
+          if (!e.matches) return;
+          state.moveBodies = false;
+          state.atmosphere = false;
+          state.mouseLight = false;
+          state.autoOrbit = false;
+          applySkyUI();
+          syncControlsUI();
+        };
+        if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onMqChange);
+      } catch (e) {}
+
       window.addEventListener('yunyun:projects-synced', () => {
         refreshServices(true);
       });
@@ -2006,7 +2053,8 @@ const bizData = {
       font-weight: 600;
       letter-spacing: 0.04em;
       cursor: pointer;
-      padding: 4px 6px;
+      min-height: 36px;
+      padding: 8px 10px;
       border-radius: 8px;
     }
     .sync-close:hover,
@@ -2023,7 +2071,7 @@ const bizData = {
     .sync-input {
       flex: 1;
       min-width: 0;
-      height: 34px;
+      height: 44px;
       padding: 0 12px;
       border: none;
       border-radius: 10px;
@@ -2044,7 +2092,7 @@ const bizData = {
       box-shadow: 0 0 0 2px rgba(125, 211, 252, 0.55);
     }
     .sync-submit {
-      height: 34px;
+      height: 44px;
       padding: 0 14px;
       border: none;
       border-radius: 10px;
