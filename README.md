@@ -1,13 +1,14 @@
 # yunyun.page — 윤윤(YunYun) 공식 서비스 허브
 
 **윤윤(YunYun)**이 개발·운영하는 모든 웹 서비스와 앱을 한곳에 연결하는 중앙 허브(`https://yunyun.page`)입니다.
-Cloudflare Workers + Static Assets + KV + Cron Trigger 기반으로 운영되며, 하위 도메인(`*.yunyun.page`)용 공통 앱 스위처(`nav.js`)와 자동 갱신 프로젝트 목록(`projects.json`)을 제공합니다.
+Cloudflare Workers + Static Assets + KV + GitHub Actions 기반으로 운영되며, 하위 도메인(`*.yunyun.page`)용 공통 앱 스위처(`nav.js`)와 자동 갱신 프로젝트 목록(`projects.json`)을 제공합니다.
 
 ## 주요 구성
 
 - **메인 허브 런처 (`/`)**: `projects.json` 기반 서비스 카드 그리드, 플랫폼 필터, 공식 사업자 요약
 - **공통 위젯 (`/nav.js`)**: Shadow DOM 기반 우측 상단 와플 앱 스위처 Web Component
-- **중앙 데이터 (`/projects.json`)**: 매일 KST 00:00(`0 15 * * *`) Cron으로 Cloudflare DNS 레코드를 조회해 KV(`PROJECTS_KV`)를 자동 갱신
+- **중앙 데이터 (`/projects.json`)**: 매일 KST 00:00(`0 15 * * *`) GitHub Actions 스케줄(`.github/workflows/sync-projects.yml`)로 Cloudflare DNS 레코드를 조회해 KV(`PROJECTS_KV`)를 자동 갱신
+- **자동 배포 (`.github/workflows/deploy.yml`)**: `master` 브랜치 푸시 시 Astro/Worker 타입 검사·빌드 후 Cloudflare Workers로 자동 배포
 
 ## 로컬 명령어
 
@@ -21,8 +22,9 @@ npm run sync:projects
 # 개발 서버 실행 (http://localhost:4321)
 npm run dev
 
-# 타입 및 Astro 검사
+# 타입 및 Astro / Worker 검사
 npm run check
+npm run check:worker
 
 # 프로덕션 빌드 (dist/ 생성)
 npm run build

@@ -9,6 +9,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "check:worker": "tsc -p worker/tsconfig.json --noEmit",
     "sync:projects": "node scripts/sync-projects.mjs",
     "deploy": "npm run sync:projects && npm run build && wrangler deploy"
   },

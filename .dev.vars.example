@@ -1,0 +1,3 @@
+# Cloudflare Worker 로컬 개발용 시크릿 (.dev.vars 로 복사해 사용)
+CF_DNS_READ_TOKEN=
+CRON_SECRET=
