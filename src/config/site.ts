@@ -23,7 +23,6 @@ export const BUSINESS = {
   businessCategory: '정보통신업',
   businessItem: '응용 소프트웨어 개발 및 공급업',
   email: 'contact@yunyun.page',
-  mailOrderSalesNumber: '',
 } as const;
 
 const rawAdsenseId = (import.meta.env.PUBLIC_ADSENSE_ID || 'ca-pub-9098111689486045').trim();
