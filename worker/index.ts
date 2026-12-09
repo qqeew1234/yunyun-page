@@ -1,6 +1,11 @@
 import registry from '../src/data/projects.registry.json';
 import fallbackPayload from '../src/data/projects.generated.json';
-import { buildProjectsPayload, type DnsRecordLike, type ProjectsRegistry } from './projects-sync';
+import { authorizeSyncRequest } from '../shared/http-auth.mjs';
+import {
+  buildProjectsPayload,
+  fetchAllDnsRecords,
+  type ProjectsRegistry,
+} from './projects-sync';
 
 export interface Env {
   ASSETS: Fetcher;
@@ -17,14 +22,14 @@ const PROJECTS_JSON_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
   'Cross-Origin-Resource-Policy': 'cross-origin',
+  'X-Content-Type-Options': 'nosniff',
   'Cache-Control': 'public, max-age=300, stale-while-revalidate=86400',
 };
 
+// 동기화 엔드포인트는 동일 출처 허브 UI에서만 호출하므로 CORS를 허용하지 않는다.
 const SYNC_API_HEADERS: Record<string, string> = {
   'Content-Type': 'application/json; charset=utf-8',
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+  'X-Content-Type-Options': 'nosniff',
   'Cache-Control': 'no-store',
 };
 
@@ -37,21 +42,19 @@ interface SyncResult {
   source: string;
 }
 
-function timingSafeEqual(a: string, b: string): boolean {
-  const enc = new TextEncoder();
-  const aBytes = enc.encode(a);
-  const bBytes = enc.encode(b);
-  if (aBytes.length !== bBytes.length) return false;
-  let diff = 0;
-  for (let i = 0; i < aBytes.length; i++) {
-    diff |= aBytes[i] ^ bBytes[i];
-  }
-  return diff === 0;
+function byteLength(text: string): number {
+  return new TextEncoder().encode(text).length;
 }
 
 async function serveProjectsJson(request: Request, env: Env): Promise<Response> {
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: PROJECTS_JSON_HEADERS });
+  }
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return new Response(JSON.stringify({ ok: false, error: 'Method Not Allowed' }), {
+      status: 405,
+      headers: { ...PROJECTS_JSON_HEADERS, Allow: 'GET, HEAD, OPTIONS' },
+    });
   }
 
   let body: string | null = null;
@@ -67,7 +70,7 @@ async function serveProjectsJson(request: Request, env: Env): Promise<Response> 
 
   return new Response(request.method === 'HEAD' ? null : body, {
     status: 200,
-    headers: PROJECTS_JSON_HEADERS,
+    headers: { ...PROJECTS_JSON_HEADERS, 'Content-Length': String(byteLength(body)) },
   });
 }
 
@@ -92,32 +95,10 @@ async function syncProjectsToKv(
     };
   }
 
-  const res = await fetch(
-    `https://api.cloudflare.com/client/v4/zones/${zoneId}/dns_records?per_page=100`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-    }
-  );
-
-  if (!res.ok) {
-    throw new Error(`Cloudflare DNS API returned HTTP ${res.status}`);
-  }
-
-  const data = (await res.json()) as {
-    success?: boolean;
-    errors?: Array<{ message?: string }>;
-    result?: DnsRecordLike[];
-  };
-
-  if (!data.success || !Array.isArray(data.result)) {
-    throw new Error(`Cloudflare DNS API error: ${JSON.stringify(data.errors ?? [])}`);
-  }
+  const dnsRecords = await fetchAllDnsRecords({ token, zoneId });
 
   const payload = await buildProjectsPayload({
-    dnsRecords: data.result,
+    dnsRecords,
     registry: registry as ProjectsRegistry,
     rootDomain,
     fetchLiveMeta: true,
@@ -136,31 +117,17 @@ async function syncProjectsToKv(
 }
 
 async function handleManualSync(request: Request, env: Env): Promise<Response> {
-  if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: SYNC_API_HEADERS });
-  }
-
   if (request.method !== 'POST') {
     return new Response(JSON.stringify({ ok: false, error: 'Method Not Allowed' }), {
       status: 405,
-      headers: SYNC_API_HEADERS,
+      headers: { ...SYNC_API_HEADERS, Allow: 'POST' },
     });
   }
 
-  const expectedSecret = env.CRON_SECRET?.trim() || '';
-  if (!expectedSecret) {
-    // 시크릿 미설정 시 기본값으로 대체하지 않고 실패로 닫는다 (가입자 우회 방지).
-    return new Response(JSON.stringify({ ok: false, error: 'CRON_SECRET is not configured' }), {
-      status: 503,
-      headers: SYNC_API_HEADERS,
-    });
-  }
-  const authHeader = request.headers.get('Authorization') || '';
-  const providedSecret = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-
-  if (!providedSecret || !timingSafeEqual(providedSecret, expectedSecret)) {
-    return new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), {
-      status: 401,
+  const auth = authorizeSyncRequest(request.headers.get('Authorization'), env.CRON_SECRET);
+  if (!auth.ok) {
+    return new Response(JSON.stringify({ ok: false, error: auth.error }), {
+      status: auth.status,
       headers: SYNC_API_HEADERS,
     });
   }
@@ -178,9 +145,9 @@ async function handleManualSync(request: Request, env: Env): Promise<Response> {
       headers: SYNC_API_HEADERS,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    console.error('[manual-sync] Failed:', message);
-    return new Response(JSON.stringify({ ok: false, error: message }), {
+    // 내부 오류 상세는 로그에만 남기고 클라이언트에는 일반 메시지만 반환한다.
+    console.error('[manual-sync] Failed:', err instanceof Error ? err.message : String(err));
+    return new Response(JSON.stringify({ ok: false, error: 'Internal Server Error' }), {
       status: 500,
       headers: SYNC_API_HEADERS,
     });
@@ -200,6 +167,13 @@ export default {
   },
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(syncProjectsToKv(env, 'cloudflare-dns-cron'));
+    ctx.waitUntil(
+      syncProjectsToKv(env, 'cloudflare-dns-cron').catch((err) => {
+        console.error(
+          '[scheduled] Sync failed:',
+          err instanceof Error ? err.message : String(err)
+        );
+      })
+    );
   },
 } satisfies ExportedHandler<Env>;

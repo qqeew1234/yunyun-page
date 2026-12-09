@@ -52,14 +52,14 @@
       icon: 'https://sundaynotification.yunyun.page/favicon.png',
     },
     {
-      id: 'intel',
-      name: 'AI Intel',
-      description: 'Signal-first tracker for official AI releases, SDK updates, and Gemini-evaluated industry signals.',
-      url: 'https://intel.yunyun.page',
-      hostname: 'intel.yunyun.page',
+      id: 'ai',
+      name: '지능 업데이트',
+      description: '개발자와 일반 직장인을 위한 노이즈 제로 실시간 AI 공식 업데이트·패치노트 트래커',
+      url: 'https://ai.yunyun.page',
+      hostname: 'ai.yunyun.page',
       platforms: ['Web'],
       status: 'live',
-      icon: 'https://intel.yunyun.page/favicon.ico?v=4',
+      icon: 'https://ai.yunyun.page/favicon.svg',
     },
   ];
 
