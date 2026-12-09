@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@plugin "@tailwindcss/typography";
 
 /* intelligence-update 방식: <html class="dark"> 기반 다크모드 */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -408,57 +407,3 @@
   }
 }
 
-/* 정책/소개 문서용 타이포그래피 (라이트/다크 대응) */
-.prose-yunyun {
-  --tw-prose-body: var(--text-secondary);
-  --tw-prose-headings: var(--text-primary);
-  --tw-prose-lead: var(--text-secondary);
-  --tw-prose-links: var(--accent);
-  --tw-prose-bold: var(--text-primary);
-  --tw-prose-counters: var(--text-secondary);
-  --tw-prose-bullets: var(--text-muted);
-  --tw-prose-hr: var(--border-default);
-  --tw-prose-quotes: var(--text-primary);
-  --tw-prose-quote-borders: var(--border-default);
-  --tw-prose-captions: var(--text-muted);
-  --tw-prose-code: var(--text-primary);
-  --tw-prose-pre-code: #e5e5e5;
-  --tw-prose-pre-bg: #1a1b1d;
-  --tw-prose-th-borders: var(--border-default);
-  --tw-prose-td-borders: var(--border-default);
-  word-break: keep-all;
-  overflow-wrap: break-word;
-}
-
-.prose-yunyun h2 {
-  margin-top: 2.25em;
-  margin-bottom: 0.85em;
-  padding-bottom: 0.4em;
-  border-bottom: 1px solid var(--border-default);
-  letter-spacing: -0.02em;
-}
-
-.prose-yunyun h2::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 10px;
-  border-radius: 2px;
-  background: var(--accent-solid);
-  vertical-align: 2px;
-}
-
-.prose-yunyun h3 {
-  margin-top: 1.65em;
-  margin-bottom: 0.6em;
-  letter-spacing: -0.015em;
-}
-
-.prose-yunyun :not(pre) > code {
-  background: var(--bg-inset);
-  border: 1px solid var(--border-default);
-  border-radius: 6px;
-  padding: 2px 5px;
-  font-size: 0.9em;
-}

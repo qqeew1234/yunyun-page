@@ -11,8 +11,6 @@ export interface Env {
   CRON_SECRET?: string;
 }
 
-const DEFAULT_CRON_SECRET = '1234567890';
-
 const PROJECTS_JSON_HEADERS: Record<string, string> = {
   'Content-Type': 'application/json; charset=utf-8',
   'Access-Control-Allow-Origin': '*',
@@ -149,7 +147,14 @@ async function handleManualSync(request: Request, env: Env): Promise<Response> {
     });
   }
 
-  const expectedSecret = env.CRON_SECRET?.trim() || DEFAULT_CRON_SECRET;
+  const expectedSecret = env.CRON_SECRET?.trim() || '';
+  if (!expectedSecret) {
+    // 시크릿 미설정 시 기본값으로 대체하지 않고 실패로 닫는다 (가입자 우회 방지).
+    return new Response(JSON.stringify({ ok: false, error: 'CRON_SECRET is not configured' }), {
+      status: 503,
+      headers: SYNC_API_HEADERS,
+    });
+  }
   const authHeader = request.headers.get('Authorization') || '';
   const providedSecret = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
 
