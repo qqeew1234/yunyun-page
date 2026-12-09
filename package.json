@@ -11,6 +11,8 @@
     "check": "astro check",
     "check:worker": "tsc -p worker/tsconfig.json --noEmit",
     "sync:projects": "node scripts/sync-projects.mjs",
+    "test": "node --test",
+    "validate:data": "node scripts/validate-projects.mjs",
     "deploy": "npm run sync:projects && npm run build && wrangler deploy"
   },
   "dependencies": {

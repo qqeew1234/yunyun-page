@@ -39,6 +39,12 @@ jobs:
       - name: Run Worker typecheck
         run: npm run check:worker
 
+      - name: Run unit tests
+        run: npm test
+
+      - name: Validate projects data
+        run: npm run validate:data
+
       - name: Build static site
         run: npm run build
         env:

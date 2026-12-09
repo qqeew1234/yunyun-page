@@ -15,45 +15,52 @@
   "manualProjects": [],
   "overrides": {
     "derm": {
-      "id": "derm",
       "name": "진짜 피부과 찾기",
       "description": "건강보험심사평가원 공공데이터 기반 피부과 전문의 의원 위치·지도 검색 서비스",
       "url": "https://derm.yunyun.page",
       "category": "생활 · 의료",
-      "platforms": ["Web", "PWA"],
+      "platforms": [
+        "Web",
+        "PWA"
+      ],
       "status": "live",
       "icon": "https://derm.yunyun.page/app-icon.png",
       "order": 1
     },
     "feedlog": {
-      "id": "feedlog",
       "name": "FeedLog",
       "description": "전문 분야의 심층 기술 노트(Note)와 업계 동향(News)을 타임라인으로 축적하는 퍼블릭 지식 아카이브",
       "url": "https://feedlog.yunyun.page",
       "category": "아카이브 · 콘텐츠",
-      "platforms": ["Web", "RSS"],
+      "platforms": [
+        "Web",
+        "RSS"
+      ],
       "status": "live",
       "icon": "https://feedlog.yunyun.page/favicon.svg",
       "order": 2
     },
     "sundaynotification": {
-      "id": "sundaynotification",
       "name": "일요일 요정",
       "description": "이번 주 썬데이 메이플 이벤트 소식과 푸시 알림을 한눈에 확인하는 주간 알리미",
       "url": "https://sundaynotification.yunyun.page",
       "category": "게임 · 알림",
-      "platforms": ["Web", "PWA"],
+      "platforms": [
+        "Web",
+        "PWA"
+      ],
       "status": "live",
       "icon": "https://sundaynotification.yunyun.page/favicon.png",
       "order": 3
     },
     "ai": {
-      "id": "ai",
       "name": "지능 업데이트",
       "description": "개발자와 일반 직장인을 위한 노이즈 제로 실시간 AI 공식 업데이트·패치노트 트래커",
       "url": "https://ai.yunyun.page",
       "category": "AI · 트래커",
-      "platforms": ["Web"],
+      "platforms": [
+        "Web"
+      ],
       "status": "live",
       "icon": "https://ai.yunyun.page/favicon.svg",
       "order": 4

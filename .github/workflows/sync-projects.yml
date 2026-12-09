@@ -38,16 +38,7 @@ jobs:
           ROOT_DOMAIN: ${{ vars.ROOT_DOMAIN }}
 
       - name: Verify live DNS sync succeeded
-        run: |
-          node -e "
-            const fs = require('node:fs');
-            const data = JSON.parse(fs.readFileSync('public/projects.json', 'utf8'));
-            if (data.source !== 'cloudflare-dns' || !Array.isArray(data.projects) || data.projects.length === 0) {
-              console.error('Unexpected sync payload:', { source: data.source, count: data.projects?.length });
-              process.exit(1);
-            }
-            console.log('Verified payload:', { source: data.source, count: data.projects.length, updatedAt: data.updatedAt });
-          "
+        run: npm run validate:data -- --live
 
       - name: Upload projects.json to Cloudflare KV
         run: npx wrangler kv key put "projects.json" --path="public/projects.json" --namespace-id="${{ vars.PROJECTS_KV_NAMESPACE_ID }}" --remote
