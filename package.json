@@ -13,7 +13,9 @@
     "sync:projects": "node scripts/sync-projects.mjs",
     "test": "node --test",
     "validate:data": "node scripts/validate-projects.mjs",
-    "deploy": "npm run sync:projects && npm run build && wrangler deploy"
+    "validate:build": "node scripts/validate-build.mjs",
+    "verify": "npm run check && npm run check:worker && npm test && npm run validate:data && npm run build && npm run validate:build",
+    "deploy": "npm run sync:projects && npm run verify && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.6",

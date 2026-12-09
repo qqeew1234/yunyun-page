@@ -346,6 +346,37 @@ const bizData = {
           <div id="orbit-indicators" class="flex items-center justify-center gap-1" role="group" aria-label="서비스 선택"></div>
           <p id="orbit-hint" class="text-[11px] ui-ink-muted tracking-tight">드래그 또는 ← → 키로 궤도 탐색</p>
         </div>
+
+        <!-- No-JS 폴백: 스크립트 없이도 모든 서비스에 접근할 수 있게 서버 렌더링 목록을 둔다 -->
+        <noscript>
+          <div class="hero-readable mt-6 w-full max-w-2xl">
+            <ul class="flex flex-col gap-2">
+              {
+                services.map((svc) => (
+                  <li>
+                    <a
+                      href={svc.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="ui-surface-strong block rounded-2xl px-4 py-3"
+                    >
+                      <span class="font-semibold ui-ink">{svc.name.ko}</span>
+                      <span class="ui-ink-sub block text-sm">{svc.description.ko}</span>
+                      <span class="font-mono text-xs ui-ink-muted">{svc.domain}</span>
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+            <p class="mt-3 text-xs ui-ink-muted">인터랙티브 궤도 탐색은 JavaScript가 필요하지만, 위 목록으로 모든 서비스를 이용할 수 있습니다.</p>
+          </div>
+        </noscript>
+
+        {
+          services.length === 0 && (
+            <p class="mt-6 text-sm ui-ink-sub">표시할 서비스가 없습니다. 잠시 후 다시 확인해 주세요.</p>
+          )
+        }
       </section>
       </div>
 

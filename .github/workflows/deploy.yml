@@ -50,6 +50,9 @@ jobs:
         env:
           PUBLIC_ADSENSE_ID: ${{ vars.PUBLIC_ADSENSE_ID }}
 
+      - name: Validate build output (CSP/SEO/No-JS)
+        run: npm run validate:build
+
       - name: Deploy to Cloudflare Workers
         if: github.event_name != 'pull_request'
         run: npx wrangler deploy

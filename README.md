@@ -8,7 +8,7 @@ Cloudflare Workers + Static Assets + KV + GitHub Actions 기반으로 운영되�
 - **메인 허브 런처 (`/`)**: `projects.json` 기반 서비스 카드 그리드, 플랫폼 필터, 공식 사업자 요약
 - **공통 위젯 (`/nav.js`)**: Shadow DOM 기반 우측 상단 와플 앱 스위처 Web Component
 - **중앙 데이터 (`/projects.json`)**: 매일 KST 00:00(`0 15 * * *`) GitHub Actions 스케줄(`.github/workflows/sync-projects.yml`)로 Cloudflare DNS 레코드를 조회해 KV(`PROJECTS_KV`)를 자동 갱신
-- **자동 배포 (`.github/workflows/deploy.yml`)**: `master` 브랜치 푸시 시 Astro/Worker 타입 검사·빌드 후 Cloudflare Workers로 자동 배포
+- **자동 배포 (`.github/workflows/deploy.yml`)**: `master` 브랜치 푸시 시 Astro/Worker 타입 검사·단위 테스트·데이터/빌드 검증 후 Cloudflare Workers로 자동 배포
 
 ## 로컬 명령어
 
@@ -25,6 +25,16 @@ npm run dev
 # 타입 및 Astro / Worker 검사
 npm run check
 npm run check:worker
+
+# 단위 테스트 (node:test, 외부 의존성 없음)
+npm test
+
+# 프로젝트 데이터 스키마 검증 / 빌드 산출물 검증 (CSP 해시·SEO·No-JS 폴백)
+npm run validate:data
+npm run validate:build
+
+# 전체 검증: 타입 검사 + 테스트 + 데이터 검증 + 빌드 + 빌드 검증
+npm run verify
 
 # 프로덕션 빌드 (dist/ 생성)
 npm run build
