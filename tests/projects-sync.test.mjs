@@ -82,6 +82,30 @@ describe('buildProjectsPayload', () => {
     assert.deepEqual(payload.projects[0].platforms, ['Web']);
   });
 
+  test('override의 tags/shortName이 페이로드에 전달되고, 없으면 생략된다', async () => {
+    const registry = {
+      ...baseRegistry,
+      overrides: {
+        svc: {
+          name: '공식 이름',
+          order: 1,
+          tags: ['의료', '지도'],
+          shortName: { ko: '공식 이름', en: 'Official' },
+        },
+      },
+    };
+    const payload = await buildProjectsPayload({
+      dnsRecords: dns,
+      registry,
+    });
+    assert.deepEqual(payload.projects[0].tags, ['의료', '지도']);
+    assert.deepEqual(payload.projects[0].shortName, { ko: '공식 이름', en: 'Official' });
+
+    const plain = await buildProjectsPayload({ dnsRecords: dns, registry: baseRegistry });
+    assert.equal('tags' in plain.projects[0], false);
+    assert.equal('shortName' in plain.projects[0], false);
+  });
+
   test('override가 없으면 주입된 metaFetcher 결과를 사용한다', async () => {
     const payload = await buildProjectsPayload({
       dnsRecords: [{ type: 'A', name: 'svc.yunyun.page', content: '1.1.1.1' }],

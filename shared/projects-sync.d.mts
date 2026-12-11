@@ -11,6 +11,8 @@ export interface ProjectItem {
   status: ProjectStatus;
   icon: string;
   order: number;
+  tags?: string[];
+  shortName?: { ko: string; en: string };
 }
 
 export interface ProjectsPayload {

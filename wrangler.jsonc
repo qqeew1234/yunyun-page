@@ -6,15 +6,11 @@
   "compatibility_flags": ["global_fetch_strictly_public"],
   "workers_dev": false,
   "preview_urls": false,
-  "vars": {
-    "CLOUDFLARE_ZONE_ID": "517ca4256d0c953da96d0721a07eb2e4",
-    "ROOT_DOMAIN": "yunyun.page"
-  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/projects.json", "/api/cron/sync"]
+    "run_worker_first": ["/projects.json"]
   },
   "kv_namespaces": [
     {

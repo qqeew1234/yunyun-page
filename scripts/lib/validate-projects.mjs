@@ -42,6 +42,18 @@ function validateProjectFields(project, label, errors) {
   if (!icon || icon.protocol !== 'https:') {
     errors.push(`${label}.icon이 https URL이 아닙니다: ${String(project.icon)}`);
   }
+  if (project.tags !== undefined) {
+    if (!Array.isArray(project.tags) || !project.tags.every(isNonEmptyString)) {
+      errors.push(`${label}.tags가 비어 있지 않은 문자열 배열이 아닙니다.`);
+    }
+  }
+  if (project.shortName !== undefined) {
+    const sn = project.shortName;
+    const ok = typeof sn === 'string'
+      ? isNonEmptyString(sn)
+      : sn && typeof sn === 'object' && isNonEmptyString(sn.ko) && isNonEmptyString(sn.en);
+    if (!ok) errors.push(`${label}.shortName이 {ko,en} 문자열 쌍이 아닙니다.`);
+  }
 }
 
 export function validateProjectsData({ registry, generated, publicProjects, requireLive = false }) {

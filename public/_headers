@@ -15,6 +15,16 @@
 /favicon.ico
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
+/favicon.svg
+  Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/logo-mark.svg
+  Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
 /apple-touch-icon.png
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 

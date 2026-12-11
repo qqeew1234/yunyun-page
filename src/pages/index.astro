@@ -1,8 +1,15 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import BrandMark from '../components/BrandMark.astro';
 import { BUSINESS, SITE } from '../config/site';
 import projectsData from '../data/projects.generated.json';
 import { resolveServiceStatus } from '../scripts/service-status.js';
+import {
+  DEFAULT_NODE_COLOR,
+  deriveCategoryTokens,
+  deriveShortName,
+  deriveTags,
+} from '../scripts/neural-hub/adapter.js';
 import '../styles/celestial.css';
 
 type Localized = { ko: string; en: string };
@@ -12,12 +19,17 @@ type StatusTone = 'active' | 'inactive' | 'standby' | 'error';
 interface CelestialService {
   id: string;
   name: Localized;
+  shortName: Localized;
   category: Localized;
+  categoryTokens: Array<{ ko: string; en: string }>;
+  tags: string[];
   status: Localized;
   statusTone: StatusTone;
   description: Localized;
   domain: string;
   url: string;
+  platforms: string[];
+  nodeColor: string;
   iconClass: string;
   iconSvg: string;
 }
@@ -35,37 +47,123 @@ const ICONS = {
 
 const SERVICE_META: Record<
   string,
-  { nameEn: string; categoryEn: string; descriptionEn: string; iconClass: string; icon: string }
+  {
+    nameEn: string;
+    shortName: Localized;
+    categoryEn: string;
+    descriptionEn: string;
+    tags: string[];
+    nodeColor: string;
+    iconClass: string;
+    icon: string;
+  }
 > = {
   derm: {
     nameEn: 'Dermatology Finder',
+    shortName: { ko: '피부과 찾기', en: 'Derm Finder' },
     categoryEn: 'Health · Local',
     descriptionEn:
       'Map and location search for board-certified dermatology clinics powered by HIRA public data.',
+    tags: ['의료', '지도', '공공데이터', 'pwa'],
+    nodeColor: '#f97316',
     iconClass: 'svc-icon--derm',
     icon: ICONS.derm,
   },
   feedlog: {
     nameEn: 'FeedLog',
+    shortName: { ko: 'FeedLog', en: 'FeedLog' },
     categoryEn: 'Archive · Content',
     descriptionEn:
       'Public knowledge archive collecting technical notes and industry news along a timeline.',
+    tags: ['콘텐츠', '아카이브', '기술노트', 'rss'],
+    nodeColor: '#d97706',
     iconClass: 'svc-icon--feedlog',
     icon: ICONS.feedlog,
   },
   sundaynotification: {
     nameEn: 'Sunday Fairy',
+    shortName: { ko: '일요일 요정', en: 'Sunday' },
     categoryEn: 'Gaming · Alerts',
     descriptionEn: 'Weekly alert hub for Sunday Maple events and push notifications at a glance.',
+    tags: ['게임', '알림', '메이플', 'pwa'],
+    nodeColor: '#f59e0b',
     iconClass: 'svc-icon--sunday',
     icon: ICONS.sunday,
   },
-  ai: {
-    nameEn: 'AI Patch Tracker',
+  'valuerate-ai': {
+    nameEn: 'Verified Value AI Hub',
+    shortName: { ko: '저비용 AI 허브', en: 'ValueRate AI' },
+    categoryEn: 'AI · Pricing',
+    descriptionEn:
+      'Directory comparing verified low-cost AI routers and value AI models against primary official sources.',
+    tags: ['ai', '가격비교', '가성비', '라우터', '모델'],
+    nodeColor: '#38bdf8',
+    iconClass: 'svc-icon--default',
+    icon: ICONS.ai,
+  },
+  maplepatch: {
+    nameEn: 'Maple Patch Notes',
+    shortName: { ko: '메이플 패치', en: 'Maple Patch' },
+    categoryEn: 'Gaming · Patch Notes',
+    descriptionEn: 'Summaries of key changes and rewards from MapleStory update patch notes.',
+    tags: ['게임', '메이플스토리', '패치노트', '업데이트'],
+    nodeColor: '#a78bfa',
+    iconClass: 'svc-icon--default',
+    icon: ICONS.feedlog,
+  },
+  dotway: {
+    nameEn: 'DotWay',
+    shortName: { ko: 'DotWay', en: 'DotWay' },
+    categoryEn: 'Finance · Investing',
+    descriptionEn:
+      'Instant USD ETF allocation and bond hold-vs-switch calculator grounded in the latest FOMC Dot Plot and US Treasury yields.',
+    tags: ['금융', 'etf', '채권', '포트폴리오'],
+    nodeColor: '#34d399',
+    iconClass: 'svc-icon--default',
+    icon: ICONS.ai,
+  },
+  honestfruit: {
+    nameEn: 'HonestFruit',
+    shortName: { ko: 'HonestFruit', en: 'HonestFruit' },
+    categoryEn: 'Tech · Specs',
+    descriptionEn:
+      'Compares official Apple device specifications with verified measured values — never filling unconfirmed values with zeros or guesses.',
+    tags: ['it', '기기', '스펙', 'apple', '공식사양'],
+    nodeColor: '#fbbf24',
+    iconClass: 'svc-icon--default',
+    icon: ICONS.ai,
+  },
+  pulse: {
+    nameEn: 'Pulse',
+    shortName: { ko: 'Pulse', en: 'Pulse' },
     categoryEn: 'AI · Tracker',
     descriptionEn:
-      'Zero-noise real-time tracker of official AI release notes for builders and everyday users.',
-    iconClass: 'svc-icon--ai',
+      'Signal-first tracker for official AI releases, SDK updates, and industry signals from OpenAI, Anthropic, Google, Cursor, Ollama, and more.',
+    tags: ['ai', '릴리즈', 'sdk', '트래커'],
+    nodeColor: '#22d3ee',
+    iconClass: 'svc-icon--default',
+    icon: ICONS.ai,
+  },
+  tempus: {
+    nameEn: 'Tempus',
+    shortName: { ko: 'Tempus', en: 'Tempus' },
+    categoryEn: 'Lifestyle · Weather',
+    descriptionEn:
+      'Interactive web experience where the sky and atmosphere move with your local time, sun altitude, and weather.',
+    tags: ['생활', '날씨', '하늘', '실시간'],
+    nodeColor: '#60a5fa',
+    iconClass: 'svc-icon--default',
+    icon: ICONS.ai,
+  },
+  valueprism: {
+    nameEn: 'Value Prism',
+    shortName: { ko: 'Value Prism', en: 'Value Prism' },
+    categoryEn: 'Finance · Investing',
+    descriptionEn:
+      'Tracks 7 global developed-market value ETFs across 23 MSCI World markets with prices, filings, news, and AI research.',
+    tags: ['금융', 'etf', '밸류', '투자', 'msci'],
+    nodeColor: '#f472b6',
+    iconClass: 'svc-icon--default',
     icon: ICONS.ai,
   },
 };
@@ -82,15 +180,26 @@ function projectDomain(project: { hostname?: string; url: string }): string {
 const services: CelestialService[] = projectsData.projects.map((project) => {
   const meta = SERVICE_META[project.id];
   const resolved = resolveServiceStatus(project.status);
+  const name: Localized = { ko: project.name, en: meta?.nameEn ?? project.name };
+  const category: Localized = { ko: project.category, en: meta?.categoryEn ?? project.category };
+  const platforms: string[] = Array.isArray(project.platforms) ? project.platforms : ['Web'];
   return {
     id: project.id === 'sundaynotification' ? 'sunday' : project.id,
-    name: { ko: project.name, en: meta?.nameEn ?? project.name },
-    category: { ko: project.category, en: meta?.categoryEn ?? project.category },
+    name,
+    shortName: meta?.shortName ?? {
+      ko: deriveShortName(name.ko),
+      en: deriveShortName(name.en),
+    },
+    category,
+    categoryTokens: deriveCategoryTokens(category),
+    tags: meta?.tags ?? deriveTags({ category, platforms }),
     status: resolved.label,
     statusTone: resolved.tone as StatusTone,
     description: { ko: project.description, en: meta?.descriptionEn ?? project.description },
     domain: projectDomain(project),
     url: project.url,
+    platforms,
+    nodeColor: meta?.nodeColor ?? DEFAULT_NODE_COLOR,
     iconClass: meta?.iconClass ?? 'svc-icon--default',
     iconSvg: meta?.icon ?? ICONS.ai,
   };
@@ -180,15 +289,7 @@ const bizData = {
           data-action="scroll-top"
           class="flex items-center gap-3.5 shrink-0"
         >
-          <img
-            src="/icon-192.png"
-            alt=""
-            width="48"
-            height="48"
-            decoding="async"
-            class="w-12 h-12 object-contain shrink-0"
-            aria-hidden="true"
-          />
+          <BrandMark class="w-12 h-12 shrink-0" />
           <span id="brand-title" class="ui-ink font-bold text-2xl sm:text-[26px] tracking-tight whitespace-nowrap">{SITE.name}</span>
         </a>
 
@@ -313,63 +414,89 @@ const bizData = {
         </div>
       </section>
 
-      <!-- 행성형 타원 궤도 공전 스테이지 + 하단 인디케이터 -->
-      <section id="orbit-section" class="my-5 flex-1 flex flex-col items-center justify-center" aria-label="서비스 행성 공전 궤도">
-        <div
-          id="orbit-stage"
-          class="relative w-full h-[340px] sm:h-[372px] select-none cursor-grab active:cursor-grabbing"
-        >
-          <div class="orbit-track pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[78%] max-w-[660px] h-[138px] sm:h-[164px] rounded-[100%]"></div>
-          <div
-            id="orbit-core-btn"
-            class="orbit-core-symbol select-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[24] flex items-center justify-center pointer-events-auto cursor-pointer"
-            role="button"
-            tabindex="0"
-            aria-label="수동 동기화"
-            title="수동 동기화"
-          >
-            <span class="orbit-core-halo absolute w-28 h-28 sm:w-36 sm:h-36 rounded-full"></span>
-            <img
-              src="/icon-192.png"
-              alt=""
-              width="76"
-              height="76"
-              decoding="async"
-              class="orbit-core-img relative w-16 h-16 sm:w-[76px] sm:h-[76px] object-contain"
-            />
+      <!-- 뉴럴 은하수 서비스 허브: 뷰 토글·캔버스·인스펙터·그리드 폴백 -->
+      <section id="neural-hub-section" class="my-5 flex-1 flex flex-col" aria-label="서비스 뉴럴 맵">
+        <div class="hub-toolbar hero-readable">
+          <div class="inline-flex items-center gap-1 shrink-0" role="group" aria-label="보기 모드" id="hub-view-toggle">
+            <button type="button" data-view-mode="neural" aria-pressed="true" class="hub-view-btn hub-view-on">뉴럴 시냅스</button>
+            <button type="button" data-view-mode="galaxy" aria-pressed="false" class="hub-view-btn">은하수 나선</button>
+            <button type="button" data-view-mode="grid" aria-pressed="false" class="hub-view-btn">전체 그리드</button>
           </div>
-          <div id="orbit-nodes" class="relative w-full h-full"></div>
+          <span class="hub-divider" aria-hidden="true"></span>
+          <div id="hub-category-chips" class="flex flex-wrap items-center gap-1.5 min-w-0" role="group" aria-label="카테고리 필터"></div>
+          <input
+            id="hub-search-input"
+            type="search"
+            placeholder="이름·도메인·태그로 검색..."
+            aria-label="서비스 필터 검색"
+            class="hub-search-input"
+          />
         </div>
 
-        <!-- 궤도 인디케이터 및 조작 힌트 -->
-        <div class="hero-readable mt-4 sm:mt-1 flex flex-col items-center gap-2">
-          <div id="orbit-indicators" class="flex items-center justify-center gap-1" role="group" aria-label="서비스 선택"></div>
-          <p id="orbit-hint" class="text-[11px] ui-ink-muted tracking-tight">드래그 또는 ← → 키로 궤도 탐색</p>
+        <div id="neural-layout" class="neural-layout">
+          <div id="neural-stage-wrap" class="neural-stage-wrap">
+            <canvas
+              id="neural-canvas"
+              class="neural-canvas"
+              tabindex="0"
+              role="application"
+              aria-label="서비스 뉴럴 맵. 방향키로 서비스를 선택하고 Enter로 열 수 있습니다. 중앙 로고는 최신 데이터를 다시 불러옵니다."
+            ></canvas>
+            <p id="neural-hint" class="sr-only">노드 드래그 · 클릭 또는 ← → 키로 탐색 · 중앙 로고 = 최신 데이터 조회</p>
+          </div>
+          <aside id="service-inspector" class="ui-surface-strong svc-inspector" aria-label="선택한 서비스 정보"></aside>
         </div>
 
-        <!-- No-JS 폴백: 스크립트 없이도 모든 서비스에 접근할 수 있게 서버 렌더링 목록을 둔다 -->
+        <!-- 그리드 폴백 (B안): SSR 초기 렌더링, JS가 언어·필터에 맞게 다시 그린다 -->
+        <div id="service-grid" class="svc-grid" hidden>
+          {
+            services.map((svc) => (
+              <a
+                href={svc.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-service-link
+                data-svc-id={svc.id}
+                data-status={svc.statusTone}
+                class="svc-grid-card group"
+              >
+                <div class="flex items-start justify-between gap-2.5">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class:list={['w-10 h-10 rounded-xl svc-icon flex items-center justify-center shrink-0', svc.iconClass]} set:html={svc.iconSvg} />
+                    <div class="min-w-0">
+                      <div class="text-[11px] ui-ink-muted truncate">{svc.category.ko}</div>
+                      <h3 class="text-base font-bold ui-ink tracking-tight truncate">{svc.name.ko}</h3>
+                    </div>
+                  </div>
+                  <span class="status-lifecycle-chip shrink-0 mt-1" data-status={svc.statusTone}>{svc.status.ko}</span>
+                </div>
+                <p class="mt-3 text-[13px] ui-ink-sub leading-relaxed line-clamp-2">{svc.description.ko}</p>
+                <div class="mt-4 pt-3.5 border-t ui-divider flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-mono ui-ink-muted truncate">{svc.domain}</span>
+                  <span class="text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 ui-ink-sub">열기 ↗</span>
+                </div>
+              </a>
+            ))
+          }
+        </div>
+
+        <!-- No-JS 폴백: 그리드(SSR)를 노출하고 캔버스/툴바를 숨긴다. 숨은 목록은 빌드 검증용 링크 보존 -->
         <noscript>
-          <div class="hero-readable mt-6 w-full max-w-2xl">
-            <ul class="flex flex-col gap-2">
-              {
-                services.map((svc) => (
-                  <li>
-                    <a
-                      href={svc.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="ui-surface-strong block rounded-2xl px-4 py-3"
-                    >
-                      <span class="font-semibold ui-ink">{svc.name.ko}</span>
-                      <span class="ui-ink-sub block text-sm">{svc.description.ko}</span>
-                      <span class="font-mono text-xs ui-ink-muted">{svc.domain}</span>
-                    </a>
-                  </li>
-                ))
-              }
-            </ul>
-            <p class="mt-3 text-xs ui-ink-muted">인터랙티브 궤도 탐색은 JavaScript가 필요하지만, 위 목록으로 모든 서비스를 이용할 수 있습니다.</p>
-          </div>
+          <style>
+            #service-grid { display: grid !important; }
+            #neural-layout, .hub-toolbar { display: none !important; }
+          </style>
+          <ul class="hidden">
+            {
+              services.map((svc) => (
+                <li>
+                  <a href={svc.url} target="_blank" rel="noopener noreferrer">
+                    {svc.name.ko} — {svc.domain}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
         </noscript>
 
         {
@@ -410,33 +537,6 @@ const bizData = {
         </div>
       </div>
 
-      <!-- 수동 동기화 오버레이 (중앙 로고 클릭 시) -->
-      <div
-        id="sync-modal"
-        class="sync-stage-overlay hidden absolute inset-0 z-[80] flex-col items-center justify-center px-4 py-8"
-        role="dialog"
-        aria-modal="true"
-        aria-label="수동 동기화"
-      >
-        <div class="sync-card">
-          <div class="sync-head">
-            <span class="sync-title">수동 동기화</span>
-            <button type="button" class="sync-close" data-action="close-sync" aria-label="닫기">ESC</button>
-          </div>
-          <form id="sync-form" class="sync-form">
-            <input
-              id="sync-input"
-              type="password"
-              class="sync-input"
-              placeholder="비밀번호 입력"
-              autocomplete="off"
-              aria-label="동기화 비밀번호"
-            />
-            <button type="submit" id="sync-submit" class="sync-submit">동기화</button>
-          </form>
-          <div id="sync-status" class="sync-status" aria-live="polite"></div>
-        </div>
-      </div>
     </div>
 
     <!-- 하단 풀-와이드 반투명 독 -->
@@ -478,122 +578,5 @@ const bizData = {
 
   <script src="../scripts/hub.js"></script>
 
-  <style>
-    .sync-stage-overlay {
-      background: rgba(3, 8, 20, 0.55);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-    }
-    .sync-card {
-      width: min(360px, 100%);
-      box-sizing: border-box;
-      padding: 16px;
-      border-radius: 20px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(20, 24, 33, 0.72);
-      backdrop-filter: blur(24px) saturate(1.4);
-      -webkit-backdrop-filter: blur(24px) saturate(1.4);
-      box-shadow: 0 24px 56px rgba(3, 8, 20, 0.58);
-      color: #e8f0f8;
-    }
-    .sync-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .sync-title {
-      font-size: 13.5px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-    .sync-close {
-      border: none;
-      background: transparent;
-      color: rgba(226, 232, 240, 0.72);
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      cursor: pointer;
-      min-height: 36px;
-      padding: 8px 10px;
-      border-radius: 8px;
-    }
-    .sync-close:hover,
-    .sync-close:focus-visible {
-      background: rgba(125, 211, 252, 0.08);
-      color: #e8f0f8;
-      outline: none;
-    }
-    .sync-form {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .sync-input {
-      flex: 1;
-      min-width: 0;
-      height: 44px;
-      padding: 0 12px;
-      border: none;
-      border-radius: 10px;
-      background: rgba(148, 163, 184, 0.16);
-      color: #e8f0f8;
-      font-family: inherit;
-      font-size: 12.5px;
-      box-sizing: border-box;
-      outline: none;
-      transition: background-color 0.16s ease, box-shadow 0.16s ease;
-    }
-    .sync-input::placeholder {
-      color: rgba(226, 232, 240, 0.72);
-      opacity: 0.8;
-    }
-    .sync-input:focus {
-      background: rgba(148, 163, 184, 0.22);
-      box-shadow: 0 0 0 2px rgba(125, 211, 252, 0.55);
-    }
-    .sync-submit {
-      height: 44px;
-      padding: 0 14px;
-      border: none;
-      border-radius: 10px;
-      background: rgba(125, 211, 252, 0.16);
-      color: #7dd3fc;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      white-space: nowrap;
-      cursor: pointer;
-      transition: background-color 0.16s ease, opacity 0.16s ease;
-    }
-    .sync-submit:hover:not(:disabled),
-    .sync-submit:focus-visible:not(:disabled) {
-      background: rgba(125, 211, 252, 0.26);
-      outline: none;
-    }
-    .sync-submit:disabled,
-    .sync-input:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-    .sync-status {
-      margin-top: 8px;
-      font-size: 11.5px;
-      line-height: 1.4;
-      color: rgba(226, 232, 240, 0.72);
-      min-height: 0;
-    }
-    .sync-status:empty {
-      display: none;
-    }
-    .sync-status[data-tone="ok"] {
-      color: #10b981;
-    }
-    .sync-status[data-tone="err"] {
-      color: #ef4444;
-    }
-  </style>
+
 </BaseLayout>

@@ -25,7 +25,17 @@
       ],
       "status": "live",
       "icon": "https://derm.yunyun.page/app-icon.png",
-      "order": 1
+      "order": 1,
+      "shortName": {
+        "ko": "피부과 찾기",
+        "en": "Derm Finder"
+      },
+      "tags": [
+        "의료",
+        "지도",
+        "공공데이터",
+        "pwa"
+      ]
     },
     "feedlog": {
       "name": "FeedLog",
@@ -38,7 +48,17 @@
       ],
       "status": "live",
       "icon": "https://feedlog.yunyun.page/favicon.svg",
-      "order": 2
+      "order": 2,
+      "shortName": {
+        "ko": "FeedLog",
+        "en": "FeedLog"
+      },
+      "tags": [
+        "콘텐츠",
+        "아카이브",
+        "기술노트",
+        "rss"
+      ]
     },
     "sundaynotification": {
       "name": "일요일 요정",
@@ -51,19 +71,174 @@
       ],
       "status": "live",
       "icon": "https://sundaynotification.yunyun.page/favicon.png",
-      "order": 3
+      "order": 3,
+      "shortName": {
+        "ko": "일요일 요정",
+        "en": "Sunday"
+      },
+      "tags": [
+        "게임",
+        "알림",
+        "메이플",
+        "pwa"
+      ]
     },
-    "ai": {
-      "name": "지능 업데이트",
-      "description": "개발자와 일반 직장인을 위한 노이즈 제로 실시간 AI 공식 업데이트·패치노트 트래커",
-      "url": "https://ai.yunyun.page",
+    "valuerate-ai": {
+      "name": "검증된 저비용 AI 허브",
+      "description": "검증된 저비용 AI 허브(0% 마크업 라우터·코딩 에이전트)와 가성비 AI 모델을 1차 공식 출처 기준으로 비교·자동 추적하는 디렉토리",
+      "url": "https://valuerate-ai.yunyun.page",
+      "category": "AI · 가격비교",
+      "platforms": [
+        "Web"
+      ],
+      "status": "live",
+      "icon": "https://valuerate-ai.yunyun.page/favicon.ico",
+      "order": 5,
+      "shortName": {
+        "ko": "저비용 AI 허브",
+        "en": "ValueRate AI"
+      },
+      "tags": [
+        "ai",
+        "가격비교",
+        "가성비",
+        "라우터",
+        "모델"
+      ]
+    },
+    "maplepatch": {
+      "name": "메이플 패치 핵심",
+      "description": "메이플스토리 업데이트 패치노트의 핵심 변경과 지급 보상 등을 요약해 보여주는 서비스",
+      "url": "https://maplepatch.yunyun.page",
+      "category": "게임 · 패치노트",
+      "platforms": [
+        "Web"
+      ],
+      "status": "live",
+      "icon": "https://maplepatch.yunyun.page/favicon.ico",
+      "order": 6,
+      "shortName": {
+        "ko": "메이플 패치",
+        "en": "Maple Patch"
+      },
+      "tags": [
+        "게임",
+        "메이플스토리",
+        "패치노트",
+        "업데이트"
+      ]
+    },
+    "dotway": {
+      "name": "DotWay",
+      "description": "FOMC 점도표와 미 국채 금리 기반으로 USD ETF와 채권의 유지·전환을 계산하는 포트폴리오 도구",
+      "url": "https://dotway.yunyun.page",
+      "category": "금융 · 투자",
+      "platforms": [
+        "Web"
+      ],
+      "status": "live",
+      "icon": "https://dotway.yunyun.page/favicon.svg",
+      "order": 7,
+      "shortName": {
+        "ko": "DotWay",
+        "en": "DotWay"
+      },
+      "tags": [
+        "금융",
+        "etf",
+        "채권",
+        "포트폴리오"
+      ]
+    },
+    "honestfruit": {
+      "name": "HonestFruit · 정직한 과일",
+      "description": "Apple 기기의 공식 사양과 출처가 확인된 실측값을 비교합니다. 확인되지 않은 값은 0이나 추정으로 채우지 않습니다.",
+      "url": "https://honestfruit.yunyun.page",
+      "category": "IT · 스펙비교",
+      "platforms": [
+        "Web"
+      ],
+      "status": "live",
+      "icon": "https://honestfruit.yunyun.page/favicon.svg",
+      "order": 8,
+      "shortName": {
+        "ko": "HonestFruit",
+        "en": "HonestFruit"
+      },
+      "tags": [
+        "it",
+        "기기",
+        "스펙",
+        "apple",
+        "공식사양"
+      ]
+    },
+    "pulse": {
+      "name": "Pulse",
+      "description": "OpenAI·Anthropic·Google 등 주요 AI 기업의 공식 릴리즈와 SDK 업데이트를 추적하는 시그널 중심 트래커",
+      "url": "https://pulse.yunyun.page",
       "category": "AI · 트래커",
       "platforms": [
         "Web"
       ],
       "status": "live",
-      "icon": "https://ai.yunyun.page/favicon.svg",
-      "order": 4
+      "icon": "https://pulse.yunyun.page/pulse.svg?v=6",
+      "order": 9,
+      "shortName": {
+        "ko": "Pulse",
+        "en": "Pulse"
+      },
+      "tags": [
+        "ai",
+        "릴리즈",
+        "sdk",
+        "트래커"
+      ]
+    },
+    "tempus": {
+      "name": "Tempus",
+      "description": "현재 위치의 실시간 시각, 태양 고도, 날씨에 따라 하늘과 대기가 살아 움직이는 인터렉티브 웹 경험 Tempus",
+      "url": "https://tempus.yunyun.page",
+      "category": "생활 · 날씨",
+      "platforms": [
+        "Web"
+      ],
+      "status": "live",
+      "icon": "https://tempus.yunyun.page/tempus-logo.png",
+      "order": 10,
+      "shortName": {
+        "ko": "Tempus",
+        "en": "Tempus"
+      },
+      "tags": [
+        "생활",
+        "날씨",
+        "하늘",
+        "실시간"
+      ]
+    },
+    "valueprism": {
+      "name": "Value Prism",
+      "description": "23개 MSCI 선진국 시장의 글로벌 가치주 ETF 7종을 추적해 가격·공시·뉴스와 AI 분석을 제공하는 서비스",
+      "url": "https://valueprism.yunyun.page",
+      "category": "금융 · 투자",
+      "platforms": [
+        "Web"
+      ],
+      "status": "live",
+      "icon": "https://valueprism.yunyun.page/favicon.svg",
+      "order": 11,
+      "shortName": {
+        "ko": "Value Prism",
+        "en": "Value Prism"
+      },
+      "tags": [
+        "금융",
+        "etf",
+        "밸류",
+        "투자",
+        "msci"
+      ]
     }
   }
 }

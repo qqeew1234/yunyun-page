@@ -153,6 +153,8 @@ export async function buildProjectsPayload(options) {
         status: override.status ?? 'live',
         icon: override.icon ?? `https://${hostname}/favicon.ico`,
         order: typeof override.order === 'number' ? override.order : 50,
+        ...(Array.isArray(override.tags) ? { tags: override.tags } : {}),
+        ...(override.shortName ? { shortName: override.shortName } : {}),
       });
       seenIds.add(id);
       continue;

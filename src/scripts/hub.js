@@ -1,5 +1,12 @@
-import { formatClock, getInterpolatedSky, getStaticBodyProgress, lerp } from './hub-sky.js';
+import { formatClock, getInterpolatedSky, getStaticBodyProgress } from './hub-sky.js';
 import { resolveServiceStatus } from './service-status.js';
+import { collectPrimaryCategoryTokens, ensureNeuralFields, visibleServices } from './neural-hub/adapter.js';
+import { buildSynapses, neighborsOf } from './neural-hub/buildSynapses.js';
+import { NeuralLayoutEngine, DEFAULT_PHYSICS } from './neural-hub/layoutEngine.js';
+import { PulseEngine } from './neural-hub/pulseEngine.js';
+import { NeuralCanvasRenderer } from './neural-hub/neuralCanvas.js';
+import { renderInspectorHTML } from './neural-hub/inspector.js';
+import { renderServiceGridHTML } from './neural-hub/serviceGrid.js';
 
 const STORAGE_KEY = 'yunyun_hub_prefs_v1';
 
@@ -70,6 +77,20 @@ const I18N = {
     observedCount: (n) => `관측된 서비스 ${n}개`,
     orbitAria: '서비스 행성 공전 궤도',
     orbitHint: '드래그 또는 ← → 키로 궤도 탐색',
+    viewNeural: '뉴럴 시냅스',
+    viewGalaxy: '은하수 나선',
+    viewGrid: '전체 그리드',
+    categoryAll: '전체',
+    hubSearchPlaceholder: '이름·도메인·태그로 검색...',
+    hubAria: '서비스 뉴럴 맵',
+    hubHint: '노드 드래그 · 클릭 또는 ← → 키로 탐색 · 중앙 로고 = 최신 데이터 조회',
+    canvasAria: '서비스 뉴럴 맵. 방향키로 서비스를 선택하고 Enter로 열 수 있습니다. 중앙 로고는 최신 데이터를 다시 불러옵니다.',
+    connected: '연결된 서비스',
+    independentService: '독립 관측 서비스 · 중앙 코어와 직결됨',
+    emptyHint: '노드를 선택하면 서비스 정보가 여기에 표시됩니다.',
+    reasonEmbedding: '임베딩 유사도',
+    reasonTag: '태그 유사도',
+    reasonCategory: '카테고리 유사도',
     openBtn: '열기',
     detailBtn: '자세히',
     closeDetailBtn: '닫기',
@@ -90,7 +111,10 @@ const I18N = {
     toastOpen: (name, domain) => `${name} (${domain}) 새 탭에서 열기`,
     toastRealtime: '실시간 하늘로 돌아갔습니다',
     toastCopied: (email) => `${email} 주소를 복사했습니다`,
-    toastLangSwitched: '한국어로 전환되었습니다'
+    toastLangSwitched: '한국어로 전환되었습니다',
+    coreSyncing: '최신 서비스 목록 조회 중...',
+    coreSyncDone: (label, count) => `최신 동기화 완료 · ${label} KST · 서비스 ${count}개 관측`,
+    coreSyncFailed: '최신 목록 조회에 실패했습니다'
   },
   en: {
     docTitle: 'YunYun · Service Hub',
@@ -119,6 +143,20 @@ const I18N = {
     observedCount: (n) => `${n} services observed`,
     orbitAria: 'Service planet orbit stage',
     orbitHint: 'Drag or press ← → keys to explore orbit',
+    viewNeural: 'Neural Synapse',
+    viewGalaxy: 'Milky Way Spiral',
+    viewGrid: 'All Services',
+    categoryAll: 'All',
+    hubSearchPlaceholder: 'Search by name, domain, or tag...',
+    hubAria: 'Service neural map',
+    hubHint: 'Drag nodes · click or ← → to explore · center logo = refresh',
+    canvasAria: 'Service neural map. Use arrow keys to select a service and Enter to open it. The center logo refreshes the latest services.',
+    connected: 'Connected services',
+    independentService: 'Independent service · linked to the hub core',
+    emptyHint: 'Select a node to see service details here.',
+    reasonEmbedding: 'Embedding similarity',
+    reasonTag: 'Tag similarity',
+    reasonCategory: 'Category similarity',
     openBtn: 'Open',
     detailBtn: 'Details',
     closeDetailBtn: 'Close',
@@ -139,7 +177,10 @@ const I18N = {
     toastOpen: (name, domain) => `Opening ${name} (${domain})`,
     toastRealtime: 'Returned to real-time sky',
     toastCopied: (email) => `Copied ${email}`,
-    toastLangSwitched: 'Switched to English'
+    toastLangSwitched: 'Switched to English',
+    coreSyncing: 'Fetching the latest services...',
+    coreSyncDone: (label, count) => `Synced · ${label} KST · ${count} services observed`,
+    coreSyncFailed: 'Failed to fetch the latest services'
   }
 };
 
@@ -155,8 +196,13 @@ const state = {
   autoOrbit: true,
   panelOpen: false,
   searchOpen: false,
-  syncOpen: false
+  viewMode: null,
+  categoryFilter: 'all',
+  hubQuery: '',
+  selectedId: null
 };
+
+const VIEW_MODES = ['neural', 'galaxy', 'grid'];
 
 const runtime = {
   lastTs: 0,
@@ -189,7 +235,13 @@ const runtime = {
   simTime: 0,
     cards: [],
     sonarRings: [],
-    cachedEls: null
+    cachedEls: null,
+    neuralGraph: null,
+    neuralSignature: '',
+    neuralRenderer: null,
+    galaxyTime: 0,
+    reducedMotion: false,
+    coreImage: null
 };
 
 let toastTimer = null;
@@ -219,6 +271,7 @@ function loadPreferences() {
     if (typeof saved.atmosphere === 'boolean') state.atmosphere = saved.atmosphere;
     if (typeof saved.mouseLight === 'boolean') state.mouseLight = saved.mouseLight;
     if (typeof saved.autoOrbit === 'boolean') state.autoOrbit = saved.autoOrbit;
+    if (VIEW_MODES.includes(saved.viewMode)) state.viewMode = saved.viewMode;
   } else {
     try {
       const browserLang = (navigator.language || '').toLowerCase();
@@ -230,6 +283,7 @@ function loadPreferences() {
   // reduced-motion 설정은 저장된 모션 설정보다 우선해 이번 세션 기본값을 끈다 (천체 패널에서 재개 가능)
   try {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      runtime.reducedMotion = true;
       state.moveBodies = false;
       state.atmosphere = false;
       state.mouseLight = false;
@@ -245,7 +299,8 @@ function savePreferences() {
       moveBodies: state.moveBodies,
       atmosphere: state.atmosphere,
       mouseLight: state.mouseLight,
-      autoOrbit: state.autoOrbit
+      autoOrbit: state.autoOrbit,
+      viewMode: state.viewMode
     }));
   } catch (e) {}
 }
@@ -363,10 +418,21 @@ function applyLanguageUI() {
     heroCount.innerHTML = `<span>${pack.observedCount(count)}</span>`;
   }
 
-  const orbitSec = document.getElementById('orbit-section');
-  if (orbitSec) orbitSec.setAttribute('aria-label', pack.orbitAria);
+  const hubSec = document.getElementById('neural-hub-section');
+  if (hubSec) hubSec.setAttribute('aria-label', pack.hubAria);
 
-  setText('orbit-hint', pack.orbitHint);
+  setText('neural-hint', pack.hubHint);
+
+  const viewLabels = { neural: pack.viewNeural, galaxy: pack.viewGalaxy, grid: pack.viewGrid };
+  document.querySelectorAll('[data-view-mode]').forEach((btn) => {
+    btn.textContent = viewLabels[btn.dataset.viewMode] || btn.textContent;
+  });
+  const hubSearch = document.getElementById('hub-search-input');
+  if (hubSearch) hubSearch.placeholder = pack.hubSearchPlaceholder;
+  const neuralCanvasEl = document.getElementById('neural-canvas');
+  if (neuralCanvasEl) {
+    neuralCanvasEl.setAttribute('aria-label', pack.canvasAria);
+  }
   setText('footer-heading', pack.footerHeading);
 
   const footerGrid = document.getElementById('footer-grid');
@@ -406,134 +472,261 @@ function applyLanguageUI() {
     `;
   }
 
+  renderNeuralHub();
   updateSkyStatusBadge();
   syncControlsUI();
 }
 
-function renderOrbitIndicators() {
-  const box = document.getElementById('orbit-indicators');
-  if (!box) return;
-  const lang = state.lang;
-  box.innerHTML = SERVICES.map((svc, idx) => {
-    const name = svc.name[lang] || svc.name.ko;
-    const isFront = idx === runtime.frontIndex;
-    return `
-      <button type="button"
-              data-dot-idx="${idx}"
-              aria-current="${isFront ? 'true' : 'false'}"
-              aria-label="${escapeHtml(name)}"
-              title="${escapeHtml(name)}"
-              class="orbit-dot"><span class="orbit-dot-pip" aria-hidden="true"></span></button>
-    `;
-  }).join('');
-}
-
-function renderStatusIndicator(statusTone, label) {
-  const tone = statusTone === 'inactive' || statusTone === 'standby' || statusTone === 'error'
-    ? statusTone
-    : 'active';
-  const safeLabel = escapeHtml(String(label || (tone === 'active' ? '관측 중' : '비관측')));
-  const inner = tone === 'active'
-    ? `
-      <circle class="sonar-halo" cx="12" cy="12" r="5"></circle>
-      <circle class="sonar-ring" cx="12" cy="12" r="3.2" fill="none" stroke-width="1.35"></circle>
-      <circle class="sonar-core" cx="12" cy="12" r="2.75"></circle>
-    `
-    : `
-      <circle class="sonar-ring-static" cx="12" cy="12" r="6.8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3.2 2.8" stroke-linecap="round"></circle>
-      <circle class="sonar-core-static" cx="12" cy="12" r="2.1" fill="currentColor"></circle>
-    `;
-  const indicator = `
-    <span class="status-sonar" data-status="${tone}" role="img" aria-label="${safeLabel}" title="${safeLabel}">
-      <svg viewBox="0 0 24 24" width="100%" height="100%" overflow="visible" aria-hidden="true">${inner}</svg>
-    </span>
-  `;
-  if (tone === 'active') {
-    return `<span class="mt-0.5 inline-flex items-center shrink-0">${indicator}</span>`;
+function getNeuralRenderer() {
+  if (runtime.neuralRenderer) return runtime.neuralRenderer;
+  const canvas = cacheElements().neuralCanvas;
+  if (!canvas) return null;
+  if (!runtime.coreImage) {
+    const img = new Image();
+    img.src = '/logo-mark.svg';
+    runtime.coreImage = img;
   }
-  return `
-    <span class="mt-0.5 inline-flex items-center gap-1.5 shrink-0" title="${safeLabel}">
-      <span class="status-lifecycle-chip" data-status="${tone}">${safeLabel}</span>
-      ${indicator}
-    </span>
-  `;
+  const renderer = new NeuralCanvasRenderer(canvas, {
+    onSelect: (id) => selectService(id),
+    onCycle: (dir) => cycleSelection(dir),
+    onJumpEdge: (edge) => jumpSelection(edge),
+    onActivateSelected: () => activateSelectedService(),
+    onCoreActivate: () => { handleCoreActivate(); },
+  });
+  renderer.attach();
+  runtime.neuralRenderer = renderer;
+  return renderer;
 }
 
-function renderOrbitNodes() {
-  const wrap = document.getElementById('orbit-nodes');
-  if (!wrap) return;
+function buildNeuralGraph() {
+  const normalized = SERVICES.map((s) => ensureNeuralFields(s));
+  const signature = normalized
+    .map((s) => `${s.id}:${s.shortName?.ko ?? ''}:${s.shortName?.en ?? ''}:${(s.tags ?? []).join(',')}:${s.nodeColor ?? ''}`)
+    .join('|');
+  if (runtime.neuralGraph && runtime.neuralSignature === signature) {
+    runtime.neuralGraph.services = normalized;
+    return runtime.neuralGraph;
+  }
+  const edges = buildSynapses(normalized);
+  const canvasElForAspect = cacheElements().neuralCanvas;
+  const aspect = canvasElForAspect && canvasElForAspect.clientWidth > 0 && canvasElForAspect.clientHeight > 0
+    ? canvasElForAspect.clientWidth / canvasElForAspect.clientHeight
+    : 1.7;
+  const layout = new NeuralLayoutEngine(normalized, edges, DEFAULT_PHYSICS, aspect);
+  layout.preSettle(90);
+  if (state.viewMode === 'galaxy') {
+    for (let i = 0; i < 240; i++) layout.stepGalaxy(1 / 60, 0, -1);
+  }
+  const pulses = new PulseEngine({ maxActive: Math.min(10, Math.max(3, edges.length)) });
+  runtime.neuralGraph = { services: normalized, edges, layout, pulses };
+  runtime.neuralSignature = signature;
+  runtime.observedServiceCount = normalized.length;
+  if (!normalized.some((s) => s.id === state.selectedId)) {
+    state.selectedId = normalized[0]?.id ?? null;
+  }
+  return runtime.neuralGraph;
+}
+
+function filteredHubServices() {
+  if (!runtime.neuralGraph) return [];
+  return visibleServices(runtime.neuralGraph.services, {
+    categoryKey: state.categoryFilter,
+    query: state.hubQuery,
+  });
+}
+
+function syncCanvasView() {
+  const graph = runtime.neuralGraph;
+  const renderer = getNeuralRenderer();
+  if (!graph || !renderer) return;
+  renderer.setView({
+    services: graph.services,
+    edges: graph.edges,
+    layout: graph.layout,
+    pulses: graph.pulses.pulses,
+    selectedId: state.selectedId,
+    visibleIds: new Set(filteredHubServices().map((s) => s.id)),
+    lang: state.lang,
+    reducedMotion: runtime.reducedMotion,
+    coreImage: runtime.coreImage,
+  });
+}
+
+function resizeNeuralCanvas(forceSeparation = false) {
+  const graph = runtime.neuralGraph;
+  const renderer = runtime.neuralRenderer;
+  const canvasEl = cacheElements().neuralCanvas;
+  if (!graph || !renderer || !canvasEl) return false;
+  const w = canvasEl.clientWidth;
+  const h = canvasEl.clientHeight;
+  if (w <= 0 || h <= 0) return false;
+  const changed = renderer.resize(w, h);
+  graph.layout.setAspect(w / h);
+  if (changed || forceSeparation) {
+    graph.layout.applyPixelSeparation(renderer.labelRects(), w, h, {
+      obstacleRect: renderer.coreRect(),
+    });
+  }
+  return changed;
+}
+
+function renderCategoryChips() {
+  const box = cacheElements().hubCategoryChips;
+  const graph = runtime.neuralGraph;
+  if (!box || !graph) return;
   const pack = t();
-  const lang = state.lang;
-
-  if (runtime.frontIndex >= SERVICES.length) runtime.frontIndex = 0;
-
-  wrap.innerHTML = SERVICES.map((svc, idx) => {
-    const name = svc.name[lang] || svc.name.ko;
-    const category = svc.category[lang] || svc.category.ko;
-    const status = svc.status[lang] || svc.status.ko;
-    const description = svc.description[lang] || svc.description.ko;
-    const isFront = idx === runtime.frontIndex;
-
-    return `
-      <article
-        data-idx="${idx}"
-        data-svc-id="${escapeHtml(svc.id)}"
-        data-status="${escapeHtml(svc.statusTone || 'active')}"
-        data-front="${isFront ? 'true' : 'false'}"
-        data-expanded="${runtime.expandedIndex === idx ? 'true' : 'false'}"
-        ${svc.statusTone && svc.statusTone !== 'active' ? `title="${escapeHtml(status)}"` : ''}
-        class="planet-node planet-card absolute left-1/2 top-1/2 w-[min(280px,calc(100vw-2rem))] sm:w-[324px] p-5 rounded-[22px] cursor-pointer">
-        <div class="flex items-start justify-between gap-2.5">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-xl svc-icon ${escapeHtml(svc.iconClass)} flex items-center justify-center shrink-0">
-              ${svc.iconSvg}
-            </div>
-            <div class="min-w-0">
-              <div class="text-[11px] ui-ink-muted truncate">${escapeHtml(category)}</div>
-              <h2 class="text-base font-bold ui-ink tracking-tight truncate">${escapeHtml(name)}</h2>
-            </div>
-          </div>
-          ${renderStatusIndicator(svc.statusTone || 'active', status)}
-        </div>
-
-        <p class="planet-desc mt-3.5 text-[13px] ui-ink-sub leading-relaxed line-clamp-2 min-h-[42px]">
-          ${escapeHtml(description)}
-        </p>
-
-        <div class="mt-4 pt-3.5 border-t ui-divider flex items-center justify-between gap-2">
-          <div class="text-[11px] font-mono ui-ink-muted truncate">${escapeHtml(svc.domain)}</div>
-          <div class="inline-flex items-center gap-2 shrink-0">
-            <button type="button"
-                    data-expand-idx="${idx}"
-                    aria-expanded="${runtime.expandedIndex === idx ? 'true' : 'false'}"
-                    aria-label="${escapeHtml(name)}"
-                    class="card-expand-btn whitespace-nowrap shrink-0">${runtime.expandedIndex === idx ? pack.closeDetailBtn : pack.detailBtn}</button>
-            <a href="https://${escapeHtml(svc.domain)}"
-               target="_blank"
-               rel="noopener noreferrer"
-               data-service-link
-               data-svc-id="${escapeHtml(svc.id)}"
-               class="card-open-btn text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer">
-              <span>${pack.openBtn}</span>
-              <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M7 7h10v10" />
-              </svg>
-            </a>
-          </div>
-        </div>
-      </article>
-    `;
-  }).join('');
-
-  runtime.cards = [...wrap.querySelectorAll('.planet-node')];
-  runtime.sonarRings = [...wrap.querySelectorAll('.status-sonar .sonar-ring')];
-  runtime.observedServiceCount = runtime.cards.length;
-  const heroCount = document.getElementById('hero-count');
-  if (heroCount) {
-    heroCount.innerHTML = `<span>${pack.observedCount(runtime.observedServiceCount)}</span>`;
+  const tokens = collectPrimaryCategoryTokens(graph.services);
+  if (state.categoryFilter !== 'all' && !tokens.some((tok) => tok.key === state.categoryFilter)) {
+    state.categoryFilter = 'all';
   }
-  renderOrbitIndicators();
-  updateOrbit(0, 0);
+  const chip = (key, label) => {
+    const on = state.categoryFilter === key;
+    return `<button type="button" data-category-token="${escapeHtml(key)}" aria-pressed="${on}" class="hub-chip${on ? ' hub-chip-on' : ''}">${escapeHtml(label)}</button>`;
+  };
+  box.innerHTML = chip('all', pack.categoryAll)
+    + tokens.map((tok) => chip(tok.key, state.lang === 'en' ? tok.en : tok.ko)).join('');
+}
+
+function renderInspector() {
+  const el = cacheElements().serviceInspector;
+  const graph = runtime.neuralGraph;
+  if (!el || !graph) return;
+  el.setAttribute('aria-live', 'polite');
+  const pack = t();
+  const svc = graph.services.find((s) => s.id === state.selectedId) ?? null;
+  const neighbors = svc
+    ? neighborsOf(graph.edges, svc.id)
+      .map((n) => ({ svc: graph.services.find((s) => s.id === n.id), weight: n.weight, reason: n.reason }))
+      .filter((n) => n.svc)
+    : [];
+  el.innerHTML = renderInspectorHTML(svc, neighbors, state.lang, {
+    connected: pack.connected,
+    independent: pack.independentService,
+    open: pack.openBtn,
+    emptyHint: pack.emptyHint,
+    reasonLabels: {
+      embedding: pack.reasonEmbedding,
+      tag: pack.reasonTag,
+      category: pack.reasonCategory,
+    },
+  });
+}
+
+function renderServiceGrid() {
+  const el = cacheElements().serviceGrid;
+  const graph = runtime.neuralGraph;
+  if (!el || !graph) return;
+  const pack = t();
+  el.innerHTML = renderServiceGridHTML(graph.services, {
+    lang: state.lang,
+    categoryKey: state.categoryFilter,
+    query: state.hubQuery,
+    strings: { open: pack.openBtn, empty: pack.searchEmpty },
+  });
+}
+
+function applyViewVisibility() {
+  const mode = state.viewMode || 'neural';
+  const els = cacheElements();
+  if (els.neuralLayout) els.neuralLayout.hidden = mode === 'grid';
+  if (els.serviceGrid) els.serviceGrid.hidden = mode !== 'grid';
+  document.querySelectorAll('[data-view-mode]').forEach((btn) => {
+    const on = btn.dataset.viewMode === mode;
+    btn.setAttribute('aria-pressed', String(on));
+    btn.classList.toggle('hub-view-on', on);
+  });
+  if (mode !== 'grid') {
+    requestAnimationFrame(() => {
+      resizeNeuralCanvas(true);
+      syncCanvasView();
+      if (runtime.neuralRenderer) runtime.neuralRenderer.draw(runtime.simTime);
+    });
+  }
+}
+
+function renderNeuralHub() {
+  buildNeuralGraph();
+  renderCategoryChips();
+  renderInspector();
+  renderServiceGrid();
+  applyViewVisibility();
+  syncCanvasView();
+  resizeNeuralCanvas(false);
+  if (state.viewMode !== 'grid' && runtime.neuralRenderer) {
+    runtime.neuralRenderer.draw(runtime.simTime);
+  }
+}
+
+function selectService(id) {
+  const graph = runtime.neuralGraph;
+  if (!graph || !graph.services.some((s) => s.id === id)) return;
+  state.selectedId = id;
+  renderInspector();
+  syncCanvasView();
+  if (runtime.neuralRenderer) runtime.neuralRenderer.draw(runtime.simTime);
+}
+
+function refreshSelectionForFilters() {
+  const visible = filteredHubServices();
+  if (visible.length > 0 && !visible.some((s) => s.id === state.selectedId)) {
+    state.selectedId = visible[0].id;
+  }
+  renderInspector();
+  syncCanvasView();
+}
+
+function cycleSelection(dir) {
+  const visible = filteredHubServices();
+  if (visible.length === 0) return;
+  const idx = visible.findIndex((s) => s.id === state.selectedId);
+  const nextIdx = idx === -1
+    ? (dir > 0 ? 0 : visible.length - 1)
+    : (idx + dir + visible.length) % visible.length;
+  selectService(visible[nextIdx].id);
+}
+
+function jumpSelection(edge) {
+  const visible = filteredHubServices();
+  if (visible.length === 0) return;
+  selectService(edge === 'end' ? visible[visible.length - 1].id : visible[0].id);
+}
+
+function activateSelectedService() {
+  const graph = runtime.neuralGraph;
+  const svc = graph?.services.find((s) => s.id === state.selectedId);
+  if (!svc) return;
+  const url = svc.url || `https://${svc.domain}`;
+  window.open(url, '_blank', 'noopener');
+  notifyServiceOpen(svc.id);
+}
+
+function setViewMode(mode) {
+  if (!VIEW_MODES.includes(mode)) return;
+  state.viewMode = mode;
+  savePreferences();
+  if (mode === 'neural' && runtime.neuralGraph) runtime.neuralGraph.layout.reheat(0.5);
+  applyViewVisibility();
+}
+
+function updateNeural(dt) {
+  const graph = runtime.neuralGraph;
+  const renderer = runtime.neuralRenderer;
+  if (!graph || !renderer || !renderer.view) return;
+  if (state.viewMode === 'grid') return;
+  const reduced = runtime.reducedMotion;
+  const draggedIdx = renderer.getDraggedIndex();
+  if (state.viewMode === 'galaxy') {
+    if (state.autoOrbit && !reduced) runtime.galaxyTime += dt;
+    graph.layout.stepGalaxy(dt, runtime.galaxyTime, draggedIdx);
+  } else {
+    graph.layout.stepNeural(dt, draggedIdx);
+  }
+  graph.pulses.update(dt, graph.edges, !reduced);
+  renderer.view.pulses = graph.pulses.pulses;
+  renderer.view.reducedMotion = reduced;
+  renderer.view.selectedId = state.selectedId;
+  renderer.view.visibleIds = new Set(filteredHubServices().map((s) => s.id));
+  renderer.draw(runtime.simTime);
 }
 
 function cacheElements() {
@@ -544,7 +737,14 @@ function cacheElements() {
       ctx: canvas ? canvas.getContext('2d') : null,
       gradEl: document.getElementById('sky-gradient'),
       lightEl: document.getElementById('mouse-light'),
-      stage: document.getElementById('orbit-stage')
+      stage: document.getElementById('orbit-stage'),
+      neuralCanvas: document.getElementById('neural-canvas'),
+      neuralStageWrap: document.getElementById('neural-stage-wrap'),
+      neuralLayout: document.getElementById('neural-layout'),
+      serviceInspector: document.getElementById('service-inspector'),
+      serviceGrid: document.getElementById('service-grid'),
+      hubCategoryChips: document.getElementById('hub-category-chips'),
+      hubSearchInput: document.getElementById('hub-search-input')
     };
   }
   return runtime.cachedEls;
@@ -750,124 +950,11 @@ function updateMouseLight(dt) {
   el.style.transform = `translate3d(${(runtime.mouseX - 130).toFixed(1)}px, ${(runtime.mouseY - 130).toFixed(1)}px, 0)`;
 }
 
-function updateOrbit(dt, rawDt = dt) {
-  const stage = cacheElements().stage;
-  if (!stage) return;
-  if (runtime.cards.length !== SERVICES.length) {
-    runtime.cards = [...stage.querySelectorAll('.planet-node')];
-  }
-  const cards = runtime.cards;
-  const total = cards.length;
-  if (total === 0) return;
-
-  const step = (Math.PI * 2) / total;
-
-  if (!runtime.isDragging) {
-    if (runtime.targetSnapAngle !== null) {
-      const diff = runtime.targetSnapAngle - runtime.orbitAngle;
-      if (Math.abs(diff) < 0.015) {
-        runtime.orbitAngle = runtime.targetSnapAngle;
-        runtime.targetSnapAngle = null;
-        runtime.orbitVelocity = 0;
-        if (runtime.pendingExpandIndex !== null) {
-          const arrivedIdx = runtime.pendingExpandIndex;
-          runtime.pendingExpandIndex = null;
-          setExpandedCard(arrivedIdx);
-        }
-      } else {
-        runtime.orbitAngle += diff * Math.min(1, rawDt * 8.5);
-      }
-    } else if (Math.abs(runtime.orbitVelocity) > 0.0006) {
-      runtime.orbitAngle += runtime.orbitVelocity * dt;
-      runtime.orbitVelocity *= Math.pow(0.05, dt);
-    } else {
-      runtime.orbitVelocity = 0;
-      if (state.autoOrbit && runtime.expandedIndex === null && runtime.pendingExpandIndex === null) {
-        runtime.orbitAngle -= dt * 0.22;
-      }
-    }
-  }
-
-  const targetExpand = runtime.expandedIndex !== null ? 1 : 0;
-  runtime.expandProgress += (targetExpand - runtime.expandProgress) * Math.min(1, rawDt * 7.5);
-  if (Math.abs(targetExpand - runtime.expandProgress) < 0.004) {
-    runtime.expandProgress = targetExpand;
-  }
-
-  const stageW = stage.clientWidth;
-  const stageH = stage.clientHeight;
-  const rx = Math.max(96, Math.min(stageW * 0.35, 320));
-  const ry = Math.max(44, Math.min(stageH * 0.22, 78));
-  const baseCardW = stageW < 640 ? Math.min(280, Math.max(200, stageW - 32)) : 324;
-  const expandScale = Math.max(1, Math.min(1.68, (stageW - 16) / baseCardW));
-  const activeExpandIdx = runtime.expandedIndex !== null ? runtime.expandedIndex : runtime.lastExpandedIndex;
-  const p = runtime.expandProgress;
-
-  let maxDepth = -999;
-  let frontIdx = 0;
-
-  cards.forEach((card, idx) => {
-    const theta = total === 1 ? 0 : runtime.orbitAngle + idx * step;
-    const x = Math.sin(theta) * rx;
-    const depth = Math.cos(theta);
-    const y = depth * ry;
-
-    const norm = (depth + 1) / 2;
-    const scale = total === 1 ? 1 : (0.76 + norm * 0.24);
-    const opacity = total === 1 ? 1 : (0.46 + norm * 0.54);
-    const zIndex = Math.round(10 + norm * 30);
-    const sat = (0.78 + norm * 0.22).toFixed(2);
-
-    const isOffline = card.dataset.status === 'error' || card.dataset.status === 'inactive';
-    const baseOpacity = isOffline ? Math.max(0.76, opacity) : opacity;
-
-    let finalX = x;
-    let finalY = y;
-    let finalScale = scale;
-    let finalOpacity = baseOpacity;
-    let finalZ = zIndex;
-
-    if (p > 0.005 && activeExpandIdx !== null) {
-      if (idx === activeExpandIdx) {
-        finalX = lerp(x, 0, p);
-        finalY = lerp(y, 0, p);
-        finalScale = lerp(scale, expandScale, p);
-        finalOpacity = lerp(baseOpacity, 1, p);
-        finalZ = 60;
-      } else {
-        finalOpacity = lerp(baseOpacity, baseOpacity * 0.24, p);
-      }
-    }
-
-    card.style.transform = `translate3d(calc(-50% + ${finalX.toFixed(1)}px), calc(-50% + ${finalY.toFixed(1)}px), 0) scale(${finalScale.toFixed(3)})`;
-    card.style.opacity = finalOpacity.toFixed(3);
-    card.style.zIndex = finalZ;
-    card.style.filter = isOffline ? 'grayscale(0.92)' : (total === 1 ? 'none' : `saturate(${sat})`);
-
-    if (depth > maxDepth) {
-      maxDepth = depth;
-      frontIdx = idx;
-    }
-  });
-
-  if (frontIdx !== runtime.frontIndex) {
-    runtime.frontIndex = frontIdx;
-    cards.forEach((card, idx) => {
-      card.dataset.front = idx === frontIdx ? 'true' : 'false';
-    });
-    document.querySelectorAll('[data-dot-idx]').forEach((dot) => {
-      const active = Number(dot.dataset.dotIdx) === frontIdx ? 'true' : 'false';
-      dot.setAttribute('aria-current', active);
-    });
-  }
-}
-
 function setLanguage(nextLang) {
   if ((nextLang !== 'ko' && nextLang !== 'en') || state.lang === nextLang) return;
   state.lang = nextLang;
   savePreferences();
   applyLanguageUI();
-  renderOrbitNodes();
   const cmdInput = document.getElementById('cmd-input');
   if (cmdInput) renderCommandResults(cmdInput.value);
   showToast(t().toastLangSwitched);
@@ -939,69 +1026,6 @@ function toggleOption(key) {
   syncControlsUI();
 }
 
-function setExpandedCard(idx) {
-  if (typeof idx === 'number') {
-    runtime.expandedIndex = idx;
-    runtime.lastExpandedIndex = idx;
-    runtime.pendingExpandIndex = null;
-    runtime.orbitVelocity = 0;
-  } else {
-    runtime.expandedIndex = null;
-    runtime.pendingExpandIndex = null;
-  }
-  document.querySelectorAll('.planet-node').forEach((card, i) => {
-    card.dataset.expanded = runtime.expandedIndex === i ? 'true' : 'false';
-  });
-  const pack = t();
-  document.querySelectorAll('[data-expand-idx]').forEach((btn) => {
-    const isOpen = runtime.expandedIndex === Number(btn.dataset.expandIdx);
-    btn.setAttribute('aria-expanded', String(isOpen));
-    btn.textContent = isOpen ? pack.closeDetailBtn : pack.detailBtn;
-  });
-}
-
-function stepOrbit(dir) {
-  const step = (Math.PI * 2) / SERVICES.length;
-  const base = runtime.targetSnapAngle !== null ? runtime.targetSnapAngle : runtime.orbitAngle;
-  runtime.targetSnapAngle = Math.round(base / step) * step - dir * step;
-  runtime.orbitVelocity = 0;
-  if (runtime.expandedIndex !== null || runtime.pendingExpandIndex !== null) {
-    const curIdx = runtime.expandedIndex !== null ? runtime.expandedIndex : runtime.pendingExpandIndex;
-    const nextIdx = (curIdx + dir + SERVICES.length) % SERVICES.length;
-    setExpandedCard(null);
-    runtime.pendingExpandIndex = nextIdx;
-  }
-}
-
-function rotateToPlanet(idx, expandOnArrival = false) {
-  const step = (Math.PI * 2) / SERVICES.length;
-  const currentItemAngle = runtime.orbitAngle + idx * step;
-  const diff = -Math.atan2(Math.sin(currentItemAngle), Math.cos(currentItemAngle));
-  const shouldExpand = expandOnArrival || runtime.expandedIndex !== null || runtime.pendingExpandIndex !== null;
-  if (runtime.expandedIndex !== null) {
-    setExpandedCard(null);
-  }
-  if (shouldExpand && Math.abs(diff) < 0.04) {
-    runtime.orbitAngle += diff;
-    runtime.targetSnapAngle = null;
-    runtime.orbitVelocity = 0;
-    setExpandedCard(idx);
-    return;
-  }
-  runtime.pendingExpandIndex = shouldExpand ? idx : null;
-  runtime.targetSnapAngle = runtime.orbitAngle + diff;
-  runtime.orbitVelocity = 0;
-}
-
-function focusPlanet(idx, _svcId) {
-  if (runtime.dragMoved) return;
-  if (runtime.expandedIndex === idx) {
-    setExpandedCard(null);
-    return;
-  }
-  rotateToPlanet(idx, true);
-}
-
 function toggleSearchDrawer(forceState) {
   const next = typeof forceState === 'boolean' ? forceState : !state.searchOpen;
   state.searchOpen = next;
@@ -1013,10 +1037,6 @@ function toggleSearchDrawer(forceState) {
   if (next && state.panelOpen) {
     toggleControlPanel(false);
   }
-  if (next && (runtime.expandedIndex !== null || runtime.pendingExpandIndex !== null)) {
-    setExpandedCard(null);
-  }
-
   if (stageContent) {
     stageContent.dataset.blurred = next ? 'true' : 'false';
     // 오버레이 열림 동안 배경의 포커스 가능 요소가 탭 순서에 남지 않게 격리
@@ -1113,7 +1133,7 @@ function serviceFromProject(project) {
       const statusTone = resolved.tone;
       const status = resolved.label;
 
-  return {
+  const base = {
     id,
     name: { ko: project.name, en: prev?.name.en || project.name },
     category: { ko: project.category, en: prev?.category.en || project.category },
@@ -1122,9 +1142,14 @@ function serviceFromProject(project) {
     description: { ko: project.description, en: prev?.description.en || project.description },
     domain,
     url: project.url,
+    platforms: Array.isArray(project.platforms) ? project.platforms : prev?.platforms ?? ['Web'],
+    tags: Array.isArray(project.tags) ? project.tags : undefined,
+    shortName: project.shortName ?? undefined,
     iconClass: prev?.iconClass || 'svc-icon--default',
     iconSvg: prev?.iconSvg || FALLBACK_ICON
   };
+  // 큐레이션 필드(shortName/tags/nodeColor)는 prev에서 보존하고, 신규 서비스는 폴백 도출
+  return ensureNeuralFields(base, prev);
 }
 
 function formatKstTimestamp(iso) {
@@ -1150,9 +1175,9 @@ async function refreshServices(force = false) {
   try {
     const url = force ? `/projects.json?t=${Date.now()}` : '/projects.json';
     const res = await fetch(url, { cache: force ? 'no-store' : 'default' });
-    if (!res.ok) return;
+    if (!res.ok) return null;
     const data = await res.json();
-    if (!data || !Array.isArray(data.projects) || data.projects.length === 0) return;
+    if (!data || !Array.isArray(data.projects) || data.projects.length === 0) return null;
 
     let updatedChanged = false;
     const nextUpdatedLabel = formatKstTimestamp(data.updatedAt);
@@ -1160,135 +1185,52 @@ async function refreshServices(force = false) {
       BIZ.updatedLabel = nextUpdatedLabel;
       updatedChanged = true;
     }
+    const info = {
+      updatedAt: data.updatedAt ?? null,
+      label: nextUpdatedLabel || BIZ.updatedLabel || '',
+      count: data.projects.length,
+    };
 
     const next = data.projects.map(serviceFromProject);
-    const signature = (list) => list.map((s) => `${s.domain}:${s.name.ko}`).join('|');
+    const signature = (list) => list.map((s) => `${s.domain}:${s.name.ko}:${s.category.ko}:${s.description.ko}:${(s.tags ?? []).join(',')}`).join('|');
     const projectsChanged = signature(next) !== signature(SERVICES);
-    if (!projectsChanged && !updatedChanged) return;
+    if (!projectsChanged && !updatedChanged) return info;
 
     if (projectsChanged) {
       SERVICES = next;
-      if (runtime.frontIndex >= SERVICES.length) runtime.frontIndex = 0;
-      renderOrbitNodes();
+      renderNeuralHub();
     }
     applyLanguageUI();
+    return info;
   } catch (e) {
     // 빌드 시 생성된 데이터 유지
+    return null;
   }
 }
 
-const SYNC_API_URL = '/api/cron/sync';
-const NAV_CACHE_KEY = 'yunyun_nav_projects_v1';
-let syncBusy = false;
+let coreSyncBusy = false;
 
-function setSyncStatus(msg, tone) {
-  const el = document.getElementById('sync-status');
-  if (!el) return;
-  el.textContent = msg || '';
-  if (tone) el.dataset.tone = tone;
-  else delete el.dataset.tone;
-}
-
-function openSyncDialog() {
-  const modal = document.getElementById('sync-modal');
-  if (!modal) return;
-  if (state.searchOpen) closeCommandPalette();
-  const stageContent = document.getElementById('main-stage-content');
-  if (stageContent) {
-    try { stageContent.inert = true; } catch (e) {}
-  }
-  state.syncOpen = true;
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
-  const input = document.getElementById('sync-input');
-  setSyncStatus('');
-  if (input) {
-    input.value = '';
-    input.disabled = false;
-    setTimeout(() => input.focus(), 40);
-  }
-  const submit = document.getElementById('sync-submit');
-  if (submit) submit.disabled = false;
-}
-
-function closeSyncDialog() {
-  const modal = document.getElementById('sync-modal');
-  if (!modal) return;
-  state.syncOpen = false;
-  const stageContent = document.getElementById('main-stage-content');
-  if (stageContent) {
-    try { stageContent.inert = false; } catch (e) {}
-  }
-  modal.classList.add('hidden');
-  modal.classList.remove('flex');
-}
-
-async function handleSyncSubmit(e) {
-  e.preventDefault();
-  if (syncBusy) return;
-  const input = document.getElementById('sync-input');
-  const submit = document.getElementById('sync-submit');
-  const password = input ? input.value.trim() : '';
-  if (!password) {
-    setSyncStatus('비밀번호를 입력하세요.', 'err');
-    if (input) input.focus();
-    return;
-  }
-
-  syncBusy = true;
-  if (input) input.disabled = true;
-  if (submit) submit.disabled = true;
-  setSyncStatus('동기화 중...');
-
+// 중앙 코어 클릭: KV 최신 데이터를 즉시 재조회하고 전체 시냅스 펄스를 발화한다.
+// (동기화 자체는 GitHub Actions가 전담하며, Worker에 쓰기 엔드포인트는 없다.)
+async function handleCoreActivate() {
+  if (coreSyncBusy) return;
+  coreSyncBusy = true;
+  const pack = t();
+  showToast(pack.coreSyncing);
   try {
-    const res = await fetch(SYNC_API_URL, {
-      method: 'POST',
-      mode: 'cors',
-      credentials: 'omit',
-      headers: { Authorization: `Bearer ${password}` }
-    });
-
-    let data = null;
-    try {
-      data = await res.json();
-    } catch {
-      data = null;
-    }
-
-    if (res.status === 401) {
-      setSyncStatus('비밀번호가 올바르지 않습니다.', 'err');
-      if (input) input.select();
-      return;
-    }
-    if (!res.ok || !data || !data.ok) {
-      const errMsg = (data && data.error) || `동기화 실패 (HTTP ${res.status})`;
-      setSyncStatus(errMsg, 'err');
-      return;
-    }
-
-    // nav.js 캐시 갱신
-    try {
-      const fresh = await fetch(`/projects.json?t=${Date.now()}`, { cache: 'no-store' });
-      if (fresh.ok) {
-        const pj = await fresh.json();
-        if (pj && Array.isArray(pj.projects) && pj.projects.length > 0) {
-          localStorage.setItem(NAV_CACHE_KEY, JSON.stringify({ projects: pj.projects, ts: Date.now() }));
-        }
+    const info = await refreshServices(true);
+    if (info) {
+      const graph = runtime.neuralGraph;
+      if (graph) {
+        graph.pulses.fireAll(graph.edges);
+        if (state.viewMode === 'neural') graph.layout.reheat(0.3);
       }
-    } catch {
-      // ignore cache update errors
+      showToast(pack.coreSyncDone(info.label, info.count));
+    } else {
+      showToast(pack.coreSyncFailed);
     }
-
-    if (input) input.value = '';
-    const count = typeof data.count === 'number' ? data.count : SERVICES.length;
-    setSyncStatus(`완료 · ${count}개 서비스 갱신`, 'ok');
-    window.dispatchEvent(new CustomEvent('yunyun:projects-synced', { detail: data }));
-  } catch {
-    setSyncStatus('네트워크 오류가 발생했습니다.', 'err');
   } finally {
-    syncBusy = false;
-    if (input) input.disabled = false;
-    if (submit) submit.disabled = false;
+    coreSyncBusy = false;
   }
 }
 
@@ -1323,7 +1265,6 @@ function bindEvents() {
       else if (action === 'toggle-panel') toggleControlPanel();
       else if (action === 'toggle-search') toggleSearchDrawer();
       else if (action === 'close-search') closeCommandPalette();
-      else if (action === 'close-sync') closeSyncDialog();
       else if (action === 'set-lang') setLanguage(actionEl.dataset.lang);
       else if (action === 'copy-email') copyEmail(actionEl.dataset.email || '');
       return;
@@ -1333,9 +1274,26 @@ function bindEvents() {
       setManualHour(Number(presetBtn.dataset.presetHour));
       return;
     }
-    const dotBtn = e.target.closest ? e.target.closest('[data-dot-idx]') : null;
-    if (dotBtn) {
-      rotateToPlanet(Number(dotBtn.dataset.dotIdx));
+    const viewBtn = e.target.closest ? e.target.closest('[data-view-mode]') : null;
+    if (viewBtn) {
+      setViewMode(viewBtn.dataset.viewMode);
+      return;
+    }
+    const chipBtn = e.target.closest ? e.target.closest('[data-category-token]') : null;
+    if (chipBtn) {
+      state.categoryFilter = chipBtn.dataset.categoryToken || 'all';
+      renderCategoryChips();
+      renderServiceGrid();
+      refreshSelectionForFilters();
+      return;
+    }
+    const neighborBtn = e.target.closest ? e.target.closest('[data-neighbor-select]') : null;
+    if (neighborBtn) {
+      selectService(neighborBtn.dataset.neighborSelect);
+      const canvasEl = cacheElements().neuralCanvas;
+      if (canvasEl && state.viewMode !== 'grid') {
+        try { canvasEl.focus({ preventScroll: true }); } catch (err) { canvasEl.focus(); }
+      }
       return;
     }
     const serviceLink = e.target.closest ? e.target.closest('a[data-service-link]') : null;
@@ -1343,15 +1301,6 @@ function bindEvents() {
       if (serviceLink.closest('#cmd-results')) closeCommandPalette();
       notifyServiceOpen(serviceLink.dataset.svcId);
       return;
-    }
-    const expandBtn = e.target.closest ? e.target.closest('[data-expand-idx]') : null;
-    if (expandBtn) {
-      focusPlanet(Number(expandBtn.dataset.expandIdx));
-      return;
-    }
-    const card = e.target.closest ? e.target.closest('.planet-node') : null;
-    if (card) {
-      focusPlanet(Number(card.dataset.idx), card.dataset.svcId);
     }
   });
 
@@ -1361,33 +1310,16 @@ function bindEvents() {
       if (e.target === cmdModal) closeCommandPalette();
     });
   }
-  const syncModal = document.getElementById('sync-modal');
-  if (syncModal) {
-    syncModal.addEventListener('click', (e) => {
-      if (e.target === syncModal) closeSyncDialog();
-    });
-  }
   const cmdInput = document.getElementById('cmd-input');
   if (cmdInput) {
     cmdInput.addEventListener('input', () => renderCommandResults(cmdInput.value));
   }
-  const syncForm = document.getElementById('sync-form');
-  if (syncForm) {
-    syncForm.addEventListener('submit', handleSyncSubmit);
-  }
-  const orbitNodes = document.getElementById('orbit-nodes');
-  if (orbitNodes) {
-    orbitNodes.addEventListener('pointerover', (e) => {
-      if (e.pointerType === 'mouse' && e.target.closest && e.target.closest('.planet-node')) {
-        runtime.hoveringCard = true;
-      }
-    });
-    orbitNodes.addEventListener('pointerout', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      const related = e.relatedTarget;
-      if (!related || !related.closest || !related.closest('.planet-node')) {
-        runtime.hoveringCard = false;
-      }
+  const hubSearchInput = cacheElements().hubSearchInput;
+  if (hubSearchInput) {
+    hubSearchInput.addEventListener('input', () => {
+      state.hubQuery = hubSearchInput.value;
+      renderServiceGrid();
+      refreshSelectionForFilters();
     });
   }
 
@@ -1397,73 +1329,27 @@ function bindEvents() {
     runtime.targetMouseY = e.clientY;
   }, { passive: true });
 
-  const coreBtn = document.getElementById('orbit-core-btn');
-  if (coreBtn) {
-    coreBtn.addEventListener('click', () => {
-      if (runtime.dragMoved) return;
-      openSyncDialog();
+  const stageWrap = cacheElements().neuralStageWrap;
+  if (stageWrap && typeof ResizeObserver === 'function') {
+    let resizeQueued = false;
+    const ro = new ResizeObserver(() => {
+      if (resizeQueued) return;
+      resizeQueued = true;
+      requestAnimationFrame(() => {
+        resizeQueued = false;
+        resizeNeuralCanvas(true);
+        syncCanvasView();
+      });
     });
-    coreBtn.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openSyncDialog();
-      }
-    });
+    ro.observe(stageWrap);
   }
-
-  const stage = document.getElementById('orbit-stage');
-  if (stage) {
-    stage.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('button, a')) return;
-      runtime.isDragging = true;
-      runtime.dragMoved = false;
-      runtime.dragStartX = e.clientX;
-      runtime.lastDragX = e.clientX;
-    });
-
-    window.addEventListener('pointermove', (e) => {
-      if (!runtime.isDragging) return;
-      if (!runtime.dragMoved && Math.abs(e.clientX - runtime.dragStartX) > 6) {
-        runtime.dragMoved = true;
-        runtime.targetSnapAngle = null;
-        if (runtime.expandedIndex !== null || runtime.pendingExpandIndex !== null) setExpandedCard(null);
-        runtime.lastDragX = e.clientX;
-      }
-      if (!runtime.dragMoved) return;
-      const dx = e.clientX - runtime.lastDragX;
-      runtime.orbitAngle += dx * 0.0068;
-      runtime.orbitVelocity = dx * 0.34;
-      runtime.lastDragX = e.clientX;
-    });
-
-    const endDrag = () => {
-      if (!runtime.isDragging) return;
-      runtime.isDragging = false;
-      if (runtime.dragMoved) {
-        setTimeout(() => { runtime.dragMoved = false; }, 60);
-      }
-    };
-    window.addEventListener('pointerup', endDrag);
-    window.addEventListener('pointercancel', endDrag);
-  }
-
-  document.addEventListener('pointerdown', (e) => {
-    if (
-      (runtime.expandedIndex !== null || runtime.pendingExpandIndex !== null) &&
-      !(e.target && e.target.closest && (e.target.closest('.planet-card') || e.target.closest('#orbit-indicators')))
-    ) {
-      setExpandedCard(null);
-    }
+  window.addEventListener('resize', () => {
+    resizeNeuralCanvas(true);
   });
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Tab' && state.searchOpen) {
       const modal = document.getElementById('cmd-modal');
-      if (modal) trapTabFocus(modal, e);
-      return;
-    }
-    if (e.key === 'Tab' && state.syncOpen) {
-      const modal = document.getElementById('sync-modal');
       if (modal) trapTabFocus(modal, e);
       return;
     }
@@ -1473,25 +1359,28 @@ function bindEvents() {
       return;
     }
     if (e.key === 'Escape') {
-      if (state.syncOpen) {
-        closeSyncDialog();
-      } else if (state.searchOpen) {
+      if (state.searchOpen) {
         closeCommandPalette();
-      } else if (runtime.expandedIndex !== null) {
-        setExpandedCard(null);
+      } else if (state.selectedId !== null) {
+        state.selectedId = null;
+        renderInspector();
+        syncCanvasView();
       } else if (state.panelOpen) {
         toggleControlPanel(false);
       }
       return;
     }
-    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
-    if (e.key === 'ArrowLeft') stepOrbit(-1);
-    if (e.key === 'ArrowRight') stepOrbit(1);
+    const ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'BUTTON' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
+    if (ae && ae.id === 'neural-canvas') return; // 캔버스 자체 핸들러가 처리
+    if (e.key === 'ArrowLeft') cycleSelection(-1);
+    if (e.key === 'ArrowRight') cycleSelection(1);
   });
 
   try {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onMqChange = (e) => {
+      runtime.reducedMotion = e.matches;
       if (!e.matches) return;
       state.moveBodies = false;
       state.atmosphere = false;
@@ -1499,12 +1388,13 @@ function bindEvents() {
       state.autoOrbit = false;
       applySkyUI();
       syncControlsUI();
+      syncCanvasView();
     };
     if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onMqChange);
   } catch (e) {}
 
-  window.addEventListener('yunyun:projects-synced', () => {
-    refreshServices(true);
+  document.addEventListener('visibilitychange', () => {
+    runtime.lastTs = performance.now();
   });
 
   setInterval(() => {
@@ -1530,6 +1420,11 @@ function startLoop() {
     const rawDt = Math.min(0.05, (ts - runtime.lastTs) / 1000);
     runtime.lastTs = ts;
 
+    if (document.hidden) {
+      requestAnimationFrame(frame);
+      return;
+    }
+
     let hourDiff = runtime.targetHourFloat - runtime.displayHourFloat;
     if (hourDiff > 12) hourDiff -= 24;
     if (hourDiff < -12) hourDiff += 24;
@@ -1541,7 +1436,7 @@ function startLoop() {
       applySkyUI(runtime.displayHourFloat);
     }
 
-    const targetScale = (runtime.hoveringCard || runtime.expandedIndex !== null) ? 0.1 : 1.0;
+    const targetScale = (runtime.neuralRenderer && runtime.neuralRenderer.getDraggedIndex() >= 0) ? 0.4 : 1.0;
     runtime.timeScale += (targetScale - runtime.timeScale) * Math.min(1, rawDt * 10);
     if (Math.abs(runtime.timeScale - runtime.lastSonarScale) > 0.01) {
       runtime.lastSonarScale = runtime.timeScale;
@@ -1558,7 +1453,7 @@ function startLoop() {
 
     drawSkyCanvas(scaledDt);
     updateMouseLight(scaledDt);
-    updateOrbit(scaledDt, rawDt);
+    updateNeural(scaledDt);
 
     requestAnimationFrame(frame);
   };
@@ -1568,8 +1463,14 @@ function startLoop() {
 function init() {
   cacheElements();
   loadPreferences();
+  if (!VIEW_MODES.includes(state.viewMode)) {
+    state.viewMode = (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) ? 'grid' : 'neural';
+  }
+  try {
+    runtime.reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  } catch (e) { /* noop */ }
   applyLanguageUI();
-  renderOrbitNodes();
+  renderNeuralHub();
   updateTargetSkyHour();
   bindEvents();
   startLoop();

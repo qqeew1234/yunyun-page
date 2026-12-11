@@ -202,96 +202,6 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   }
 }
 
-/* 행성 카드: 배경과 자연스럽게 어우러지는 경량 글래스 + 별의 수명 상태 표현 */
-.planet-node {
-  will-change: transform, opacity;
-}
-.planet-card {
-  background: rgba(12, 20, 34, 0.34);
-  border: 1px solid rgba(226, 232, 240, 0.08);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 12px 28px rgba(3, 8, 20, 0.2);
-  transition: border-color 0.24s ease, background-color 0.24s ease, box-shadow 0.26s ease, filter 0.24s ease;
-}
-.planet-card:focus-visible {
-  outline: 2px solid #7dd3fc;
-  outline-offset: 3px;
-}
-.planet-card:hover {
-  background: rgba(14, 24, 42, 0.54);
-  border-color: rgba(125, 211, 252, 0.3);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 0 28px rgba(125, 211, 252, 0.16),
-    0 18px 38px rgba(4, 10, 22, 0.34);
-}
-.planet-card[data-expanded="true"] {
-  background: rgba(14, 24, 44, 0.84);
-  border-color: rgba(125, 211, 252, 0.48);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 0 42px rgba(125, 211, 252, 0.24),
-    0 26px 56px rgba(3, 8, 20, 0.55);
-}
-.planet-card[data-expanded="true"] .planet-desc {
-  display: block;
-  -webkit-line-clamp: unset;
-  overflow: visible;
-}
-
-/* 지연·점검 상태: 황색/주황색 계열 글로우 + 완만한 맥동 */
-.planet-card[data-status="standby"] {
-  border-color: rgba(251, 191, 36, 0.28);
-  animation: star-amber-pulse 3.2s ease-in-out infinite;
-}
-.planet-card[data-status="standby"]:hover,
-.planet-card[data-status="standby"][data-expanded="true"] {
-  background: rgba(24, 24, 34, 0.56);
-  border-color: rgba(251, 146, 60, 0.45);
-  box-shadow:
-    inset 0 1px 0 rgba(253, 224, 71, 0.14),
-    0 0 28px rgba(251, 191, 36, 0.22),
-    0 18px 38px rgba(4, 10, 22, 0.34);
-}
-@keyframes star-amber-pulse {
-  0%,
-  100% {
-    box-shadow:
-      inset 0 1px 0 rgba(253, 224, 71, 0.08),
-      0 0 14px rgba(251, 191, 36, 0.12),
-      0 12px 28px rgba(3, 8, 20, 0.24);
-  }
-  50% {
-    box-shadow:
-      inset 0 1px 0 rgba(253, 224, 71, 0.14),
-      0 0 26px rgba(251, 146, 60, 0.24),
-      0 16px 34px rgba(3, 8, 20, 0.3);
-  }
-}
-
-/* 장애·오프라인 상태: 글로우 제거 + 차분한 슬레이트 톤 (grayscale은 updateOrbit에서 적용) */
-.planet-card[data-status="error"],
-.planet-card[data-status="inactive"] {
-  background: rgba(12, 18, 28, 0.44);
-  border-color: rgba(148, 163, 184, 0.16);
-  box-shadow: 0 10px 24px rgba(3, 8, 20, 0.22);
-}
-.planet-card[data-status="error"]:hover,
-.planet-card[data-status="error"][data-expanded="true"],
-.planet-card[data-status="inactive"]:hover,
-.planet-card[data-status="inactive"][data-expanded="true"] {
-  background: rgba(15, 22, 34, 0.54);
-  border-color: rgba(148, 163, 184, 0.26);
-  box-shadow: 0 12px 28px rgba(3, 8, 20, 0.28);
-}
-
 /* 하단 푸터 고스트 버튼: 얇은 텍스트 링크 + 호버 발광 밑줄 */
 .footer-ghost-btn {
   position: relative;
@@ -304,51 +214,7 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   color: rgba(226, 232, 240, 0.84);
   transition: color 0.18s ease, text-shadow 0.2s ease, transform 0.15s ease;
 }
-/* 서비스 카드 '열기' CTA: 호버 없이도 경계가 보이는 알약형 버튼으로 시인성 확보 */
-.card-open-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(125, 211, 252, 0.42);
-  background: rgba(125, 211, 252, 0.14);
-  color: #bae6fd;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
-}
-.card-open-btn:hover,
-.card-open-btn:focus-visible {
-  background: rgba(125, 211, 252, 0.28);
-  border-color: rgba(125, 211, 252, 0.7);
-  color: #ffffff;
-}
-.card-open-btn::after {
-  display: none;
-}
-/* 카드 상세 펼치기 버튼 (키보드 접근용) */
-.card-expand-btn {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(164, 192, 218, 0.28);
-  background: rgba(148, 178, 206, 0.1);
-  color: rgba(226, 232, 240, 0.88);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
-}
-.card-expand-btn:hover,
-.card-expand-btn:focus-visible {
-  background: rgba(148, 178, 206, 0.2);
-  border-color: rgba(164, 192, 218, 0.5);
-  color: #ffffff;
-}
-.footer-ghost-btn::after,
-.card-open-btn::after {
+.footer-ghost-btn::after {
   content: '';
   position: absolute;
   left: 0;
@@ -363,114 +229,15 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .footer-ghost-btn:hover,
-.footer-ghost-btn:focus-visible,
-.card-open-btn:hover,
-.card-open-btn:focus-visible {
+.footer-ghost-btn:focus-visible {
   color: #ffffff;
   text-shadow: 0 0 12px rgba(125, 211, 252, 0.45);
 }
 .footer-ghost-btn:hover::after,
-.footer-ghost-btn:focus-visible::after,
-.card-open-btn:hover::after,
-.card-open-btn:focus-visible::after {
+.footer-ghost-btn:focus-visible::after {
   opacity: 1;
   transform: scaleX(1);
 }
-.card-open-btn svg {
-  transition: transform 0.18s ease;
-}
-.card-open-btn:hover svg,
-.card-open-btn:focus-visible svg {
-  transform: translate(1px, -1px);
-}
-
-/* 모바일 터치 드래그 시 브라우저 세로 스크롤은 유지하고 좌우 스와이프 충돌 방지 */
-#orbit-stage {
-  touch-action: pan-y;
-  overflow: hidden;
-}
-
-/*
-  궤도 하단에 카드가 닿을 때 overflow-hidden 경계에서 카드가 잘리며
-  검은 가로선이 생기는 현상 방지: 좌우만 자르고 세로는 넘치게 둡니다.
-  (clip 미지원 브라우저는 위 overflow: hidden으로 기존과 동일하게 동작)
-*/
-@supports (overflow: clip) {
-  #orbit-stage {
-    overflow-x: clip;
-    overflow-y: visible;
-  }
-}
-
-/* 24시간 어느 하늘에서도 통일된 색상으로 시인성을 유지하는 궤도 실선 */
-.orbit-track {
-  border: 1px solid rgba(232, 240, 248, 0.36);
-  box-shadow:
-    0 0 0 1px rgba(10, 18, 30, 0.1),
-    0 0 10px rgba(10, 18, 30, 0.16);
-}
-
-/* 궤도 중앙 사이트 심볼 (전면 카드 뒤, 후면 카드 앞 z-index: 24) */
-.orbit-core-halo {
-  background: radial-gradient(
-    circle,
-    rgba(125, 211, 252, 0.18) 0%,
-    rgba(56, 189, 248, 0.06) 46%,
-    transparent 72%
-  );
-}
-.orbit-core-img {
-  opacity: 0.88;
-  filter: drop-shadow(0 0 16px rgba(125, 211, 252, 0.34));
-  animation: orbit-core-breathe 5s ease-in-out infinite;
-}
-@keyframes orbit-core-breathe {
-  0%,
-  100% {
-    opacity: 0.78;
-    filter: drop-shadow(0 0 14px rgba(125, 211, 252, 0.28));
-  }
-  50% {
-    opacity: 0.96;
-    filter: drop-shadow(0 0 22px rgba(125, 211, 252, 0.48));
-  }
-}
-
-/* 궤도 하단 인디케이터: 버튼 hit area 24px, 안쪽 핍만 크기 변화 */
-.orbit-dot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-}
-.orbit-dot-pip {
-  display: block;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: rgba(232, 240, 248, 0.32);
-  border: 1px solid rgba(10, 18, 30, 0.18);
-  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, opacity 0.2s ease;
-}
-.orbit-dot:hover .orbit-dot-pip,
-.orbit-dot:focus-visible .orbit-dot-pip {
-  background: rgba(232, 240, 248, 0.65);
-}
-.orbit-dot:focus-visible {
-  outline: 2px solid #7dd3fc;
-  outline-offset: 2px;
-  border-radius: 999px;
-}
-.orbit-dot[aria-current="true"] .orbit-dot-pip {
-  width: 20px;
-  background: rgba(232, 240, 248, 0.92);
-}
-
 /* 제어바 내 10개 버튼 공통 레이아웃 및 보더리스 고스트 + 발광 인디케이터 톤 */
 .drawer-btn {
   position: relative;
@@ -665,18 +432,303 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   background: #2563eb;
 }
 
+/* 뉴럴 은하수 서비스 허브 */
+.hub-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 24px;
+}
+.hub-divider {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: rgba(164, 192, 218, 0.35);
+}
+@media (max-width: 767px) {
+  .hub-divider {
+    display: none;
+  }
+}
+.hub-view-btn {
+  position: relative;
+  min-height: 36px;
+  padding: 6px 10px 8px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.hub-view-btn::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 2px;
+  height: 2px;
+  background: #7dd3fc;
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hub-view-btn:hover,
+.hub-view-btn:focus-visible {
+  color: var(--ink-primary);
+}
+.hub-view-btn:hover::after {
+  opacity: 0.45;
+  transform: scaleX(0.7);
+}
+.hub-view-btn:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.hub-view-on {
+  color: #ffffff;
+}
+.hub-view-on::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+.hub-chip {
+  position: relative;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.hub-chip:hover,
+.hub-chip:focus-visible {
+  color: var(--ink-primary);
+}
+.hub-chip:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+.hub-chip-on {
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 #7dd3fc;
+}
+.hub-search-input {
+  margin-left: auto;
+  min-height: 36px;
+  width: min(220px, 100%);
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(10, 18, 30, 0.45);
+  color: var(--ink-primary);
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.hub-search-input::placeholder {
+  color: var(--ink-muted);
+}
+.hub-search-input:focus-visible {
+  border-color: rgba(125, 211, 252, 0.65);
+  background: rgba(10, 18, 30, 0.65);
+}
+.neural-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+@media (min-width: 1024px) {
+  .neural-layout {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+.neural-stage-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.neural-canvas {
+  display: block;
+  width: 100%;
+  height: 420px;
+  touch-action: pan-y;
+  cursor: grab;
+  outline: none;
+}
+@media (min-width: 640px) {
+  .neural-canvas {
+    height: 460px;
+  }
+}
+.neural-canvas:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 3px;
+  border-radius: 16px;
+}
+.svc-inspector {
+  border-radius: 20px;
+  padding: 18px;
+}
+@media (min-width: 1024px) {
+  .svc-inspector {
+    flex: 0 0 320px;
+    width: 320px;
+    align-self: center;
+  }
+}
+.svc-inspector-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  text-align: center;
+}
+.svc-tag-text {
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+.svc-tag-text + .svc-tag-text {
+  margin-left: 8px;
+}
+.synapse-jump-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 4px 11px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgba(148, 178, 206, 0.07);
+  color: var(--ink-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.synapse-jump-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+}
+.synapse-jump-btn:hover,
+.synapse-jump-btn:focus-visible {
+  background: rgba(125, 211, 252, 0.22);
+  border-color: rgba(125, 211, 252, 0.6);
+  color: #ffffff;
+}
+.synapse-jump-btn:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+}
+.svc-open-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  background: #0369a1;
+  color: #f0f9ff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.svc-open-btn:hover,
+.svc-open-btn:focus-visible {
+  background: #0284c7;
+  border-color: rgba(125, 211, 252, 0.85);
+  color: #ffffff;
+}
+.svc-open-btn:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+}
+.svc-open-btn svg {
+  transition: transform 0.15s ease;
+}
+.svc-open-btn:hover svg,
+.svc-open-btn:focus-visible svg {
+  transform: translate(1px, -1px);
+}
+.svc-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 640px) {
+  .svc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .svc-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.svc-grid-card {
+  display: block;
+  padding: 18px;
+  border-radius: 20px;
+  background: rgba(14, 24, 42, 0.66);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  text-decoration: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+.svc-grid-card:hover,
+.svc-grid-card:focus-visible {
+  background: rgba(17, 30, 52, 0.82);
+  border-color: rgba(125, 211, 252, 0.42);
+  box-shadow: 0 0 24px rgba(125, 211, 252, 0.14), 0 14px 32px rgba(3, 8, 20, 0.34);
+}
+.svc-grid-card:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 3px;
+}
+.svc-grid-card[data-status="standby"] {
+  border-color: rgba(251, 191, 36, 0.3);
+}
+.svc-grid-card[data-status="error"],
+.svc-grid-card[data-status="inactive"] {
+  border-color: rgba(148, 163, 184, 0.18);
+}
+.svc-grid-empty {
+  grid-column: 1 / -1;
+  padding: 24px 0;
+  text-align: center;
+}
+.neural-layout[hidden],
+.svc-grid[hidden] {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   #main-stage-content {
     transition: none;
   }
-  .planet-node {
-    will-change: auto;
-  }
-  .planet-card[data-status="standby"] {
-    animation: none;
-  }
-  .orbit-core-img {
-    animation: none;
+  .neural-canvas {
+    cursor: default;
   }
   .status-sonar[data-status="active"] .sonar-ring {
     animation: none;

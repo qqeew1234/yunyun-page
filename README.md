@@ -1,13 +1,13 @@
 # yunyun.page — 윤윤(YunYun) 공식 서비스 허브
 
 **윤윤(YunYun)**이 개발·운영하는 모든 웹 서비스와 앱을 한곳에 연결하는 중앙 허브(`https://yunyun.page`)입니다.
-Cloudflare Workers + Static Assets + KV + GitHub Actions 기반으로 운영되며, 하위 도메인(`*.yunyun.page`)용 공통 앱 스위처(`nav.js`)와 자동 갱신 프로젝트 목록(`projects.json`)을 제공합니다.
+Cloudflare Workers + Static Assets + KV + GitHub Actions 기반으로 운영되며, 하위 도메인(`*.yunyun.page`)에서는 헤더 브랜드 링크(로고 `logo-mark.svg` + `favicon.svg` 직결)로 허브에 연결하고, 자동 갱신 프로젝트 목록(`projects.json`)을 제공합니다.
 
 ## 주요 구성
 
-- **메인 허브 런처 (`/`)**: `projects.json` 기반 서비스 카드 그리드, 플랫폼 필터, 공식 사업자 요약
-- **공통 위젯 (`/nav.js`)**: Shadow DOM 기반 우측 상단 와플 앱 스위처 Web Component
-- **중앙 데이터 (`/projects.json`)**: 매일 KST 00:00(`0 15 * * *`) GitHub Actions 스케줄(`.github/workflows/sync-projects.yml`)로 Cloudflare DNS 레코드를 조회해 KV(`PROJECTS_KV`)를 자동 갱신
+- **메인 허브 런처 (`/`)**: `projects.json` 기반 뉴럴 시냅스 맵/은하수 나선/전체 그리드 3뷰, 카테고리·검색 필터, 선택 서비스 인스펙터, 24시간 하늘 관측 테마, 공식 사업자 요약
+- **레거시 임베드 스텁 (`/nav.js`)**: 플로팅 허브 위젯은 헤더 브랜드 링크로 전환됨. 기존 `<script src="https://yunyun.page/nav.js">` 태그가 남은 하위 사이트에서 404가 나지 않도록 빈 no-op 스크립트를 유지 (아무 DOM도 그리지 않음)
+- **중앙 데이터 (`/projects.json`)**: 동기화는 GitHub Actions가 단독 담당 — 매일 KST 00:00(`0 15 * * *`) 스케줄(`.github/workflows/sync-projects.yml`)로 Cloudflare DNS 레코드를 조회해 KV(`PROJECTS_KV`)를 자동 갱신. Worker는 KV의 `projects.json` 읽기/서빙과 번들 폴백만 담당하고 동기화 쓰기는 하지 않음 (KV가 비어 있으면 빌드 시 번들본으로 폴백). 허브 중앙 코어 클릭 시 최신 `projects.json`을 즉시 재조회해 반영
 - **자동 배포 (`.github/workflows/deploy.yml`)**: `master` 브랜치 푸시 시 Astro/Worker 타입 검사·단위 테스트·데이터/빌드 검증 후 Cloudflare Workers로 자동 배포
 
 ## 로컬 명령어
@@ -16,7 +16,7 @@ Cloudflare Workers + Static Assets + KV + GitHub Actions 기반으로 운영되�
 # 의존성 설치
 npm install
 
-# DNS 레코드 기반 projects.json 수동 동기화
+# DNS 레코드 기반 projects.json 로컬 수동 동기화 (운영 동기화는 GitHub Actions 전담)
 npm run sync:projects
 
 # 개발 서버 실행 (http://localhost:4321)

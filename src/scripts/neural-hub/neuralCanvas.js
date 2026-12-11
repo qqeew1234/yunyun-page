@@ -1,0 +1,394 @@
+// Canvas 2D 렌더링 + 포인터/키보드 처리.
+// 애니메이션 상태는 전부 인스턴스 필드(this.*)에 두어 프레임별 리렌더링을 만들지 않는다.
+
+import { CORE_POINT, CORE_NODE_ID } from './layoutEngine.js';
+import { getCurveControlPoint, pulsePosition } from './pulseEngine.js';
+
+const LABEL_FONT = '600 12px "Pretendard Variable", Pretendard, sans-serif';
+const LABEL_RECT_HEIGHT = 46;
+const CORE_RADIUS = 30;
+const CORE_HIT_RADIUS = 38;
+const NODE_HIT_RADIUS = 30;
+const DRAG_THRESHOLD_PX = 6;
+
+function hexToRgba(hex, alpha) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex ?? ''));
+  if (!m) return `rgba(96, 165, 250, ${alpha})`;
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+export class NeuralCanvasRenderer {
+  constructor(canvas, callbacks = {}) {
+    this.canvas = canvas;
+    this.ctx = canvas ? canvas.getContext('2d') : null;
+    this.cb = callbacks;
+    this.view = null; // {services, edges, layout, pulses, selectedId, visibleIds, lang, reducedMotion, coreImage}
+    this.cssW = 0;
+    this.cssH = 0;
+    this.dpr = 1;
+    this.measureCache = new Map();
+    this.dragIdx = -1;
+    this.dragMoved = false;
+    this.pointerStart = null;
+    this.corePressStart = null;
+    this.hoverId = null;
+    this.attached = false;
+    this._svcById = new Map();
+
+    this._onPointerDown = (e) => this.handlePointerDown(e);
+    this._onPointerMove = (e) => this.handlePointerMove(e);
+    this._onPointerUp = (e) => this.handlePointerUp(e);
+    this._onPointerCancel = (e) => this.handlePointerUp(e);
+    this._onKeyDown = (e) => this.handleKeyDown(e);
+  }
+
+  attach() {
+    if (!this.canvas || this.attached) return;
+    this.canvas.addEventListener('pointerdown', this._onPointerDown);
+    this.canvas.addEventListener('pointermove', this._onPointerMove);
+    this.canvas.addEventListener('pointerup', this._onPointerUp);
+    this.canvas.addEventListener('pointercancel', this._onPointerCancel);
+    this.canvas.addEventListener('keydown', this._onKeyDown);
+    this.attached = true;
+  }
+
+  detach() {
+    if (!this.canvas || !this.attached) return;
+    this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+    this.canvas.removeEventListener('pointermove', this._onPointerMove);
+    this.canvas.removeEventListener('pointerup', this._onPointerUp);
+    this.canvas.removeEventListener('pointercancel', this._onPointerCancel);
+    this.canvas.removeEventListener('keydown', this._onKeyDown);
+    this.attached = false;
+  }
+
+  setView(view) {
+    this.view = view;
+    this._svcById = new Map((view?.services ?? []).map((s) => [s.id, s]));
+    this.measureCache.clear();
+  }
+
+  getDraggedIndex() {
+    return this.dragIdx;
+  }
+
+  resize(cssW, cssH) {
+    if (!this.canvas || !this.ctx || cssW <= 0 || cssH <= 0) return false;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(cssW * dpr);
+    const h = Math.round(cssH * dpr);
+    const changed = this.canvas.width !== w || this.canvas.height !== h || this.cssW !== cssW || this.cssH !== cssH;
+    this.cssW = cssW;
+    this.cssH = cssH;
+    this.dpr = dpr;
+    if (changed) {
+      this.canvas.width = w;
+      this.canvas.height = h;
+    }
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return changed;
+  }
+
+  measureLabel(svc, lang) {
+    const text = svc?.shortName?.[lang] || svc?.shortName?.ko || svc?.id || '';
+    const key = `${lang}:${text}`;
+    if (!this.measureCache.has(key)) {
+      const ctx = this.ctx;
+      if (!ctx) return 64;
+      ctx.font = LABEL_FONT;
+      this.measureCache.set(key, Math.ceil(ctx.measureText(text).width));
+    }
+    return this.measureCache.get(key);
+  }
+
+  /** 별 + 하단 텍스트 라벨 묶음의 픽셀 폭 (라벨이 별보다 넓다) */
+  labelWidth(svc, lang) {
+    return Math.max(this.measureLabel(svc, lang) + 10, 36);
+  }
+
+  /** layout.nodes 순서와 같은 픽셀 사각형 [{w,h}] — 겹침 보정용 (별 상단 ~ 라벨 하단) */
+  labelRects() {
+    if (!this.view) return [];
+    const lang = this.view.lang || 'ko';
+    return this.view.layout.nodes.map((n) => ({
+      w: this.labelWidth(this._svcById.get(n.id), lang),
+      h: LABEL_RECT_HEIGHT,
+    }));
+  }
+
+  coreRect() {
+    return { x: CORE_POINT.x, y: CORE_POINT.y, w: (CORE_RADIUS + 26) * 2, h: (CORE_RADIUS + 26) * 2 };
+  }
+
+  toPx(node) {
+    this._tmpPx = this._tmpPx || {};
+    return { x: node.x * this.cssW, y: node.y * this.cssH };
+  }
+
+  hitTest(px, py) {
+    if (!this.view || this.cssW <= 0) return null;
+    const cx = CORE_POINT.x * this.cssW;
+    const cy = CORE_POINT.y * this.cssH;
+    if (Math.hypot(px - cx, py - cy) <= CORE_HIT_RADIUS) return { type: 'core' };
+    let best = null;
+    const { layout, visibleIds } = this.view;
+    layout.nodes.forEach((node, idx) => {
+      if (visibleIds && !visibleIds.has(node.id)) return;
+      const p = this.toPx(node);
+      const d = Math.hypot(px - p.x, py - p.y);
+      if (d <= NODE_HIT_RADIUS && (!best || d < best.d)) best = { type: 'node', id: node.id, idx, d };
+    });
+    return best;
+  }
+
+  eventPos(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  handlePointerDown(e) {
+    if (!this.view) return;
+    const pos = this.eventPos(e);
+    const hit = this.hitTest(pos.x, pos.y);
+    this.pointerStart = pos;
+    this.dragMoved = false;
+    if (hit?.type === 'node') {
+      this.dragIdx = hit.idx;
+      try { this.canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+      this.canvas.style.cursor = 'grabbing';
+    } else if (hit?.type === 'core') {
+      this.corePressStart = pos;
+      try { this.canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+    }
+  }
+
+  handlePointerMove(e) {
+    if (!this.view) return;
+    const pos = this.eventPos(e);
+    if (this.dragIdx >= 0) {
+      const start = this.pointerStart;
+      if (start && Math.hypot(pos.x - start.x, pos.y - start.y) > DRAG_THRESHOLD_PX) {
+        this.dragMoved = true;
+      }
+      if (this.dragMoved) {
+        const { layout } = this.view;
+        const node = layout.nodes[this.dragIdx];
+        const { minX, maxX, minY, maxY } = layout.cfg.bounds;
+        node.x = Math.min(maxX, Math.max(minX, pos.x / Math.max(this.cssW, 1)));
+        node.y = Math.min(maxY, Math.max(minY, pos.y / Math.max(this.cssH, 1)));
+        node.vx = 0;
+        node.vy = 0;
+        layout.reheat(0.35);
+        if (this.cb.onDragMove) this.cb.onDragMove(node.id);
+      }
+      return;
+    }
+    if (e.pointerType === 'mouse') {
+      const hit = this.hitTest(pos.x, pos.y);
+      const id = hit?.type === 'node' ? hit.id : hit?.type === 'core' ? '__core__' : null;
+      if (id !== this.hoverId) {
+        this.hoverId = id;
+        this.canvas.style.cursor = hit ? 'pointer' : 'grab';
+      }
+    }
+  }
+
+  handlePointerUp(e) {
+    const pos = this.eventPos(e);
+    const wasDragIdx = this.dragIdx;
+    const moved = this.dragMoved;
+    this.canvas.style.cursor = 'grab';
+    this.dragIdx = -1;
+
+    if (this.corePressStart && !moved) {
+      const hit = this.hitTest(pos.x, pos.y);
+      if (hit?.type === 'core') {
+        if (this.cb.onCoreActivate) this.cb.onCoreActivate();
+      }
+      this.corePressStart = null;
+      this.pointerStart = null;
+      return;
+    }
+    this.corePressStart = null;
+
+    if (!moved && wasDragIdx >= 0) {
+      const hitNode = this.view?.layout.nodes[wasDragIdx];
+      if (hitNode && this.cb.onSelect) this.cb.onSelect(hitNode.id);
+    }
+    this.pointerStart = null;
+    this.dragMoved = false;
+  }
+
+  handleKeyDown(e) {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (this.cb.onCycle) this.cb.onCycle(-1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      if (this.cb.onCycle) this.cb.onCycle(1);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (this.cb.onActivateSelected) this.cb.onActivateSelected();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      if (this.cb.onJumpEdge) this.cb.onJumpEdge('home');
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      if (this.cb.onJumpEdge) this.cb.onJumpEdge('end');
+    }
+  }
+
+  draw(timeSec = 0) {
+    const { ctx, view } = this;
+    if (!ctx || !view || this.cssW <= 0 || this.cssH <= 0) return;
+    const { layout, edges, pulses, selectedId, visibleIds, lang, reducedMotion, coreImage } = view;
+    const W = this.cssW;
+    const H = this.cssH;
+    ctx.clearRect(0, 0, W, H);
+
+    const posById = new Map();
+    for (const node of layout.nodes) posById.set(node.id, { x: node.x * W, y: node.y * H });
+    posById.set(CORE_NODE_ID, { x: CORE_POINT.x * W, y: CORE_POINT.y * H });
+
+    const isVisible = (id) => id === CORE_NODE_ID || !visibleIds || visibleIds.has(id);
+    const connectedToSelected = new Set();
+    if (selectedId) {
+      for (const e of edges) {
+        if (e.source === selectedId) connectedToSelected.add(e.target);
+        else if (e.target === selectedId) connectedToSelected.add(e.source);
+      }
+    }
+
+    // 1) 시냅스 간선 (2차 베지어)
+    ctx.lineCap = 'round';
+    for (const edge of edges) {
+      const a = posById.get(edge.source);
+      const b = posById.get(edge.target);
+      if (!a || !b) continue;
+      const touchesSelected = edge.source === selectedId || edge.target === selectedId;
+      const dimmed = !isVisible(edge.source) || !isVisible(edge.target);
+      const cp = getCurveControlPoint(a.x, a.y, b.x, b.y);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.quadraticCurveTo(cp.cx, cp.cy, b.x, b.y);
+      const isCoreEdge = edge.source === CORE_NODE_ID || edge.target === CORE_NODE_ID;
+      let alpha = dimmed ? 0.05 : touchesSelected ? 0.5 : 0.14 + (edge.weight ?? 0) * 0.22;
+      if (isCoreEdge && !touchesSelected) alpha *= 0.55;
+      ctx.strokeStyle = `rgba(147, 197, 253, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = (0.8 + (edge.weight ?? 0) * 1.7) * (touchesSelected ? 1.25 : 1);
+      ctx.stroke();
+    }
+
+    // 2) 자율 펄스
+    if (!reducedMotion && pulses?.length) {
+      const pxById = new Map([...posById.entries()].map(([id, p]) => [id, { x: p.x / W, y: p.y / H }]));
+      ctx.save();
+      ctx.shadowBlur = 7;
+      ctx.shadowColor = 'rgba(125, 211, 252, 0.9)';
+      for (const pulse of pulses) {
+        if (!isVisible(pulse.from) || !isVisible(pulse.to)) continue;
+        const norm = pulsePosition(pulse, pxById);
+        if (!norm) continue;
+        const fade = Math.sin(Math.min(1, Math.max(0, pulse.t)) * Math.PI);
+        ctx.globalAlpha = 0.35 + fade * 0.65;
+        ctx.fillStyle = '#bae6fd';
+        ctx.beginPath();
+        ctx.arc(norm.x * W, norm.y * H, 1.6 + (pulse.weight ?? 0) * 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
+    // 3) 중앙 코어 (yunyun.page) — 동기화 진입점
+    const coreX = CORE_POINT.x * W;
+    const coreY = CORE_POINT.y * H;
+    const halo = ctx.createRadialGradient(coreX, coreY, 0, coreX, coreY, CORE_RADIUS * 2.1);
+    halo.addColorStop(0, 'rgba(125, 211, 252, 0.20)');
+    halo.addColorStop(0.55, 'rgba(56, 189, 248, 0.07)');
+    halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(coreX, coreY, CORE_RADIUS * 2.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(coreX, coreY, CORE_RADIUS, 0, Math.PI * 2);
+    ctx.clip();
+    if (coreImage && coreImage.complete && coreImage.naturalWidth > 0) {
+      ctx.drawImage(coreImage, coreX - CORE_RADIUS, coreY - CORE_RADIUS, CORE_RADIUS * 2, CORE_RADIUS * 2);
+    } else {
+      ctx.fillStyle = 'rgba(14, 24, 42, 0.9)';
+      ctx.fillRect(coreX - CORE_RADIUS, coreY - CORE_RADIUS, CORE_RADIUS * 2, CORE_RADIUS * 2);
+    }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(coreX, coreY, CORE_RADIUS, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 4) 서비스 별 노드 (발광 원형 별 + 하단 플레인 텍스트 라벨, 박스 없음)
+    ctx.font = LABEL_FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (const node of layout.nodes) {
+      const svc = this._svcById.get(node.id);
+      if (!svc) continue;
+      const p = posById.get(node.id);
+      const selected = node.id === selectedId;
+      const hovered = node.id === this.hoverId;
+      const emphasized = selected || hovered;
+      const dimmed = !isVisible(node.id);
+      const tone = svc.statusTone || 'active';
+      const offTone = tone === 'error' || tone === 'inactive';
+      const color = offTone ? '#64748b' : (svc.nodeColor || '#60a5fa');
+      const coreR = selected ? 8 : hovered ? 7 : 6;
+
+      ctx.save();
+      ctx.globalAlpha = dimmed ? 0.22 : 1;
+
+      // 바깥 글로우
+      const glowR = emphasized ? 24 : 16;
+      const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glowR);
+      glow.addColorStop(0, hexToRgba(color, emphasized ? 0.55 : 0.38));
+      glow.addColorStop(1, hexToRgba(color, 0));
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 광륜 링 (선택/호버 시 1개)
+      if (emphasized) {
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, coreR + 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // 코어 별
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, coreR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(2, coreR * 0.42), 0, Math.PI * 2);
+      ctx.fill();
+
+      // 라벨: 박스 없이 노드 아래 플레인 텍스트 (얇은 어두운 halo로 대비 확보)
+      const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
+      const labelY = p.y + coreR + 10;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = 'rgba(3, 8, 20, 0.62)';
+      ctx.strokeText(label, p.x, labelY);
+      ctx.fillStyle = emphasized ? '#ffffff' : '#e8f0f8';
+      ctx.fillText(label, p.x, labelY);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
