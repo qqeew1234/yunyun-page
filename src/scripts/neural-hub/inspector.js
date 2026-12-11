@@ -1,4 +1,6 @@
-// ServiceInspector: 선택된 서비스 1개의 상세만 렌더링한다.
+// ServiceInspector: 선택된 서비스 1개의 핵심 정보만 렌더링한다.
+
+import { topicTags } from './buildSynapses.js';
 
 export function escapeHtml(value) {
   return String(value ?? '')
@@ -11,12 +13,13 @@ export function escapeHtml(value) {
 
 const ARROW_SVG = '<svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M7 7h10v10" /></svg>';
 
+const MAX_DISPLAY_TAGS = 3;
+
 /**
  * @param svc 선택된 서비스 (없으면 빈 상태)
- * @param neighbors [{svc, weight, reason}] 연결된 서비스
- * @param strings {connected, open, emptyHint, reasonLabels:{embedding,tag,category}}
+ * @param strings {open, emptyHint}
  */
-export function renderInspectorHTML(svc, neighbors, lang, strings) {
+export function renderInspectorHTML(svc, lang, strings) {
   if (!svc) {
     return `<div class="svc-inspector-empty"><p class="text-sm ui-ink-sub">${escapeHtml(strings.emptyHint)}</p></div>`;
   }
@@ -25,28 +28,12 @@ export function renderInspectorHTML(svc, neighbors, lang, strings) {
   const description = svc.description?.[lang] || svc.description?.ko || '';
   const statusLabel = svc.status?.[lang] || svc.status?.ko || '';
   const tone = svc.statusTone || 'active';
-  const platforms = (svc.platforms ?? []).join(' · ');
-  const metaParts = [svc.domain, platforms, statusLabel].filter(Boolean);
 
-  const tagsHtml = (svc.tags ?? []).length > 0
-    ? `<p class="mt-3">${svc.tags.map((t) => `<span class="svc-tag-text">#${escapeHtml(t)}</span>`).join('')}</p>`
+  // 플랫폼 태그(web/pwa/rss)를 제외한 핵심 주제 태그만 최대 3개 표시
+  const displayTags = topicTags(svc.tags ?? []).slice(0, MAX_DISPLAY_TAGS);
+  const tagsHtml = displayTags.length > 0
+    ? `<p class="mt-3">${displayTags.map((t) => `<span class="svc-tag-text">#${escapeHtml(t)}</span>`).join('')}</p>`
     : '';
-
-  const neighborList = neighbors ?? [];
-  const neighborsInner = neighborList.length > 0
-    ? `<div class="flex flex-wrap gap-1.5 mt-2">
-         ${neighborList.map(({ svc: n, weight, reason }) => {
-           const nName = n?.shortName?.[lang] || n?.shortName?.ko || n?.id || '';
-           const reasonLabel = strings.reasonLabels?.[reason] ?? reason ?? '';
-           const pct = Math.round((weight ?? 0) * 100);
-           return `<button type="button" data-neighbor-select="${escapeHtml(n?.id ?? '')}" class="synapse-jump-btn" title="${escapeHtml(reasonLabel)} ${pct}%"><span class="synapse-jump-dot" style="background:${escapeHtml(n?.nodeColor || '#60a5fa')}"></span>${escapeHtml(nName)}</button>`;
-         }).join('')}
-       </div>`
-    : `<p class="text-[11px] ui-ink-muted mt-1.5">${escapeHtml(strings.independent ?? '')}</p>`;
-  const neighborsHtml = `<div class="mt-4 pt-3.5 border-t ui-divider">
-         <p class="text-[11px] font-semibold uppercase tracking-wider ui-ink-muted">${escapeHtml(strings.connected)}</p>
-         ${neighborsInner}
-       </div>`;
 
   return `
     <div class="flex items-start justify-between gap-2.5">
@@ -61,8 +48,6 @@ export function renderInspectorHTML(svc, neighbors, lang, strings) {
     </div>
     <p class="mt-3.5 text-[13px] ui-ink-sub leading-relaxed">${escapeHtml(description)}</p>
     ${tagsHtml}
-    <p class="mt-3 text-[11px] font-mono ui-ink-muted">${escapeHtml(metaParts.join(' · '))}</p>
-    ${neighborsHtml}
     <div class="mt-4 pt-3.5 border-t ui-divider">
       <a href="${escapeHtml(svc.url || `https://${svc.domain}`)}" target="_blank" rel="noopener noreferrer" data-service-link data-svc-id="${escapeHtml(svc.id)}" class="svc-open-btn cursor-pointer">
         <span>${escapeHtml(strings.open)}</span>${ARROW_SVG}

@@ -1,7 +1,7 @@
 import { formatClock, getInterpolatedSky, getStaticBodyProgress } from './hub-sky.js';
 import { resolveServiceStatus } from './service-status.js';
 import { collectPrimaryCategoryTokens, ensureNeuralFields, visibleServices } from './neural-hub/adapter.js';
-import { buildSynapses, neighborsOf } from './neural-hub/buildSynapses.js';
+import { buildSynapses } from './neural-hub/buildSynapses.js';
 import { NeuralLayoutEngine, DEFAULT_PHYSICS } from './neural-hub/layoutEngine.js';
 import { PulseEngine } from './neural-hub/pulseEngine.js';
 import { NeuralCanvasRenderer } from './neural-hub/neuralCanvas.js';
@@ -85,12 +85,7 @@ const I18N = {
     hubAria: '서비스 뉴럴 맵',
     hubHint: '노드 드래그 · 클릭 또는 ← → 키로 탐색 · 중앙 로고 = 최신 데이터 조회',
     canvasAria: '서비스 뉴럴 맵. 방향키로 서비스를 선택하고 Enter로 열 수 있습니다. 중앙 로고는 최신 데이터를 다시 불러옵니다.',
-    connected: '연결된 서비스',
-    independentService: '독립 관측 서비스 · 중앙 코어와 직결됨',
     emptyHint: '노드를 선택하면 서비스 정보가 여기에 표시됩니다.',
-    reasonEmbedding: '임베딩 유사도',
-    reasonTag: '태그 유사도',
-    reasonCategory: '카테고리 유사도',
     openBtn: '열기',
     detailBtn: '자세히',
     closeDetailBtn: '닫기',
@@ -151,12 +146,7 @@ const I18N = {
     hubAria: 'Service neural map',
     hubHint: 'Drag nodes · click or ← → to explore · center logo = refresh',
     canvasAria: 'Service neural map. Use arrow keys to select a service and Enter to open it. The center logo refreshes the latest services.',
-    connected: 'Connected services',
-    independentService: 'Independent service · linked to the hub core',
     emptyHint: 'Select a node to see service details here.',
-    reasonEmbedding: 'Embedding similarity',
-    reasonTag: 'Tag similarity',
-    reasonCategory: 'Category similarity',
     openBtn: 'Open',
     detailBtn: 'Details',
     closeDetailBtn: 'Close',
@@ -594,21 +584,9 @@ function renderInspector() {
   el.setAttribute('aria-live', 'polite');
   const pack = t();
   const svc = graph.services.find((s) => s.id === state.selectedId) ?? null;
-  const neighbors = svc
-    ? neighborsOf(graph.edges, svc.id)
-      .map((n) => ({ svc: graph.services.find((s) => s.id === n.id), weight: n.weight, reason: n.reason }))
-      .filter((n) => n.svc)
-    : [];
-  el.innerHTML = renderInspectorHTML(svc, neighbors, state.lang, {
-    connected: pack.connected,
-    independent: pack.independentService,
+  el.innerHTML = renderInspectorHTML(svc, state.lang, {
     open: pack.openBtn,
     emptyHint: pack.emptyHint,
-    reasonLabels: {
-      embedding: pack.reasonEmbedding,
-      tag: pack.reasonTag,
-      category: pack.reasonCategory,
-    },
   });
 }
 
@@ -1285,15 +1263,6 @@ function bindEvents() {
       renderCategoryChips();
       renderServiceGrid();
       refreshSelectionForFilters();
-      return;
-    }
-    const neighborBtn = e.target.closest ? e.target.closest('[data-neighbor-select]') : null;
-    if (neighborBtn) {
-      selectService(neighborBtn.dataset.neighborSelect);
-      const canvasEl = cacheElements().neuralCanvas;
-      if (canvasEl && state.viewMode !== 'grid') {
-        try { canvasEl.focus({ preventScroll: true }); } catch (err) { canvasEl.focus(); }
-      }
       return;
     }
     const serviceLink = e.target.closest ? e.target.closest('a[data-service-link]') : null;

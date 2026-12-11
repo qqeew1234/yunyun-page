@@ -18,6 +18,7 @@ import {
   getCurveControlPoint,
   pulseSpeedPerSec,
 } from '../src/scripts/neural-hub/pulseEngine.js';
+import { renderInspectorHTML } from '../src/scripts/neural-hub/inspector.js';
 
 // 현재 운영 4개 서비스 (projects.generated.json 기준, SERVICE_META 큐레이션 적용본)
 function curatedFour() {
@@ -138,6 +139,42 @@ describe('adapter: 폴백 도출', () => {
     // 대분류 필터(한국어 키)는 en 표기가 달라도 '생활' 두 서비스를 모두 매칭한다
     assert.equal(visibleServices(services, { categoryKey: '생활' }).length, 2);
     assert.equal(visibleServices(services, { categoryKey: primaries[0].key }).length, 2);
+  });
+});
+
+describe('inspector', () => {
+  test('연결 섹션과 메타 줄 없이 핵심 정보만 렌더링하고 주제 태그 최대 3개만 표시한다', () => {
+    const svc = ensureNeuralFields({
+      id: 'derm',
+      name: { ko: '진짜 피부과 찾기', en: 'Derm Finder' },
+      category: { ko: '생활 · 의료', en: 'Health · Local' },
+      description: { ko: '설명', en: 'desc' },
+      domain: 'derm.yunyun.page',
+      url: 'https://derm.yunyun.page',
+      platforms: ['Web', 'PWA'],
+      tags: ['의료', 'pwa', '지도', 'web', '공공데이터', '추가태그'],
+      status: { ko: '관측 중', en: 'Observing' },
+      statusTone: 'active',
+      iconClass: 'svc-icon--derm',
+      iconSvg: '<svg></svg>',
+    });
+    const html = renderInspectorHTML(svc, 'ko', { open: '열기', emptyHint: '선택하세요' });
+    assert.ok(html.includes('진짜 피부과 찾기'));
+    assert.ok(html.includes('#의료'));
+    assert.ok(html.includes('#지도'));
+    assert.ok(html.includes('#공공데이터'));
+    assert.ok(!html.includes('#pwa'));
+    assert.ok(!html.includes('#web'));
+    assert.ok(!html.includes('#추가태그'));
+    assert.ok(!html.includes('연결된 서비스'));
+    assert.ok(!html.includes('data-neighbor-select'));
+    assert.ok(!html.includes('derm.yunyun.page ·'));
+    assert.ok(html.includes('svc-open-btn'));
+  });
+
+  test('서비스가 없으면 빈 안내를 렌더링한다', () => {
+    const html = renderInspectorHTML(null, 'ko', { open: '열기', emptyHint: '선택하세요' });
+    assert.ok(html.includes('선택하세요'));
   });
 });
 

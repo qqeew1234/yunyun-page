@@ -605,37 +605,6 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
 .svc-tag-text + .svc-tag-text {
   margin-left: 8px;
 }
-.synapse-jump-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 32px;
-  padding: 4px 11px;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  background: rgba(148, 178, 206, 0.07);
-  color: var(--ink-secondary);
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-.synapse-jump-dot {
-  flex: 0 0 auto;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-}
-.synapse-jump-btn:hover,
-.synapse-jump-btn:focus-visible {
-  background: rgba(125, 211, 252, 0.22);
-  border-color: rgba(125, 211, 252, 0.6);
-  color: #ffffff;
-}
-.synapse-jump-btn:focus-visible {
-  outline: 2px solid #7dd3fc;
-  outline-offset: 2px;
-}
 .svc-open-btn {
   display: flex;
   align-items: center;
