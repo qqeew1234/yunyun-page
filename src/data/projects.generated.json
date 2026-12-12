@@ -4,7 +4,7 @@
     "name": "윤윤",
     "url": "https://yunyun.page"
   },
-  "updatedAt": "2026-12-11T12:28:46.287Z",
+  "updatedAt": "2026-12-12T14:35:51.806Z",
   "source": "registry-offline",
   "projects": [
     {
@@ -34,7 +34,7 @@
     },
     {
       "id": "feedlog",
-      "name": "FeedLog",
+      "name": "피드로그",
       "description": "전문 분야의 심층 기술 노트(Note)와 업계 동향(News)을 타임라인으로 축적하는 퍼블릭 지식 아카이브",
       "url": "https://feedlog.yunyun.page",
       "hostname": "feedlog.yunyun.page",
@@ -53,7 +53,7 @@
         "rss"
       ],
       "shortName": {
-        "ko": "FeedLog",
+        "ko": "피드로그",
         "en": "FeedLog"
       }
     },
@@ -133,7 +133,7 @@
     },
     {
       "id": "dotway",
-      "name": "DotWay",
+      "name": "닷웨이",
       "description": "FOMC 점도표와 미 국채 금리 기반으로 USD ETF와 채권의 유지·전환을 계산하는 포트폴리오 도구",
       "url": "https://dotway.yunyun.page",
       "hostname": "dotway.yunyun.page",
@@ -151,13 +151,13 @@
         "포트폴리오"
       ],
       "shortName": {
-        "ko": "DotWay",
+        "ko": "닷웨이",
         "en": "DotWay"
       }
     },
     {
       "id": "honestfruit",
-      "name": "HonestFruit · 정직한 과일",
+      "name": "정직한 과일",
       "description": "Apple 기기의 공식 사양과 출처가 확인된 실측값을 비교합니다. 확인되지 않은 값은 0이나 추정으로 채우지 않습니다.",
       "url": "https://honestfruit.yunyun.page",
       "hostname": "honestfruit.yunyun.page",
@@ -176,13 +176,13 @@
         "공식사양"
       ],
       "shortName": {
-        "ko": "HonestFruit",
+        "ko": "정직한 과일",
         "en": "HonestFruit"
       }
     },
     {
       "id": "pulse",
-      "name": "Pulse",
+      "name": "펄스",
       "description": "OpenAI·Anthropic·Google 등 주요 AI 기업의 공식 릴리즈와 SDK 업데이트를 추적하는 시그널 중심 트래커",
       "url": "https://pulse.yunyun.page",
       "hostname": "pulse.yunyun.page",
@@ -200,13 +200,13 @@
         "트래커"
       ],
       "shortName": {
-        "ko": "Pulse",
+        "ko": "펄스",
         "en": "Pulse"
       }
     },
     {
       "id": "tempus",
-      "name": "Tempus",
+      "name": "템푸스",
       "description": "현재 위치의 실시간 시각, 태양 고도, 날씨에 따라 하늘과 대기가 살아 움직이는 인터렉티브 웹 경험 Tempus",
       "url": "https://tempus.yunyun.page",
       "hostname": "tempus.yunyun.page",
@@ -224,13 +224,13 @@
         "실시간"
       ],
       "shortName": {
-        "ko": "Tempus",
+        "ko": "템푸스",
         "en": "Tempus"
       }
     },
     {
       "id": "valueprism",
-      "name": "Value Prism",
+      "name": "밸류 프리즘",
       "description": "23개 MSCI 선진국 시장의 글로벌 가치주 ETF 7종을 추적해 가격·공시·뉴스와 AI 분석을 제공하는 서비스",
       "url": "https://valueprism.yunyun.page",
       "hostname": "valueprism.yunyun.page",
@@ -249,7 +249,7 @@
         "msci"
       ],
       "shortName": {
-        "ko": "Value Prism",
+        "ko": "밸류 프리즘",
         "en": "Value Prism"
       }
     }
