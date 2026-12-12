@@ -12,7 +12,7 @@ export const DEFAULT_PHYSICS = {
   maxSpeed: 0.009,
   alphaDecay: 0.965, // 60fps 고정 스텝 기준
   alphaMin: 0.003,
-  bounds: { minX: 0.11, maxX: 0.89, minY: 0.16, maxY: 0.84 },
+  bounds: { minX: 0.08, maxX: 0.92, minY: 0.10, maxY: 0.90 },
 };
 
 export const CORE_POINT = { x: 0.5, y: 0.5 };
@@ -31,8 +31,8 @@ export class NeuralLayoutEngine {
       const ang = (i / total) * Math.PI * 2;
       return {
         id: s.id,
-        x: 0.5 + Math.cos(ang) * 0.28,
-        y: CORE_POINT.y + Math.sin(ang) * 0.24,
+        x: 0.5 + Math.cos(ang) * 0.42,
+        y: CORE_POINT.y + Math.sin(ang) * 0.36,
         vx: 0,
         vy: 0,
         arm: i % 2,
@@ -77,8 +77,8 @@ export class NeuralLayoutEngine {
       const coreDx = (a.x - CORE_POINT.x) * aspect;
       const coreDy = a.y - CORE_POINT.y;
       const coreDist = Math.sqrt(coreDx * coreDx + coreDy * coreDy + 0.0004);
-      if (coreDist < 0.21) {
-        const norm = 1 - coreDist / 0.21;
+      if (coreDist < 0.27) {
+        const norm = 1 - coreDist / 0.27;
         const force = 0.0075 * norm * norm * alpha;
         a.vx += ((coreDx / coreDist) * force) / aspect;
         a.vy += (coreDy / coreDist) * force;

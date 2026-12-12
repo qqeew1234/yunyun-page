@@ -5,10 +5,10 @@ import { CORE_POINT, CORE_NODE_ID } from './layoutEngine.js';
 import { getCurveControlPoint, pulsePosition } from './pulseEngine.js';
 
 const LABEL_FONT = '600 12px "Pretendard Variable", Pretendard, sans-serif';
-const LABEL_RECT_HEIGHT = 46;
+const LABEL_RECT_HEIGHT = 58;
 const CORE_RADIUS = 30;
 const CORE_HIT_RADIUS = 38;
-const NODE_HIT_RADIUS = 30;
+const NODE_HIT_RADIUS = 36;
 const DRAG_THRESHOLD_PX = 6;
 
 function hexToRgba(hex, alpha) {
@@ -112,7 +112,7 @@ export class NeuralCanvasRenderer {
     if (!this.view) return [];
     const lang = this.view.lang || 'ko';
     return this.view.layout.nodes.map((n) => ({
-      w: this.labelWidth(this._svcById.get(n.id), lang),
+      w: Math.max(this.labelWidth(this._svcById.get(n.id), lang), 62),
       h: LABEL_RECT_HEIGHT,
     }));
   }
@@ -344,13 +344,13 @@ export class NeuralCanvasRenderer {
       const tone = svc.statusTone || 'active';
       const offTone = tone === 'error' || tone === 'inactive';
       const color = offTone ? '#64748b' : (svc.nodeColor || '#60a5fa');
-      const coreR = selected ? 8 : hovered ? 7 : 6;
+      const coreR = selected ? 19 : hovered ? 17 : 15;
 
       ctx.save();
       ctx.globalAlpha = dimmed ? 0.22 : 1;
 
       // 바깥 글로우
-      const glowR = emphasized ? 24 : 16;
+      const glowR = emphasized ? 38 : 30;
       const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glowR);
       glow.addColorStop(0, hexToRgba(color, emphasized ? 0.55 : 0.38));
       glow.addColorStop(1, hexToRgba(color, 0));
@@ -362,7 +362,7 @@ export class NeuralCanvasRenderer {
       // 광륜 링 (선택/호버 시 1개)
       if (emphasized) {
         ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(p.x, p.y, coreR + 7, 0, Math.PI * 2);
         ctx.stroke();
@@ -374,13 +374,14 @@ export class NeuralCanvasRenderer {
       ctx.arc(p.x, p.y, coreR, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, Math.max(2, coreR * 0.42), 0, Math.PI * 2);
-      ctx.fill();
+      ctx.font = '700 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText((svc.shortName?.[lang] || svc.id).slice(0, 2), p.x, p.y);
 
       // 라벨: 박스 없이 노드 아래 플레인 텍스트 (얇은 어두운 halo로 대비 확보)
       const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
-      const labelY = p.y + coreR + 10;
+      const labelY = p.y + coreR + 8;
       ctx.lineJoin = 'round';
       ctx.lineWidth = 3.5;
       ctx.strokeStyle = 'rgba(3, 8, 20, 0.62)';
