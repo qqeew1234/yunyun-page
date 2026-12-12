@@ -244,7 +244,7 @@ const bizData = {
   themeInit={false}
   themeColor="#050b18"
   skyTone="night"
-  bodyClass="font-sans antialiased min-h-screen overflow-x-hidden transition-colors duration-500 selection:bg-blue-500/25"
+  bodyClass="font-sans antialiased min-h-screen overflow-hidden transition-colors duration-500 selection:bg-blue-500/25"
 >
   <Fragment slot="head">
     <!-- 첫 페인트 전에 저장된 언어로 탭 제목/문서 언어를 맞춰 한국어 제목이 깜빡이지 않게 함 -->
@@ -280,9 +280,9 @@ const bizData = {
   </div>
 
   <!-- 메인 반응형 레이아웃 컨테이너 -->
-  <div class="min-h-screen w-full flex flex-col justify-between">
+  <div class="hub-shell w-full flex flex-col overflow-hidden">
     <!-- 상단 풀-와이드 반투명 독 -->
-    <header id="top-nav-header" class="ui-dock-top sticky top-0 z-30 w-full">
+    <header id="top-nav-header" class="ui-dock-top sticky top-0 z-30 w-full shrink-0">
       <div class="relative w-full max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-3.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 sm:gap-4">
         <a
           href="#"
@@ -386,11 +386,11 @@ const bizData = {
     </header>
 
     <!-- 중앙 메인 프레임 (상단·하단 독 사이 전체 영역) -->
-    <div id="main-frame" class="relative z-10 w-full flex-1 flex flex-col">
+    <div id="main-frame" class="relative z-10 w-full flex-1 min-h-0 flex flex-col">
       <!-- 중앙 콘텐츠 영역 -->
-      <div id="main-stage-content" data-blurred="false" class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 pt-7 sm:pt-10 pb-10 sm:pb-12 flex-1 flex flex-col justify-between">
+      <div id="main-stage-content" data-blurred="false" class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 pt-7 sm:pt-10 pb-10 sm:pb-12 flex-1 min-h-0 flex flex-col justify-between">
       <!-- 히어로 섹션 -->
-      <section class="hero-readable flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <section class="hero-readable flex flex-col sm:flex-row sm:items-end justify-between gap-4 shrink-0">
         <div class="max-w-xl">
           <p id="hero-eyebrow" class="font-mono text-[11px] uppercase tracking-[0.16em] ui-ink-muted">SERVICE HUB</p>
           <h1 id="hero-title" class="mt-2 text-[clamp(1.75rem,3.6vw,2.35rem)] font-bold tracking-tight ui-ink leading-tight">윤윤의 웹 서비스와 앱</h1>
@@ -415,8 +415,8 @@ const bizData = {
       </section>
 
       <!-- 뉴럴 은하수 서비스 허브: 뷰 토글·캔버스·인스펙터·그리드 폴백 -->
-      <section id="neural-hub-section" class="my-5 flex-1 flex flex-col" aria-label="서비스 뉴럴 맵">
-        <div class="hub-toolbar hero-readable">
+      <section id="neural-hub-section" class="my-5 flex-1 min-h-0 flex flex-col" aria-label="서비스 뉴럴 맵">
+        <div class="hub-toolbar hero-readable shrink-0">
           <div class="inline-flex items-center gap-1 shrink-0" role="group" aria-label="보기 모드" id="hub-view-toggle">
             <button type="button" data-view-mode="neural" aria-pressed="true" class="hub-view-btn hub-view-on">뉴럴 시냅스</button>
             <button type="button" data-view-mode="galaxy" aria-pressed="false" class="hub-view-btn">은하수 나선</button>
@@ -540,7 +540,7 @@ const bizData = {
     </div>
 
     <!-- 하단 풀-와이드 반투명 독 -->
-    <footer class="ui-dock-bottom relative z-30 w-full">
+    <footer class="ui-dock-bottom relative z-30 w-full shrink-0">
       <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-5">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div id="footer-grid" class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs ui-ink-sub leading-relaxed">

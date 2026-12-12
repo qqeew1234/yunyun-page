@@ -544,17 +544,36 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   border-color: rgba(125, 211, 252, 0.65);
   background: rgba(10, 18, 30, 0.65);
 }
+.hub-shell {
+  height: 100vh;
+  height: 100dvh;
+}
+html:has(.hub-shell) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+#main-frame,
+#main-stage-content,
+#neural-hub-section {
+  min-height: 0;
+}
 .neural-layout {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .neural-stage-wrap {
   position: relative;
+  flex: 1 1 auto;
   min-width: 0;
+  min-height: 0;
 }
 .neural-canvas {
   display: block;
   width: 100%;
-  height: clamp(600px, 68vh, 820px);
+  height: 100%;
+  min-height: 0;
   touch-action: pan-y;
   cursor: grab;
   outline: none;
@@ -584,7 +603,6 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   }
 }
 @media (max-width: 1023px) {
-  .neural-canvas { height: clamp(520px, 65vh, 720px); }
   .svc-inspector {
     position: fixed;
     left: 16px !important;
@@ -650,6 +668,10 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   display: grid;
   grid-template-columns: 1fr;
   gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
 }
 @media (min-width: 640px) {
   .svc-grid {
@@ -697,6 +719,55 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
 .neural-layout[hidden],
 .svc-grid[hidden] {
   display: none !important;
+}
+@media (max-height: 720px) {
+  #main-stage-content {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  #neural-hub-section {
+    margin-top: 12px;
+    margin-bottom: 12px;
+  }
+  .hub-toolbar {
+    margin-bottom: 12px;
+  }
+  #hero-title {
+    font-size: clamp(1.4rem, 3vw, 1.9rem);
+  }
+}
+@media (max-height: 640px) {
+  #hero-desc {
+    display: none;
+  }
+  #hero-eyebrow {
+    display: none;
+  }
+  #top-nav-header > div {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .nav-motion-drawer,
+  .nav-motion-drawer[data-open="true"] {
+    height: 44px;
+  }
+  #top-nav-header .obs-trigger-btn {
+    height: 40px;
+    min-height: 40px;
+  }
+  footer > div {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  #footer-heading,
+  #footer-bottom span:last-child {
+    display: none;
+  }
+}
+@media (max-height: 480px) {
+  #main-stage-content > .hero-readable {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
