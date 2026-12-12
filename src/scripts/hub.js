@@ -65,6 +65,8 @@ const I18N = {
     searchBtnTitle: '빠른 검색',
     obsLabel: '관측',
     obsTitle: '관측 제어 열기/접기',
+    obsTimeLabel: '시간대',
+    obsEffectLabel: '효과',
     realtime: '실시간',
     manualTag: '수동',
     dawn: '여명',
@@ -129,6 +131,8 @@ const I18N = {
     searchBtnTitle: 'Quick Search',
     obsLabel: 'SKY',
     obsTitle: 'Toggle sky & motion controls',
+    obsTimeLabel: 'Time',
+    obsEffectLabel: 'Effects',
     realtime: 'Live',
     manualTag: 'Manual',
     dawn: 'Dawn',
@@ -368,6 +372,8 @@ function applyLanguageUI() {
   setText('brand-title', pack.brandTitle);
   setText('cmd-trigger-label', pack.searchBtnLabel);
   setText('toggle-panel-label', pack.obsLabel);
+  setText('obs-group-time-label', pack.obsTimeLabel);
+  setText('obs-group-effect-label', pack.obsEffectLabel);
   setText('btn-mode-realtime', pack.realtime);
 
   const cmdBtn = document.getElementById('cmd-trigger-btn');
@@ -494,6 +500,10 @@ function getNeuralRenderer() {
     },
     onCycle: (dir) => cycleSelection(dir),
     onDismiss: () => {
+      if (state.panelOpen) {
+        toggleControlPanel(false);
+        return;
+      }
       runtime.inspectorPinned = false;
       runtime.hoveredServiceId = null;
       renderInspector();
@@ -1316,6 +1326,11 @@ function trapTabFocus(container, e) {
 function bindEvents() {
   // 인라인 onclick/oninput/onsubmit을 제거하고 data-action 위임으로 대체 (CSP 정합성)
   document.addEventListener('click', (e) => {
+    if (state.panelOpen) {
+      const obsWrap = document.getElementById('obs-floating');
+      const insideObs = obsWrap && e.target.closest && obsWrap.contains(e.target);
+      if (!insideObs) toggleControlPanel(false);
+    }
     const actionEl = e.target.closest ? e.target.closest('[data-action]') : null;
     if (actionEl) {
       const action = actionEl.dataset.action;
@@ -1416,12 +1431,12 @@ function bindEvents() {
     if (e.key === 'Escape') {
       if (state.searchOpen) {
         closeCommandPalette();
+      } else if (state.panelOpen) {
+        toggleControlPanel(false);
       } else if (state.selectedId !== null) {
         state.selectedId = null;
         renderInspector();
         syncCanvasView();
-      } else if (state.panelOpen) {
-        toggleControlPanel(false);
       }
       return;
     }

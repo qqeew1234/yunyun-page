@@ -253,11 +253,11 @@ body[data-sky-tone="day"] .ui-dock-bottom {
   position: relative;
   box-sizing: border-box;
   width: 100%;
-  min-height: 28px;
-  padding: 4px 6px;
+  min-height: 34px;
+  padding: 8px 6px;
   border: none;
   background: transparent;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1;
   display: flex;
   align-items: center;
@@ -350,23 +350,38 @@ body[data-sky-tone="day"] .ui-dock-bottom {
   transform: scaleX(1);
 }
 
-/* 헤더 우측에서 버튼 아래에 겹쳐 뜨는 관측 제어 패널 */
+/* 캔버스 우하단 플로팅 버튼 위로 펼쳐지는 얇은 유리 관측 팝오버 */
+.obs-floating-btn {
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgba(164, 192, 218, 0.22);
+  border-radius: 999px;
+  background: rgba(10, 18, 30, 0.34);
+  backdrop-filter: blur(6px) saturate(130%);
+  -webkit-backdrop-filter: blur(6px) saturate(130%);
+  box-shadow: 0 10px 28px -14px rgba(2, 6, 16, 0.6);
+}
+.obs-floating-btn[aria-expanded="true"] {
+  border-color: rgba(125, 211, 252, 0.45);
+}
 .nav-motion-drawer {
   box-sizing: border-box;
   position: absolute;
-  top: calc(100% + 8px);
+  bottom: calc(100% + 10px);
   right: 0;
   z-index: 40;
-  width: min(364px, 82vw);
+  width: min(340px, calc(100vw - 32px));
   max-height: 0;
   overflow: hidden;
   opacity: 0;
   padding: 0;
-  border: 1px solid transparent;
-  border-radius: 16px;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  transform: translateY(-6px);
+  border: 1px solid rgba(164, 192, 218, 0.14);
+  border-radius: 18px;
+  background: rgba(10, 18, 30, 0.34);
+  backdrop-filter: blur(6px) saturate(130%);
+  -webkit-backdrop-filter: blur(6px) saturate(130%);
+  box-shadow: 0 18px 44px -18px rgba(2, 6, 16, 0.55);
+  transform: translateY(6px);
   pointer-events: none;
   transition: max-height 0.24s ease, opacity 0.2s ease, transform 0.24s ease, padding 0.24s ease;
 }
@@ -374,16 +389,29 @@ body[data-sky-tone="day"] .ui-dock-bottom {
   display: none;
 }
 .nav-motion-drawer[data-open="true"] {
-  max-height: 240px;
-  padding: 10px 12px;
-  border-color: rgba(164, 192, 218, 0.22);
-  background: rgba(10, 18, 30, 0.86);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 18px 40px -16px rgba(2, 6, 16, 0.75);
+  max-height: 300px;
+  padding: 14px 16px;
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
+}
+.obs-group + .obs-group {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(164, 192, 218, 0.1);
+}
+.obs-group-label {
+  margin: 0 0 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(186, 202, 220, 0.62);
+}
+body[data-sky-tone="day"] .nav-motion-drawer,
+body[data-sky-tone="day"] .obs-floating-btn {
+  background: rgba(10, 18, 30, 0.44);
+  text-shadow: 0 1px 10px rgba(10, 24, 52, 0.45), 0 1px 3px rgba(10, 24, 52, 0.35);
 }
 @media (max-width: 767px) {
   .drawer-btn {
@@ -548,11 +576,6 @@ body[data-sky-tone="day"] .ui-dock-bottom {
 .hub-chip-on::after {
   opacity: 1;
   transform: translateX(-50%) scaleX(1);
-}
-@media (min-width: 1024px) {
-  #cmd-trigger-btn {
-    display: none !important;
-  }
 }
 #hero-count {
   color: var(--ink-primary);
