@@ -586,11 +586,12 @@ html:has(.hub-shell) {
 .svc-inspector {
   position: absolute;
   z-index: 3;
+  pointer-events: none;
   width: min(320px, calc(100% - 32px));
   max-height: calc(100% - 32px);
   overflow-y: auto;
   border-radius: 20px;
-  padding: 18px;
+  padding: 16px;
   background: rgba(14, 24, 42, 0.92);
   border: 1px solid var(--line);
   backdrop-filter: blur(18px);
@@ -629,40 +630,6 @@ html:has(.hub-shell) {
 }
 .svc-tag-text + .svc-tag-text {
   margin-left: 8px;
-}
-.svc-open-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 42px;
-  padding: 9px 16px;
-  border-radius: 8px;
-  border: 1px solid rgba(56, 189, 248, 0.5);
-  background: #0369a1;
-  color: #f0f9ff;
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-.svc-open-btn:hover,
-.svc-open-btn:focus-visible {
-  background: #0284c7;
-  border-color: rgba(125, 211, 252, 0.85);
-  color: #ffffff;
-}
-.svc-open-btn:focus-visible {
-  outline: 2px solid #7dd3fc;
-  outline-offset: 2px;
-}
-.svc-open-btn svg {
-  transition: transform 0.15s ease;
-}
-.svc-open-btn:hover svg,
-.svc-open-btn:focus-visible svg {
-  transform: translate(1px, -1px);
 }
 .svc-grid {
   display: grid;

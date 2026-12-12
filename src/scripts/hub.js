@@ -479,7 +479,7 @@ function getNeuralRenderer() {
     runtime.coreImage = img;
   }
   const renderer = new NeuralCanvasRenderer(canvas, {
-    onSelect: (id) => selectService(id),
+    onSelect: (id, pointerType) => handleNodeActivate(id, pointerType),
     onHover: (id, point) => {
       runtime.hoveredServiceId = id;
       renderInspector(point);
@@ -602,7 +602,6 @@ function renderInspector(anchor = null) {
     return;
   }
   el.innerHTML = renderInspectorHTML(svc, state.lang, {
-    open: pack.openBtn,
     emptyHint: pack.emptyHint,
   });
   const stage = cacheElements().neuralStageWrap;
@@ -657,14 +656,6 @@ function applyViewVisibility() {
 
 function renderNeuralHub() {
   buildNeuralGraph();
-  if (!runtime.inspectorEventsBound) {
-    const inspector = cacheElements().serviceInspector;
-    inspector?.addEventListener('pointerleave', () => {
-      runtime.hoveredServiceId = null;
-      renderInspector();
-    });
-    runtime.inspectorEventsBound = true;
-  }
   renderCategoryChips();
   renderInspector();
   renderServiceGrid();
@@ -680,10 +671,35 @@ function selectService(id) {
   const graph = runtime.neuralGraph;
   if (!graph || !graph.services.some((s) => s.id === id)) return;
   state.selectedId = id;
+  runtime.hoveredServiceId = id;
   runtime.inspectorPinned = true;
   renderInspector();
   syncCanvasView();
   if (runtime.neuralRenderer) runtime.neuralRenderer.draw(runtime.simTime);
+}
+
+function openServiceById(id) {
+  const graph = runtime.neuralGraph;
+  const svc = graph?.services.find((s) => s.id === id);
+  if (!svc) return;
+  const url = svc.url || `https://${svc.domain}`;
+  window.open(url, '_blank', 'noopener');
+  notifyServiceOpen(svc.id);
+}
+
+// 마우스/펜 클릭은 즉시 열고, 터치는 첫 탭 미리보기 → 같은 노드 재탭에서 연다.
+function handleNodeActivate(id, pointerType) {
+  const graph = runtime.neuralGraph;
+  if (!graph || !graph.services.some((s) => s.id === id)) return;
+  const wasPreviewing = runtime.hoveredServiceId === id
+    || (runtime.inspectorPinned && state.selectedId === id && runtime.hoveredServiceId === id);
+  state.selectedId = id;
+  runtime.hoveredServiceId = id;
+  runtime.inspectorPinned = true;
+  renderInspector();
+  syncCanvasView();
+  if (runtime.neuralRenderer) runtime.neuralRenderer.draw(runtime.simTime);
+  if (pointerType !== 'touch' || wasPreviewing) openServiceById(id);
 }
 
 function refreshSelectionForFilters() {
@@ -712,12 +728,7 @@ function jumpSelection(edge) {
 }
 
 function activateSelectedService() {
-  const graph = runtime.neuralGraph;
-  const svc = graph?.services.find((s) => s.id === state.selectedId);
-  if (!svc) return;
-  const url = svc.url || `https://${svc.domain}`;
-  window.open(url, '_blank', 'noopener');
-  notifyServiceOpen(svc.id);
+  openServiceById(state.selectedId);
 }
 
 function setViewMode(mode) {

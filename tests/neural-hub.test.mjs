@@ -112,8 +112,8 @@ describe('adapter: 폴백 도출', () => {
     });
     assert.equal(svc.name.ko, 'English Only');
     assert.equal(svc.shortName.ko, 'Eng');
-    assert.ok(renderInspectorHTML(svc, 'ko', { open: '열기', emptyHint: '선택하세요' }).includes('English Only'));
-    assert.ok(renderInspectorHTML(svc, 'en', { open: 'Open', emptyHint: 'Select' }).includes('English Only'));
+    assert.ok(renderInspectorHTML(svc, 'ko', { emptyHint: '선택하세요' }).includes('English Only'));
+    assert.ok(renderInspectorHTML(svc, 'en', { emptyHint: 'Select' }).includes('English Only'));
   });
 
   test('ko가 생략돼도 영문명으로 폴백하고 en도 동일 규칙을 쓴다', () => {
@@ -221,7 +221,7 @@ describe('inspector', () => {
       iconClass: 'svc-icon--derm',
       iconSvg: '<svg></svg>',
     });
-    const html = renderInspectorHTML(svc, 'ko', { open: '열기', emptyHint: '선택하세요' });
+    const html = renderInspectorHTML(svc, 'ko', { emptyHint: '선택하세요' });
     assert.ok(html.includes('진짜 피부과 찾기'));
     assert.ok(html.includes('#의료'));
     assert.ok(html.includes('#지도'));
@@ -232,11 +232,14 @@ describe('inspector', () => {
     assert.ok(!html.includes('연결된 서비스'));
     assert.ok(!html.includes('data-neighbor-select'));
     assert.ok(!html.includes('derm.yunyun.page ·'));
-    assert.ok(html.includes('svc-open-btn'));
+    assert.ok(!html.includes('svc-open-btn'));
+    assert.ok(!html.includes('data-service-link'));
+    assert.ok(!html.includes('열기'));
+    assert.ok(!html.includes('<a '));
   });
 
   test('서비스가 없으면 빈 안내를 렌더링한다', () => {
-    const html = renderInspectorHTML(null, 'ko', { open: '열기', emptyHint: '선택하세요' });
+    const html = renderInspectorHTML(null, 'ko', { emptyHint: '선택하세요' });
     assert.ok(html.includes('선택하세요'));
   });
 });

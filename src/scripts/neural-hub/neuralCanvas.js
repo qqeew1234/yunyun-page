@@ -38,8 +38,7 @@ export class NeuralCanvasRenderer {
 
     this._onPointerDown = (e) => this.handlePointerDown(e);
     this._onPointerMove = (e) => this.handlePointerMove(e);
-    this._onPointerLeave = (e) => {
-      if (e.relatedTarget?.closest?.('.svc-inspector')) return;
+    this._onPointerLeave = () => {
       this.hoverId = null;
       this.canvas.style.cursor = 'grab';
       if (this.cb.onHover) this.cb.onHover(null);
@@ -243,7 +242,9 @@ export class NeuralCanvasRenderer {
 
     if (!moved && wasDragIdx >= 0) {
       const hitNode = this.view?.layout.nodes[wasDragIdx];
-      if (hitNode && this.cb.onSelect) this.cb.onSelect(hitNode.id);
+      if (hitNode && this.cb.onSelect) this.cb.onSelect(hitNode.id, e.pointerType);
+    } else if (!moved && wasDragIdx < 0 && this.cb.onDismiss) {
+      this.cb.onDismiss();
     }
     this.pointerStart = null;
     this.dragMoved = false;
