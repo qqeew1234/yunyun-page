@@ -352,17 +352,32 @@ body[data-sky-tone="day"] .ui-dock-bottom {
 
 /* 캔버스 우하단 플로팅 버튼 위로 펼쳐지는 얇은 유리 관측 팝오버 */
 .obs-floating-btn {
-  height: 40px;
-  padding: 0 16px;
-  border: 1px solid rgba(164, 192, 218, 0.22);
-  border-radius: 999px;
-  background: rgba(10, 18, 30, 0.34);
-  backdrop-filter: blur(6px) saturate(130%);
-  -webkit-backdrop-filter: blur(6px) saturate(130%);
-  box-shadow: 0 10px 28px -14px rgba(2, 6, 16, 0.6);
+  position: relative;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
-.obs-floating-btn[aria-expanded="true"] {
-  border-color: rgba(125, 211, 252, 0.45);
+.obs-floating-btn::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 16px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: #7dd3fc;
+  box-shadow: 0 0 8px rgba(125, 211, 252, 0.75);
+  opacity: 0;
+  transform: translateX(-50%) scaleX(0.35);
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.obs-floating-btn[aria-expanded="true"]::after {
+  opacity: 1;
+  transform: translateX(-50%) scaleX(1);
 }
 .nav-motion-drawer {
   box-sizing: border-box;
@@ -408,10 +423,12 @@ body[data-sky-tone="day"] .ui-dock-bottom {
   text-transform: uppercase;
   color: rgba(186, 202, 220, 0.62);
 }
-body[data-sky-tone="day"] .nav-motion-drawer,
-body[data-sky-tone="day"] .obs-floating-btn {
+body[data-sky-tone="day"] .nav-motion-drawer {
   background: rgba(10, 18, 30, 0.44);
   text-shadow: 0 1px 10px rgba(10, 24, 52, 0.45), 0 1px 3px rgba(10, 24, 52, 0.35);
+}
+body[data-sky-tone="day"] .obs-floating-btn {
+  text-shadow: 0 1px 10px rgba(10, 24, 52, 0.5), 0 1px 3px rgba(10, 24, 52, 0.4);
 }
 @media (max-width: 767px) {
   .drawer-btn {
