@@ -6,6 +6,15 @@ function isNonEmptyString(v) {
   return typeof v === 'string' && v.trim().length > 0;
 }
 
+function isLocalizedPair(v) {
+  return Boolean(v)
+    && typeof v === 'object'
+    && !Array.isArray(v)
+    && (v.ko === undefined || typeof v.ko === 'string')
+    && (v.en === undefined || typeof v.en === 'string')
+    && (isNonEmptyString(v.ko) || isNonEmptyString(v.en));
+}
+
 function parseUrl(v) {
   try {
     return new URL(v);
@@ -20,7 +29,7 @@ function validateProjectFields(project, label, errors) {
     return;
   }
   if (!isNonEmptyString(project.id)) errors.push(`${label}.id가 비어 있습니다.`);
-  if (!isNonEmptyString(project.name)) errors.push(`${label}.name이 비어 있습니다.`);
+  if (!isLocalizedPair(project.name)) errors.push(`${label}.name이 {ko,en} 중 하나 이상 비어 있지 않은 문자열 쌍이 아닙니다.`);
   if (!isNonEmptyString(project.description)) errors.push(`${label}.description이 비어 있습니다.`);
   if (!isNonEmptyString(project.category)) errors.push(`${label}.category가 비어 있습니다.`);
   if (!ALLOWED_STATUSES.has(project.status)) {
@@ -47,12 +56,8 @@ function validateProjectFields(project, label, errors) {
       errors.push(`${label}.tags가 비어 있지 않은 문자열 배열이 아닙니다.`);
     }
   }
-  if (project.shortName !== undefined) {
-    const sn = project.shortName;
-    const ok = typeof sn === 'string'
-      ? isNonEmptyString(sn)
-      : sn && typeof sn === 'object' && isNonEmptyString(sn.ko) && isNonEmptyString(sn.en);
-    if (!ok) errors.push(`${label}.shortName이 {ko,en} 문자열 쌍이 아닙니다.`);
+  if (project.shortName !== undefined && !isLocalizedPair(project.shortName)) {
+    errors.push(`${label}.shortName이 {ko,en} 중 하나 이상 비어 있지 않은 문자열 쌍이 아닙니다.`);
   }
 }
 
@@ -79,6 +84,12 @@ export function validateProjectsData({ registry, generated, publicProjects, requ
       }
       if (override.status !== undefined && !ALLOWED_STATUSES.has(override.status)) {
         errors.push(`registry.overrides.${key}.status가 허용값이 아닙니다: ${String(override.status)}`);
+      }
+      if (override.name !== undefined && !isLocalizedPair(override.name)) {
+        errors.push(`registry.overrides.${key}.name이 {ko,en} 중 하나 이상 비어 있지 않은 문자열 쌍이 아닙니다.`);
+      }
+      if (override.shortName !== undefined && !isLocalizedPair(override.shortName)) {
+        errors.push(`registry.overrides.${key}.shortName이 {ko,en} 중 하나 이상 비어 있지 않은 문자열 쌍이 아닙니다.`);
       }
       const url = override.url ? parseUrl(override.url) : null;
       if (url && override.hostname === undefined && url.hostname !== `${key}.yunyun.page` && !url.hostname.endsWith('.yunyun.page')) {

@@ -7,8 +7,9 @@ import { resolveServiceStatus } from '../scripts/service-status.js';
 import {
   DEFAULT_NODE_COLOR,
   deriveCategoryTokens,
-  deriveShortName,
   deriveTags,
+  resolveLocalizedPair,
+  resolveLocalizedShortName,
 } from '../scripts/neural-hub/adapter.js';
 import '../styles/celestial.css';
 
@@ -48,8 +49,6 @@ const ICONS = {
 const SERVICE_META: Record<
   string,
   {
-    nameEn: string;
-    shortName: Localized;
     categoryEn: string;
     descriptionEn: string;
     tags: string[];
@@ -59,8 +58,6 @@ const SERVICE_META: Record<
   }
 > = {
   derm: {
-    nameEn: 'Dermatology Finder',
-    shortName: { ko: '피부과 찾기', en: 'Derm Finder' },
     categoryEn: 'Health · Local',
     descriptionEn:
       'Map and location search for board-certified dermatology clinics powered by HIRA public data.',
@@ -70,8 +67,6 @@ const SERVICE_META: Record<
     icon: ICONS.derm,
   },
   feedlog: {
-    nameEn: 'FeedLog',
-    shortName: { ko: '피드로그', en: 'FeedLog' },
     categoryEn: 'Archive · Content',
     descriptionEn:
       'Public knowledge archive collecting technical notes and industry news along a timeline.',
@@ -81,8 +76,6 @@ const SERVICE_META: Record<
     icon: ICONS.feedlog,
   },
   sundaynotification: {
-    nameEn: 'Sunday Fairy',
-    shortName: { ko: '일요일 요정', en: 'Sunday' },
     categoryEn: 'Gaming · Alerts',
     descriptionEn: 'Weekly alert hub for Sunday Maple events and push notifications at a glance.',
     tags: ['게임', '알림', '메이플', 'pwa'],
@@ -91,8 +84,6 @@ const SERVICE_META: Record<
     icon: ICONS.sunday,
   },
   'valuerate-ai': {
-    nameEn: 'Verified Value AI Hub',
-    shortName: { ko: '저비용 AI 허브', en: 'ValueRate AI' },
     categoryEn: 'AI · Pricing',
     descriptionEn:
       'Directory comparing verified low-cost AI routers and value AI models against primary official sources.',
@@ -102,8 +93,6 @@ const SERVICE_META: Record<
     icon: ICONS.ai,
   },
   maplepatch: {
-    nameEn: 'Maple Patch Notes',
-    shortName: { ko: '메이플 패치', en: 'Maple Patch' },
     categoryEn: 'Gaming · Patch Notes',
     descriptionEn: 'Summaries of key changes and rewards from MapleStory update patch notes.',
     tags: ['게임', '메이플스토리', '패치노트', '업데이트'],
@@ -112,8 +101,6 @@ const SERVICE_META: Record<
     icon: ICONS.feedlog,
   },
   dotway: {
-    nameEn: 'DotWay',
-    shortName: { ko: '닷웨이', en: 'DotWay' },
     categoryEn: 'Finance · Investing',
     descriptionEn:
       'Instant USD ETF allocation and bond hold-vs-switch calculator grounded in the latest FOMC Dot Plot and US Treasury yields.',
@@ -123,8 +110,6 @@ const SERVICE_META: Record<
     icon: ICONS.ai,
   },
   honestfruit: {
-    nameEn: 'HonestFruit',
-    shortName: { ko: '정직한 과일', en: 'HonestFruit' },
     categoryEn: 'Tech · Specs',
     descriptionEn:
       'Compares official Apple device specifications with verified measured values — never filling unconfirmed values with zeros or guesses.',
@@ -134,8 +119,6 @@ const SERVICE_META: Record<
     icon: ICONS.ai,
   },
   pulse: {
-    nameEn: 'Pulse',
-    shortName: { ko: '펄스', en: 'Pulse' },
     categoryEn: 'AI · Tracker',
     descriptionEn:
       'Signal-first tracker for official AI releases, SDK updates, and industry signals from OpenAI, Anthropic, Google, Cursor, Ollama, and more.',
@@ -145,8 +128,6 @@ const SERVICE_META: Record<
     icon: ICONS.ai,
   },
   tempus: {
-    nameEn: 'Tempus',
-    shortName: { ko: '템푸스', en: 'Tempus' },
     categoryEn: 'Lifestyle · Weather',
     descriptionEn:
       'Interactive web experience where the sky and atmosphere move with your local time, sun altitude, and weather.',
@@ -156,8 +137,6 @@ const SERVICE_META: Record<
     icon: ICONS.ai,
   },
   valueprism: {
-    nameEn: 'Value Prism',
-    shortName: { ko: '밸류 프리즘', en: 'Value Prism' },
     categoryEn: 'Finance · Investing',
     descriptionEn:
       'Tracks 7 global developed-market value ETFs across 23 MSCI World markets with prices, filings, news, and AI research.',
@@ -180,16 +159,14 @@ function projectDomain(project: { hostname?: string; url: string }): string {
 const services: CelestialService[] = projectsData.projects.map((project) => {
   const meta = SERVICE_META[project.id];
   const resolved = resolveServiceStatus(project.status);
-  const name: Localized = { ko: project.name, en: meta?.nameEn ?? project.name };
+  const projectInput = project as unknown as { name?: unknown; shortName?: unknown };
+  const name: Localized = resolveLocalizedPair(projectInput.name, project.id);
   const category: Localized = { ko: project.category, en: meta?.categoryEn ?? project.category };
   const platforms: string[] = Array.isArray(project.platforms) ? project.platforms : ['Web'];
   return {
     id: project.id === 'sundaynotification' ? 'sunday' : project.id,
     name,
-    shortName: meta?.shortName ?? {
-      ko: deriveShortName(name.ko),
-      en: deriveShortName(name.en),
-    },
+    shortName: resolveLocalizedShortName(projectInput.shortName, name),
     category,
     categoryTokens: deriveCategoryTokens(category),
     tags: meta?.tags ?? deriveTags({ category, platforms }),

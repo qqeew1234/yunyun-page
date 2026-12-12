@@ -96,6 +96,69 @@ describe('adapter: 폴백 도출', () => {
     assert.ok(svc.nodeColor.startsWith('#'));
   });
 
+  test('ko가 비어 있으면 한국어 모드에서도 영문명을 폴백한다', () => {
+    const svc = ensureNeuralFields({
+      id: 'englishonly',
+      name: { ko: '', en: 'English Only' },
+      shortName: { ko: '', en: 'Eng' },
+      category: { ko: '웹', en: 'Web' },
+      description: { ko: '설명', en: 'desc' },
+      domain: 'englishonly.yunyun.page',
+      url: 'https://englishonly.yunyun.page',
+      platforms: ['Web'],
+      tags: ['웹'],
+      status: { ko: '관측 중', en: 'Live' },
+      statusTone: 'active',
+    });
+    assert.equal(svc.name.ko, 'English Only');
+    assert.equal(svc.shortName.ko, 'Eng');
+    assert.ok(renderInspectorHTML(svc, 'ko', { open: '열기', emptyHint: '선택하세요' }).includes('English Only'));
+    assert.ok(renderInspectorHTML(svc, 'en', { open: 'Open', emptyHint: 'Select' }).includes('English Only'));
+  });
+
+  test('ko가 생략돼도 영문명으로 폴백하고 en도 동일 규칙을 쓴다', () => {
+    const onlyEn = ensureNeuralFields({
+      id: 'onlyen',
+      name: { en: 'Only English' },
+      category: { ko: '웹', en: 'Web' },
+      platforms: ['Web'],
+    });
+    assert.equal(onlyEn.name.ko, 'Only English');
+    assert.equal(onlyEn.name.en, 'Only English');
+    const onlyKo = ensureNeuralFields({
+      id: 'onlyko',
+      name: { ko: '한국어만' },
+      category: { ko: '웹', en: 'Web' },
+      platforms: ['Web'],
+    });
+    assert.equal(onlyKo.name.ko, '한국어만');
+    assert.equal(onlyKo.name.en, '한국어만');
+  });
+
+  test('이름이 모두 비면 id로 폴백한다', () => {
+    const svc = ensureNeuralFields({
+      id: 'fallbackid',
+      name: { ko: ' ', en: '' },
+      category: { ko: '웹', en: 'Web' },
+      platforms: ['Web'],
+    });
+    assert.equal(svc.name.ko, 'fallbackid');
+    assert.equal(svc.name.en, 'fallbackid');
+    assert.equal(svc.shortName.ko, 'fallbackid');
+  });
+
+  test('shortName이 양쪽 모두 비면 이름에서 도출한다', () => {
+    const svc = ensureNeuralFields({
+      id: 'derive',
+      name: { ko: '아주 긴 한국어 서비스 이름입니다', en: 'Very Long English Service Name' },
+      shortName: { ko: '', en: '' },
+      category: { ko: '웹', en: 'Web' },
+      platforms: ['Web'],
+    });
+    assert.equal(svc.shortName.ko, '아주 긴 한국어 서비스');
+    assert.equal(svc.shortName.en, 'Very Long');
+  });
+
   test('deriveTags는 중복을 제거한다', () => {
     const tags = deriveTags({ category: { ko: '웹 서비스', en: 'Web Service' }, platforms: ['Web'] });
     assert.equal(new Set(tags).size, tags.length);

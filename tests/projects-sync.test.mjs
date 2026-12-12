@@ -69,7 +69,7 @@ describe('buildProjectsPayload', () => {
   test('override가 liveMeta보다 우선하고 필드 기본값이 채워진다', async () => {
     const registry = {
       ...baseRegistry,
-      overrides: { svc: { name: '공식 이름', order: 1 } },
+      overrides: { svc: { name: { ko: '공식 이름', en: 'Official Name' }, order: 1 } },
     };
     const payload = await buildProjectsPayload({
       dnsRecords: dns,
@@ -77,7 +77,7 @@ describe('buildProjectsPayload', () => {
       fetchLiveMeta: true,
       metaFetcher: async () => ({ title: '라이브 제목' }),
     });
-    assert.equal(payload.projects[0].name, '공식 이름');
+    assert.deepEqual(payload.projects[0].name, { ko: '공식 이름', en: 'Official Name' });
     assert.equal(payload.projects[0].status, 'live');
     assert.deepEqual(payload.projects[0].platforms, ['Web']);
   });
@@ -87,7 +87,7 @@ describe('buildProjectsPayload', () => {
       ...baseRegistry,
       overrides: {
         svc: {
-          name: '공식 이름',
+          name: { ko: '공식 이름', en: 'Official Name' },
           order: 1,
           tags: ['의료', '지도'],
           shortName: { ko: '공식 이름', en: 'Official' },
@@ -112,8 +112,24 @@ describe('buildProjectsPayload', () => {
       registry: baseRegistry,
       metaFetcher: async () => ({ title: '라이브 제목', description: '설명', icon: 'https://i/x.png' }),
     });
-    assert.equal(payload.projects[0].name, '라이브 제목');
+    assert.deepEqual(payload.projects[0].name, { ko: '라이브 제목', en: '라이브 제목' });
     assert.equal(payload.projects[0].order, 99);
+  });
+
+  test('override 이름의 ko가 비어 있으면 en으로 폴백한다', async () => {
+    const registry = {
+      ...baseRegistry,
+      overrides: {
+        svc: {
+          name: { ko: '', en: 'Official' },
+          shortName: { ko: '', en: 'Off' },
+          order: 1,
+        },
+      },
+    };
+    const payload = await buildProjectsPayload({ dnsRecords: dns, registry });
+    assert.deepEqual(payload.projects[0].name, { ko: 'Official', en: 'Official' });
+    assert.deepEqual(payload.projects[0].shortName, { ko: 'Off', en: 'Off' });
   });
 
   test('manualProjects는 중복 id를 건너뛰고 hostname을 유도한다', async () => {

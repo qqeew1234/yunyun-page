@@ -97,15 +97,37 @@ export function deriveTags(svc) {
   return tags;
 }
 
-function localizedField(value, fallbackText) {
-  if (value && typeof value === 'object' && (value.ko || value.en)) {
-    return { ko: value.ko ?? '', en: value.en ?? value.ko ?? '' };
+function trimText(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/**
+ * 언어 쌍 폴백 규칙(공통):
+ * - ko: ko.trim() || en.trim() || fallback
+ * - en: en.trim() || ko.trim() || fallback
+ * 문자열 입력은 양쪽에 동일하게 적용한다 (스크래핑 제목 등 단일 값).
+ */
+export function resolveLocalizedPair(value, fallback = '') {
+  const fallbackText = trimText(fallback);
+  if (typeof value === 'string') {
+    const text = value.trim() || fallbackText;
+    return { ko: text, en: text };
   }
-  if (typeof value === 'string' && value.trim()) {
-    return { ko: value, en: value };
-  }
-  const fb = deriveShortName(fallbackText);
-  return { ko: fb, en: fb };
+  const koRaw = trimText(value?.ko);
+  const enRaw = trimText(value?.en);
+  const resolved = koRaw || enRaw || fallbackText;
+  return { ko: koRaw || resolved, en: enRaw || resolved };
+}
+
+/**
+ * shortName도 동일한 ko/en 폴백을 쓰되, 양쪽이 모두 비어 있을 때만 이름에서 도출한다.
+ */
+export function resolveLocalizedShortName(value, namePair) {
+  const pair = resolveLocalizedPair(value, '');
+  return {
+    ko: pair.ko || deriveShortName(namePair?.ko ?? ''),
+    en: pair.en || deriveShortName(namePair?.en ?? ''),
+  };
 }
 
 /**
@@ -114,8 +136,8 @@ function localizedField(value, fallbackText) {
  */
 export function ensureNeuralFields(svc, prev) {
   if (!svc) return svc;
-  const nameKo = svc.name?.ko ?? svc.name ?? svc.id ?? '';
-  const nameEn = svc.name?.en ?? nameKo;
+  const fallbackId = trimText(svc.id);
+  const resolvedName = resolveLocalizedPair(svc.name, fallbackId);
   const categoryTokens =
     (Array.isArray(svc.categoryTokens) && svc.categoryTokens.length > 0
       ? svc.categoryTokens
@@ -130,14 +152,14 @@ export function ensureNeuralFields(svc, prev) {
         : deriveTags(svc);
   return {
     ...svc,
-    name: svc.name && typeof svc.name === 'object' ? svc.name : { ko: nameKo, en: nameEn },
+    name: resolvedName,
     category: svc.category && typeof svc.category === 'object'
       ? svc.category
       : { ko: String(svc.category ?? ''), en: String(svc.category ?? '') },
     description: svc.description && typeof svc.description === 'object'
       ? svc.description
       : { ko: String(svc.description ?? ''), en: String(svc.description ?? '') },
-    shortName: localizedField(svc.shortName ?? prev?.shortName, nameKo),
+    shortName: resolveLocalizedShortName(svc.shortName ?? prev?.shortName, resolvedName),
     tags,
     categoryTokens,
     nodeColor: svc.nodeColor || prev?.nodeColor || DEFAULT_NODE_COLOR,

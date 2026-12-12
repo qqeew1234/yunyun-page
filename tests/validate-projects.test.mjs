@@ -5,7 +5,7 @@ import { validateProjectsData } from '../scripts/lib/validate-projects.mjs';
 function validData() {
   const project = {
     id: 'svc',
-    name: '서비스',
+    name: { ko: '서비스', en: 'Service' },
     description: '설명',
     url: 'https://svc.yunyun.page',
     hostname: 'svc.yunyun.page',
@@ -23,7 +23,7 @@ function validData() {
     projects: [project],
   };
   return {
-    registry: { excludeHostnames: [], excludePatterns: [], manualProjects: [], overrides: { svc: { name: '서비스' } } },
+    registry: { excludeHostnames: [], excludePatterns: [], manualProjects: [], overrides: { svc: { name: { ko: '서비스', en: 'Service' } } } },
     generated,
     publicProjects: JSON.parse(JSON.stringify(generated)),
   };
@@ -58,6 +58,24 @@ describe('validateProjectsData', () => {
     data.publicProjects.source = 'registry-fallback';
     assert.ok(validateProjectsData({ ...data, requireLive: true }).some((e) => e.includes('cloudflare-dns')));
     assert.deepEqual(validateProjectsData(data), []);
+  });
+
+  test('ko가 비어 있어도 en이 있으면 이름·짧은이름이 유효하다', () => {
+    const data = validData();
+    const pair = { ko: '', en: 'Service' };
+    data.generated.projects[0].name = pair;
+    data.publicProjects.projects[0].name = { ...pair };
+    data.registry.overrides.svc.name = { ...pair };
+    data.generated.projects[0].shortName = { en: 'Svc' };
+    data.publicProjects.projects[0].shortName = { en: 'Svc' };
+    assert.deepEqual(validateProjectsData(data), []);
+  });
+
+  test('name ko/en이 모두 비면 오류를 검출한다', () => {
+    const data = validData();
+    data.generated.projects[0].name = { ko: ' ', en: '' };
+    data.publicProjects.projects[0].name = { ko: ' ', en: '' };
+    assert.ok(validateProjectsData(data).some((e) => e.includes('.name')));
   });
 
   test('override id가 키와 다르면 오류', () => {

@@ -4,12 +4,15 @@
     "name": "윤윤",
     "url": "https://yunyun.page"
   },
-  "updatedAt": "2026-12-12T14:35:51.806Z",
+  "updatedAt": "2026-12-12T15:12:05.383Z",
   "source": "registry-offline",
   "projects": [
     {
       "id": "derm",
-      "name": "진짜 피부과 찾기",
+      "name": {
+        "ko": "진짜 피부과 찾기",
+        "en": "Dermatology Finder"
+      },
       "description": "건강보험심사평가원 공공데이터 기반 피부과 전문의 의원 위치·지도 검색 서비스",
       "url": "https://derm.yunyun.page",
       "hostname": "derm.yunyun.page",
@@ -34,7 +37,10 @@
     },
     {
       "id": "feedlog",
-      "name": "피드로그",
+      "name": {
+        "ko": "피드로그",
+        "en": "FeedLog"
+      },
       "description": "전문 분야의 심층 기술 노트(Note)와 업계 동향(News)을 타임라인으로 축적하는 퍼블릭 지식 아카이브",
       "url": "https://feedlog.yunyun.page",
       "hostname": "feedlog.yunyun.page",
@@ -59,7 +65,10 @@
     },
     {
       "id": "sundaynotification",
-      "name": "일요일 요정",
+      "name": {
+        "ko": "일요일 요정",
+        "en": "Sunday Fairy"
+      },
       "description": "이번 주 썬데이 메이플 이벤트 소식과 푸시 알림을 한눈에 확인하는 주간 알리미",
       "url": "https://sundaynotification.yunyun.page",
       "hostname": "sundaynotification.yunyun.page",
@@ -84,7 +93,10 @@
     },
     {
       "id": "valuerate-ai",
-      "name": "검증된 저비용 AI 허브",
+      "name": {
+        "ko": "검증된 저비용 AI 허브",
+        "en": "Verified Value AI Hub"
+      },
       "description": "검증된 저비용 AI 허브(0% 마크업 라우터·코딩 에이전트)와 가성비 AI 모델을 1차 공식 출처 기준으로 비교·자동 추적하는 디렉토리",
       "url": "https://valuerate-ai.yunyun.page",
       "hostname": "valuerate-ai.yunyun.page",
@@ -109,7 +121,10 @@
     },
     {
       "id": "maplepatch",
-      "name": "메이플 패치 핵심",
+      "name": {
+        "ko": "메이플 패치 핵심",
+        "en": "Maple Patch Notes"
+      },
       "description": "메이플스토리 업데이트 패치노트의 핵심 변경과 지급 보상 등을 요약해 보여주는 서비스",
       "url": "https://maplepatch.yunyun.page",
       "hostname": "maplepatch.yunyun.page",
@@ -133,7 +148,10 @@
     },
     {
       "id": "dotway",
-      "name": "닷웨이",
+      "name": {
+        "ko": "닷웨이",
+        "en": "DotWay"
+      },
       "description": "FOMC 점도표와 미 국채 금리 기반으로 USD ETF와 채권의 유지·전환을 계산하는 포트폴리오 도구",
       "url": "https://dotway.yunyun.page",
       "hostname": "dotway.yunyun.page",
@@ -157,7 +175,10 @@
     },
     {
       "id": "honestfruit",
-      "name": "정직한 과일",
+      "name": {
+        "ko": "정직한 과일",
+        "en": "HonestFruit"
+      },
       "description": "Apple 기기의 공식 사양과 출처가 확인된 실측값을 비교합니다. 확인되지 않은 값은 0이나 추정으로 채우지 않습니다.",
       "url": "https://honestfruit.yunyun.page",
       "hostname": "honestfruit.yunyun.page",
@@ -182,7 +203,10 @@
     },
     {
       "id": "pulse",
-      "name": "펄스",
+      "name": {
+        "ko": "펄스",
+        "en": "Pulse"
+      },
       "description": "OpenAI·Anthropic·Google 등 주요 AI 기업의 공식 릴리즈와 SDK 업데이트를 추적하는 시그널 중심 트래커",
       "url": "https://pulse.yunyun.page",
       "hostname": "pulse.yunyun.page",
@@ -206,7 +230,10 @@
     },
     {
       "id": "tempus",
-      "name": "템푸스",
+      "name": {
+        "ko": "템푸스",
+        "en": "Tempus"
+      },
       "description": "현재 위치의 실시간 시각, 태양 고도, 날씨에 따라 하늘과 대기가 살아 움직이는 인터렉티브 웹 경험 Tempus",
       "url": "https://tempus.yunyun.page",
       "hostname": "tempus.yunyun.page",
@@ -230,7 +257,10 @@
     },
     {
       "id": "valueprism",
-      "name": "밸류 프리즘",
+      "name": {
+        "ko": "밸류 프리즘",
+        "en": "Value Prism"
+      },
       "description": "23개 MSCI 선진국 시장의 글로벌 가치주 ETF 7종을 추적해 가격·공시·뉴스와 AI 분석을 제공하는 서비스",
       "url": "https://valueprism.yunyun.page",
       "hostname": "valueprism.yunyun.page",

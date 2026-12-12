@@ -30,6 +30,45 @@ export function normalizeSiteTitle(rawTitle) {
   return primary || trimmed;
 }
 
+function trimText(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/**
+ * name 스키마 정규화({ko,en} 단일 원본):
+ * - ko: ko.trim() || en.trim() || fallback
+ * - en: en.trim() || ko.trim() || fallback
+ * 단일 문자열(스크래핑 제목)은 양쪽에 동일하게 둔다.
+ */
+export function normalizeLocalizedName(value, fallback = '') {
+  const fallbackText = trimText(fallback);
+  if (typeof value === 'string') {
+    const text = value.trim() || fallbackText;
+    return { ko: text, en: text };
+  }
+  const koRaw = trimText(value?.ko);
+  const enRaw = trimText(value?.en);
+  const resolved = koRaw || enRaw || fallbackText;
+  return { ko: koRaw || resolved, en: enRaw || resolved };
+}
+
+/**
+ * shortName 스키마 정규화: ko/en 중 하나라도 있으면 반대쪽을 채우고,
+ * 양쪽 모두 비어 있으면 undefined(생략)해 다운스트림 deriveShortName으로 도출하게 한다.
+ */
+export function normalizeLocalizedShortName(value) {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === 'string') {
+    const text = value.trim();
+    return text ? { ko: text, en: text } : undefined;
+  }
+  if (typeof value !== 'object') return undefined;
+  const koRaw = trimText(value.ko);
+  const enRaw = trimText(value.en);
+  if (!koRaw && !enRaw) return undefined;
+  return { ko: koRaw || enRaw, en: enRaw || koRaw };
+}
+
 function getAttribute(tag, name) {
   const doubleQuoted = new RegExp(`${name}\\s*=\\s*"([^"]*)"`, 'i').exec(tag);
   if (doubleQuoted) return doubleQuoted[1];
@@ -142,9 +181,10 @@ export async function buildProjectsPayload(options) {
   for (const [id, hostname] of discoveredSubdomains.entries()) {
     const override = overrides[id];
     if (override) {
+      const shortName = normalizeLocalizedShortName(override.shortName);
       projects.push({
         id,
-        name: override.name ?? id,
+        name: normalizeLocalizedName(override.name, id),
         description: override.description ?? `${hostname} 웹 서비스`,
         url: override.url ?? `https://${hostname}`,
         hostname,
@@ -154,7 +194,7 @@ export async function buildProjectsPayload(options) {
         icon: override.icon ?? `https://${hostname}/favicon.ico`,
         order: typeof override.order === 'number' ? override.order : 50,
         ...(Array.isArray(override.tags) ? { tags: override.tags } : {}),
-        ...(override.shortName ? { shortName: override.shortName } : {}),
+        ...(shortName ? { shortName } : {}),
       });
       seenIds.add(id);
       continue;
@@ -167,7 +207,7 @@ export async function buildProjectsPayload(options) {
     const liveMeta = liveMetas[index] ?? {};
     projects.push({
       id,
-      name: liveMeta.title || id,
+      name: normalizeLocalizedName(liveMeta.title, id),
       description: liveMeta.description || `${hostname}에서 운영 중인 윤윤 웹 서비스`,
       url: `https://${hostname}`,
       hostname,
@@ -182,8 +222,12 @@ export async function buildProjectsPayload(options) {
 
   for (const manual of options.registry.manualProjects ?? []) {
     if (!manual?.id || seenIds.has(manual.id)) continue;
+    const shortName = normalizeLocalizedShortName(manual.shortName);
+    const { name: _manualName, shortName: _manualShortName, ...manualRest } = manual;
     projects.push({
-      ...manual,
+      ...manualRest,
+      name: normalizeLocalizedName(manual.name, manual.id),
+      ...(shortName ? { shortName } : {}),
       hostname:
         manual.hostname ??
         (() => {
@@ -197,9 +241,10 @@ export async function buildProjectsPayload(options) {
     seenIds.add(manual.id);
   }
 
+  const sortNameOf = (p) => (typeof p.name === 'string' ? p.name : p.name?.ko || p.name?.en || p.id || '');
   projects.sort((a, b) => {
     if (a.order !== b.order) return a.order - b.order;
-    return a.name.localeCompare(b.name, 'ko-KR');
+    return sortNameOf(a).localeCompare(sortNameOf(b), 'ko-KR');
   });
 
   return {

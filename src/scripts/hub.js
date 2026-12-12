@@ -1,6 +1,6 @@
 import { formatClock, getInterpolatedSky, getStaticBodyProgress } from './hub-sky.js';
 import { resolveServiceStatus } from './service-status.js';
-import { collectPrimaryCategoryTokens, ensureNeuralFields, visibleServices } from './neural-hub/adapter.js';
+import { collectPrimaryCategoryTokens, ensureNeuralFields, resolveLocalizedPair, visibleServices } from './neural-hub/adapter.js';
 import { buildSynapses } from './neural-hub/buildSynapses.js';
 import { NeuralLayoutEngine, DEFAULT_PHYSICS } from './neural-hub/layoutEngine.js';
 import { PulseEngine } from './neural-hub/pulseEngine.js';
@@ -1153,9 +1153,15 @@ function serviceFromProject(project) {
       const statusTone = resolved.tone;
       const status = resolved.label;
 
+  const rawName = project.name;
+  const candidateName = rawName && typeof rawName === 'object'
+    ? { ko: rawName.ko, en: rawName.en || prev?.name?.en }
+    : (typeof rawName === 'string' && rawName.trim()
+      ? { ko: rawName, en: prev?.name?.en || rawName }
+      : prev?.name);
   const base = {
     id,
-    name: { ko: project.name, en: prev?.name.en || project.name },
+    name: resolveLocalizedPair(candidateName, id),
     category: { ko: project.category, en: prev?.category.en || project.category },
     status,
     statusTone,
