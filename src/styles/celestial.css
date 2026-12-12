@@ -565,28 +565,37 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   border-radius: 16px;
 }
 .svc-inspector {
+  position: absolute;
+  z-index: 3;
+  width: min(320px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
   border-radius: 20px;
   padding: 18px;
+  background: rgba(14, 24, 42, 0.92);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 16px 48px rgba(2, 8, 23, 0.42);
 }
 @media (min-width: 1024px) {
   .svc-inspector {
-    position: absolute;
-    z-index: 2;
-    top: 24px;
-    right: 24px;
-    width: min(320px, 30%);
-    max-height: calc(100% - 48px);
-    overflow-y: auto;
-    background: rgba(14, 24, 42, 0.84);
-    border: 1px solid var(--line);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    width: min(320px, calc(100% - 32px));
   }
 }
 @media (max-width: 1023px) {
   .neural-canvas { height: clamp(520px, 65vh, 720px); }
-  .svc-inspector { margin-top: 12px; }
+  .svc-inspector {
+    position: fixed;
+    left: 16px !important;
+    right: 16px;
+    top: auto !important;
+    bottom: 16px;
+    width: auto;
+    max-height: min(45vh, 360px);
+  }
 }
+.svc-inspector[hidden] { display: none !important; }
 .svc-inspector-empty {
   display: flex;
   align-items: center;

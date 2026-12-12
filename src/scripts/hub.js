@@ -231,7 +231,9 @@ const runtime = {
     neuralRenderer: null,
     galaxyTime: 0,
     reducedMotion: false,
-    coreImage: null
+  coreImage: null,
+  hoveredServiceId: null,
+  inspectorPinned: false
 };
 
 let toastTimer = null;
@@ -478,7 +480,16 @@ function getNeuralRenderer() {
   }
   const renderer = new NeuralCanvasRenderer(canvas, {
     onSelect: (id) => selectService(id),
+    onHover: (id, point) => {
+      runtime.hoveredServiceId = id;
+      renderInspector(point);
+    },
     onCycle: (dir) => cycleSelection(dir),
+    onDismiss: () => {
+      runtime.inspectorPinned = false;
+      runtime.hoveredServiceId = null;
+      renderInspector();
+    },
     onJumpEdge: (edge) => jumpSelection(edge),
     onActivateSelected: () => activateSelectedService(),
     onCoreActivate: () => { handleCoreActivate(); },
@@ -577,17 +588,39 @@ function renderCategoryChips() {
     + tokens.map((tok) => chip(tok.key, state.lang === 'en' ? tok.en : tok.ko)).join('');
 }
 
-function renderInspector() {
+function renderInspector(anchor = null) {
   const el = cacheElements().serviceInspector;
   const graph = runtime.neuralGraph;
   if (!el || !graph) return;
-  el.setAttribute('aria-live', 'polite');
+  const id = runtime.hoveredServiceId || (runtime.inspectorPinned ? state.selectedId : null);
+  el.hidden = !id;
+  if (!id) return;
   const pack = t();
-  const svc = graph.services.find((s) => s.id === state.selectedId) ?? null;
+  const svc = graph.services.find((s) => s.id === id) ?? null;
+  if (!svc) {
+    el.hidden = true;
+    return;
+  }
   el.innerHTML = renderInspectorHTML(svc, state.lang, {
     open: pack.openBtn,
     emptyHint: pack.emptyHint,
   });
+  const stage = cacheElements().neuralStageWrap;
+  const node = graph.layout.nodeById(id);
+  const x = anchor?.x ?? (node ? node.x * stage.clientWidth : stage.clientWidth / 2);
+  const y = anchor?.y ?? (node ? node.y * stage.clientHeight : stage.clientHeight / 2);
+  const pad = 16;
+  const gap = 22;
+  const width = el.offsetWidth;
+  const height = el.offsetHeight;
+  const left = x + gap + width <= stage.clientWidth - pad
+    ? x + gap
+    : Math.max(pad, x - gap - width);
+  const top = y + gap + height <= stage.clientHeight - pad
+    ? y + gap
+    : Math.max(pad, y - gap - height);
+  el.style.left = `${Math.min(left, Math.max(pad, stage.clientWidth - width - pad))}px`;
+  el.style.top = `${Math.min(top, Math.max(pad, stage.clientHeight - height - pad))}px`;
 }
 
 function renderServiceGrid() {
@@ -624,6 +657,14 @@ function applyViewVisibility() {
 
 function renderNeuralHub() {
   buildNeuralGraph();
+  if (!runtime.inspectorEventsBound) {
+    const inspector = cacheElements().serviceInspector;
+    inspector?.addEventListener('pointerleave', () => {
+      runtime.hoveredServiceId = null;
+      renderInspector();
+    });
+    runtime.inspectorEventsBound = true;
+  }
   renderCategoryChips();
   renderInspector();
   renderServiceGrid();
@@ -639,6 +680,7 @@ function selectService(id) {
   const graph = runtime.neuralGraph;
   if (!graph || !graph.services.some((s) => s.id === id)) return;
   state.selectedId = id;
+  runtime.inspectorPinned = true;
   renderInspector();
   syncCanvasView();
   if (runtime.neuralRenderer) runtime.neuralRenderer.draw(runtime.simTime);

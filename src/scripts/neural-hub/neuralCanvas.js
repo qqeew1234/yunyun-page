@@ -38,18 +38,39 @@ export class NeuralCanvasRenderer {
 
     this._onPointerDown = (e) => this.handlePointerDown(e);
     this._onPointerMove = (e) => this.handlePointerMove(e);
+    this._onPointerLeave = (e) => {
+      if (e.relatedTarget?.closest?.('.svc-inspector')) return;
+      this.hoverId = null;
+      this.canvas.style.cursor = 'grab';
+      if (this.cb.onHover) this.cb.onHover(null);
+    };
     this._onPointerUp = (e) => this.handlePointerUp(e);
     this._onPointerCancel = (e) => this.handlePointerUp(e);
     this._onKeyDown = (e) => this.handleKeyDown(e);
+    this._onFocus = () => {
+      const id = this.view?.selectedId;
+      const node = this.view?.layout.nodeById(id);
+      if (id && this.cb.onHover) {
+        this.hoverId = id;
+        this.cb.onHover(id, node ? this.toPx(node) : null);
+      }
+    };
+    this._onBlur = () => {
+      if (this.hoverId && this.cb.onHover) this.cb.onHover(null);
+      this.hoverId = null;
+    };
   }
 
   attach() {
     if (!this.canvas || this.attached) return;
     this.canvas.addEventListener('pointerdown', this._onPointerDown);
     this.canvas.addEventListener('pointermove', this._onPointerMove);
+    this.canvas.addEventListener('pointerleave', this._onPointerLeave);
     this.canvas.addEventListener('pointerup', this._onPointerUp);
     this.canvas.addEventListener('pointercancel', this._onPointerCancel);
     this.canvas.addEventListener('keydown', this._onKeyDown);
+    this.canvas.addEventListener('focus', this._onFocus);
+    this.canvas.addEventListener('blur', this._onBlur);
     this.attached = true;
   }
 
@@ -57,9 +78,12 @@ export class NeuralCanvasRenderer {
     if (!this.canvas || !this.attached) return;
     this.canvas.removeEventListener('pointerdown', this._onPointerDown);
     this.canvas.removeEventListener('pointermove', this._onPointerMove);
+    this.canvas.removeEventListener('pointerleave', this._onPointerLeave);
     this.canvas.removeEventListener('pointerup', this._onPointerUp);
     this.canvas.removeEventListener('pointercancel', this._onPointerCancel);
     this.canvas.removeEventListener('keydown', this._onKeyDown);
+    this.canvas.removeEventListener('focus', this._onFocus);
+    this.canvas.removeEventListener('blur', this._onBlur);
     this.attached = false;
   }
 
@@ -190,6 +214,11 @@ export class NeuralCanvasRenderer {
       if (id !== this.hoverId) {
         this.hoverId = id;
         this.canvas.style.cursor = hit ? 'pointer' : 'grab';
+        if (this.cb.onHover) {
+          const node = hit?.type === 'node' ? this.view.layout.nodes[hit.idx] : null;
+          const point = node ? this.toPx(node) : null;
+          this.cb.onHover(node?.id ?? null, point);
+        }
       }
     }
   }
@@ -221,7 +250,9 @@ export class NeuralCanvasRenderer {
   }
 
   handleKeyDown(e) {
-    if (e.key === 'ArrowLeft') {
+    if (e.key === 'Escape') {
+      if (this.cb.onDismiss) this.cb.onDismiss();
+    } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
       if (this.cb.onCycle) this.cb.onCycle(-1);
     } else if (e.key === 'ArrowRight') {
