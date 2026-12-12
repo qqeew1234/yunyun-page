@@ -340,12 +340,15 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   transform: scaleX(1);
 }
 
-/* 메인 프레임 히어로 우측에서 버튼 아래로 펼쳐지는 관측 제어 패널 */
+/* 헤더 우측에서 버튼 아래에 겹쳐 뜨는 관측 제어 패널 */
 .nav-motion-drawer {
   box-sizing: border-box;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
   width: min(364px, 82vw);
   max-height: 0;
-  margin-top: 0;
   overflow: hidden;
   opacity: 0;
   padding: 0;
@@ -355,14 +358,13 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   -ms-overflow-style: none;
   transform: translateY(-6px);
   pointer-events: none;
-  transition: max-height 0.24s ease, opacity 0.2s ease, transform 0.24s ease, margin-top 0.24s ease, padding 0.24s ease;
+  transition: max-height 0.24s ease, opacity 0.2s ease, transform 0.24s ease, padding 0.24s ease;
 }
 .nav-motion-drawer::-webkit-scrollbar {
   display: none;
 }
 .nav-motion-drawer[data-open="true"] {
   max-height: 240px;
-  margin-top: 8px;
   padding: 10px 12px;
   border-color: rgba(164, 192, 218, 0.22);
   background: rgba(10, 18, 30, 0.86);
@@ -402,6 +404,26 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
 .svc-icon--default {
   background: #2563eb;
 }
+.svc-inspector-icon {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.svc-inspector-icon-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  box-sizing: border-box;
+  object-fit: contain;
+  object-position: center;
+}
+.svc-icon-fallback-hidden {
+  display: none !important;
+}
 
 /* 뉴럴 은하수 서비스 허브 */
 .hub-toolbar {
@@ -409,7 +431,7 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 .hub-divider {
   flex: 0 0 auto;
@@ -526,11 +548,11 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   color: var(--ink-primary);
   font-weight: 600;
 }
-#sky-status-badge {
+#hero-status-line {
   color: rgba(226, 240, 248, 0.94);
   text-shadow: 0 1px 8px rgba(8, 16, 32, 0.35);
 }
-#sky-status-badge .pulse-bar {
+#hero-status-line .pulse-bar {
   background: #bae6fd;
   box-shadow: 0 0 6px rgba(125, 211, 252, 0.85);
 }

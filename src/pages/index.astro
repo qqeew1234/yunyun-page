@@ -194,6 +194,11 @@ const updatedLabel = new Intl.DateTimeFormat('ko-KR', {
   hour12: false,
 }).format(new Date(projectsData.updatedAt));
 
+const syncMatch = /(\d{4})\. (\d{1,2})\. (\d{1,2})\. (\d{1,2}):(\d{2})/.exec(updatedLabel);
+const syncShortLabel = syncMatch
+  ? `${syncMatch[2].padStart(2, '0')}.${syncMatch[3].padStart(2, '0')} ${syncMatch[4].padStart(2, '0')}:${syncMatch[5]}`
+  : updatedLabel;
+
 const currentYear = new Date().getFullYear();
 
 const bizData = {
@@ -262,17 +267,52 @@ const bizData = {
   <div class="hub-shell w-full flex flex-col overflow-hidden">
     <!-- 상단 풀-와이드 반투명 독 -->
     <header id="top-nav-header" class="ui-dock-top sticky top-0 z-30 w-full shrink-0">
-      <div class="relative w-full max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-3.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 sm:gap-4">
+      <div class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 py-2 sm:py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 sm:gap-4">
         <a
           href="#"
           data-action="scroll-top"
-          class="flex items-center gap-3.5 shrink-0"
+          class="flex items-center gap-3 sm:gap-3.5 shrink-0"
         >
-          <BrandMark class="w-12 h-12 shrink-0" />
-          <span id="brand-title" class="ui-ink font-bold text-2xl sm:text-[26px] tracking-tight whitespace-nowrap">{SITE.name}</span>
+          <BrandMark class="w-10 h-10 sm:w-11 sm:h-11 shrink-0" />
+          <span id="brand-title" class="ui-ink font-bold text-xl sm:text-[22px] tracking-tight whitespace-nowrap">{SITE.name}</span>
         </a>
 
-        <div class="flex items-center justify-end gap-2 sm:gap-2.5 min-w-0 flex-1">
+        <div class="relative flex items-center justify-end gap-2 sm:gap-2.5 min-w-0 flex-1">
+          <button
+            type="button"
+            id="toggle-panel-btn"
+            data-action="toggle-panel"
+            class="obs-trigger-btn relative w-14 h-12 inline-flex flex-col items-center justify-center gap-1 text-base sm:text-[17px] font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
+            aria-expanded="false"
+            aria-controls="nav-motion-drawer"
+            title="관측 제어 열기/접기"
+          >
+            <span id="manual-sky-dot" class="hidden absolute top-2 right-1 w-1.5 h-1.5 rounded-full bg-amber-300" aria-hidden="true"></span>
+            <span id="toggle-panel-label" class="whitespace-nowrap leading-none">관측</span>
+            <span id="toggle-panel-indicator" class="obs-trigger-indicator" aria-hidden="true"></span>
+          </button>
+          <span class="w-px h-3.5 bg-white/20 shrink-0" aria-hidden="true"></span>
+          <div
+            id="nav-motion-drawer"
+            data-open="false"
+            class="nav-motion-drawer flex flex-col items-stretch justify-center gap-1 overflow-hidden shrink-0"
+            aria-label="관측 제어"
+          >
+            <div class="grid grid-cols-6 gap-1 w-full shrink-0">
+              <button type="button" id="btn-mode-realtime" data-action="realtime" aria-pressed="true" class="drawer-btn drawer-on">실시간</button>
+              <button type="button" data-preset-hour="4" aria-pressed="false" class="drawer-btn drawer-off">여명</button>
+              <button type="button" data-preset-hour="6" aria-pressed="false" class="drawer-btn drawer-off">일출</button>
+              <button type="button" data-preset-hour="12" aria-pressed="false" class="drawer-btn drawer-off">정오</button>
+              <button type="button" data-preset-hour="18" aria-pressed="false" class="drawer-btn drawer-off">일몰</button>
+              <button type="button" data-preset-hour="23" aria-pressed="false" class="drawer-btn drawer-off">심야</button>
+            </div>
+            <div class="grid grid-cols-4 gap-1 w-full shrink-0">
+              <button type="button" id="btn-bodies" data-action="toggle-option" data-option="moveBodies" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">천체 이동</button>
+              <button type="button" id="btn-atmo" data-action="toggle-option" data-option="atmosphere" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">별 · 유성</button>
+              <button type="button" id="btn-mouse" data-action="toggle-option" data-option="mouseLight" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">커서 트래킹</button>
+              <button type="button" id="btn-orbit" data-action="toggle-option" data-option="autoOrbit" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">행성 공전</button>
+            </div>
+          </div>
 
           <!-- 빠른 검색 버튼 -->
           <button
@@ -327,7 +367,7 @@ const bizData = {
     <!-- 중앙 메인 프레임 (상단·하단 독 사이 전체 영역) -->
     <div id="main-frame" class="relative z-10 w-full flex-1 min-h-0 flex flex-col">
       <!-- 중앙 콘텐츠 영역 -->
-      <div id="main-stage-content" data-blurred="false" class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 pt-7 sm:pt-10 pb-10 sm:pb-12 flex-1 min-h-0 flex flex-col justify-between">
+      <div id="main-stage-content" data-blurred="false" class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-6 sm:pb-8 flex-1 min-h-0 flex flex-col justify-between">
       <!-- 히어로 섹션 -->
       <section class="hero-readable flex flex-col sm:flex-row sm:items-end justify-between gap-4 shrink-0">
         <div class="max-w-xl">
@@ -339,59 +379,22 @@ const bizData = {
         </div>
 
         <div class="flex flex-col items-start sm:items-end gap-1 whitespace-nowrap shrink-0 pb-1">
-          <div id="hero-count" class="inline-flex items-center gap-2 text-xs ui-ink-sub">
-            <span>관측된 서비스 {services.length}개</span>
-          </div>
-          <div id="sky-status-badge" class="inline-flex items-center gap-1.5 text-[11px] font-mono ui-ink-muted">
+          <div id="hero-status-line" class="inline-flex items-center gap-1.5 text-xs">
+            <span id="hero-count" class="ui-ink-sub"><span>{services.length}개 서비스</span></span>
+            <span aria-hidden="true" class="ui-ink-muted">·</span>
             <span id="sky-status-pulse" class="pulse-bars" data-tone="live" aria-hidden="true">
               <span class="pulse-bar"></span>
               <span class="pulse-bar"></span>
               <span class="pulse-bar"></span>
             </span>
-            <span id="sky-status-text">실시간 · 00:00 KST</span>
+            <span id="sky-status-text" class="font-mono text-[11px]">실시간 00:00 KST</span>
           </div>
-          <div id="hero-sync" class="text-[11px] ui-ink-sub">마지막 동기화: {updatedLabel} KST · 매일 00:00 자동 갱신</div>
-          <div id="obs-controls" class="relative mt-2 flex flex-col items-start sm:items-end">
-            <button
-              type="button"
-              id="toggle-panel-btn"
-              data-action="toggle-panel"
-              class="obs-trigger-btn relative w-14 h-12 inline-flex flex-col items-center justify-center gap-1 text-base sm:text-[17px] font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
-              aria-expanded="false"
-              aria-controls="nav-motion-drawer"
-              title="관측 제어 열기/접기"
-            >
-              <span id="manual-sky-dot" class="hidden absolute top-2 right-1 w-1.5 h-1.5 rounded-full bg-amber-300" aria-hidden="true"></span>
-              <span id="toggle-panel-label" class="whitespace-nowrap leading-none">관측</span>
-              <span id="toggle-panel-indicator" class="obs-trigger-indicator" aria-hidden="true"></span>
-            </button>
-            <div
-              id="nav-motion-drawer"
-              data-open="false"
-              class="nav-motion-drawer flex flex-col items-stretch justify-center gap-1 overflow-hidden shrink-0"
-              aria-label="관측 제어"
-            >
-              <div class="grid grid-cols-6 gap-1 w-full shrink-0">
-                <button type="button" id="btn-mode-realtime" data-action="realtime" aria-pressed="true" class="drawer-btn drawer-on">실시간</button>
-                <button type="button" data-preset-hour="4" aria-pressed="false" class="drawer-btn drawer-off">여명</button>
-                <button type="button" data-preset-hour="6" aria-pressed="false" class="drawer-btn drawer-off">일출</button>
-                <button type="button" data-preset-hour="12" aria-pressed="false" class="drawer-btn drawer-off">정오</button>
-                <button type="button" data-preset-hour="18" aria-pressed="false" class="drawer-btn drawer-off">일몰</button>
-                <button type="button" data-preset-hour="23" aria-pressed="false" class="drawer-btn drawer-off">심야</button>
-              </div>
-              <div class="grid grid-cols-4 gap-1 w-full shrink-0">
-                <button type="button" id="btn-bodies" data-action="toggle-option" data-option="moveBodies" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">천체 이동</button>
-                <button type="button" id="btn-atmo" data-action="toggle-option" data-option="atmosphere" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">별 · 유성</button>
-                <button type="button" id="btn-mouse" data-action="toggle-option" data-option="mouseLight" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">커서 트래킹</button>
-                <button type="button" id="btn-orbit" data-action="toggle-option" data-option="autoOrbit" class="drawer-btn drawer-on" data-state="on" aria-pressed="true">행성 공전</button>
-              </div>
-            </div>
-          </div>
+          <div id="hero-sync" class="text-[11px] ui-ink-sub">동기화 {syncShortLabel} · 매일 00:00</div>
         </div>
       </section>
 
       <!-- 뉴럴 은하수 서비스 허브: 뷰 토글·캔버스·인스펙터·그리드 폴백 -->
-      <section id="neural-hub-section" class="my-5 flex-1 min-h-0 flex flex-col" aria-label="서비스 뉴럴 맵">
+      <section id="neural-hub-section" class="my-3 flex-1 min-h-0 flex flex-col" aria-label="서비스 뉴럴 맵">
         <div class="hub-toolbar hero-readable shrink-0">
           <div class="inline-flex items-center gap-1 shrink-0" role="group" aria-label="보기 모드" id="hub-view-toggle">
             <button type="button" data-view-mode="neural" aria-pressed="true" class="hub-view-btn hub-view-on">뉴럴 시냅스</button>
@@ -517,7 +520,7 @@ const bizData = {
 
     <!-- 하단 풀-와이드 반투명 독 -->
     <footer class="ui-dock-bottom relative z-30 w-full shrink-0">
-      <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-3">
+      <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-3">
         <div id="footer-line" class="flex items-center justify-center gap-x-2.5 whitespace-nowrap overflow-hidden text-[11px] sm:text-xs ui-ink-sub leading-relaxed">
           <span class="truncate"><span class="ui-ink-muted">상호:</span> <strong class="font-semibold ui-ink">{BUSINESS.companyName}</strong></span>
           <span aria-hidden="true" class="ui-ink-muted shrink-0">·</span>

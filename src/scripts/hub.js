@@ -46,6 +46,12 @@ const TIMEZONE_LABEL = (function () {
   }
 })();
 
+function formatSyncShort(label) {
+  const m = /(\d{4})\. (\d{1,2})\. (\d{1,2})\. (\d{1,2}):(\d{2})/.exec(String(label || ''));
+  if (!m) return '';
+  return `${m[2].padStart(2, '0')}.${m[3].padStart(2, '0')} ${m[4].padStart(2, '0')}:${m[5]}`;
+}
+
 const FALLBACK_ICON =
   '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>';
 
@@ -74,7 +80,7 @@ const I18N = {
     heroTitle: '윤윤의 웹 서비스와 앱',
     heroDescPrefix: '윤윤이 직접 만들고 운영하는 서비스를 ',
     heroDescSuffix: '에서 한눈에 확인하고 실행하세요.',
-    observedCount: (n) => `관측된 서비스 ${n}개`,
+    observedCount: (n) => `${n}개 서비스`,
     orbitAria: '서비스 행성 공전 궤도',
     orbitHint: '드래그 또는 ← → 키로 궤도 탐색',
     viewNeural: '뉴럴 시냅스',
@@ -99,7 +105,10 @@ const I18N = {
     bizTypeLabel: '업태 / 종목:',
     bizTypeVal: [BIZ.businessCategory, BIZ.businessItem].filter(Boolean).join(' · '),
     copyright: `© ${BIZ.year || 2026} ${BIZ.companyName || '윤윤'}. All rights reserved.`,
-    syncInfo: () => `마지막 동기화: ${BIZ.updatedLabel || ''} KST · 매일 00:00 자동 갱신`,
+    syncInfo: () => {
+      const s = formatSyncShort(BIZ.updatedLabel);
+      return s ? `동기화 ${s} · 매일 00:00` : '동기화 · 매일 00:00';
+    },
     searchPlaceholder: '서비스 이름, 도메인으로 검색...',
     searchEmpty: '일치하는 서비스가 없습니다.',
     searchHint: '클릭하여 서비스 바로 열기',
@@ -135,7 +144,7 @@ const I18N = {
     heroTitle: 'Web Services & Apps by YunYun',
     heroDescPrefix: 'Explore and launch services built and operated by YunYun on ',
     heroDescSuffix: '.',
-    observedCount: (n) => `${n} services observed`,
+    observedCount: (n) => `${n} services`,
     orbitAria: 'Service planet orbit stage',
     orbitHint: 'Drag or press ← → keys to explore orbit',
     viewNeural: 'Neural Synapse',
@@ -160,7 +169,10 @@ const I18N = {
     bizTypeLabel: 'Industry:',
     bizTypeVal: BIZ.businessTypeEn || '',
     copyright: `© ${BIZ.year || 2026} ${BIZ.englishName || 'YunYun'}. All rights reserved.`,
-    syncInfo: () => `Last synced: ${BIZ.updatedLabel || ''} KST · Auto-refreshes daily at 00:00`,
+    syncInfo: () => {
+      const s = formatSyncShort(BIZ.updatedLabel);
+      return s ? `Synced ${s} · Daily 00:00` : 'Synced · Daily 00:00';
+    },
     searchPlaceholder: 'Search by service name or domain...',
     searchEmpty: 'No matching services found.',
     searchHint: 'Click to open service',
@@ -338,7 +350,7 @@ function updateSkyStatusBadge() {
   const tzSuffix = TIMEZONE_LABEL ? ` ${TIMEZONE_LABEL}` : '';
 
   if (statusText) {
-    statusText.textContent = `${state.useRealtime ? pack.realtime : pack.manualTag} · ${clock}${tzSuffix}`;
+    statusText.textContent = `${state.useRealtime ? pack.realtime : pack.manualTag} ${clock}${tzSuffix}`;
   }
   if (statusPulse) {
     statusPulse.dataset.tone = state.useRealtime ? 'live' : 'manual';
@@ -600,6 +612,19 @@ function renderInspector(anchor = null) {
   el.innerHTML = renderInspectorHTML(svc, state.lang, {
     emptyHint: pack.emptyHint,
   });
+  const iconImg = el.querySelector('[data-svc-icon-img]');
+  if (iconImg) {
+    const fallback = el.querySelector('[data-svc-icon-fallback]');
+    const onIconLoad = () => fallback?.classList.add('svc-icon-fallback-hidden');
+    const onIconError = () => iconImg.remove();
+    if (iconImg.complete) {
+      if (iconImg.naturalWidth > 0) onIconLoad();
+      else onIconError();
+    } else {
+      iconImg.addEventListener('load', onIconLoad, { once: true });
+      iconImg.addEventListener('error', onIconError, { once: true });
+    }
+  }
   const stage = cacheElements().neuralStageWrap;
   const node = graph.layout.nodeById(id);
   const x = anchor?.x ?? (node ? node.x * stage.clientWidth : stage.clientWidth / 2);
