@@ -340,71 +340,42 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   transform: scaleX(1);
 }
 
-/* 네비게이션 바 내부에서 왼쪽으로 매끄럽게 펼쳐지는 모션 제어 바 */
+/* 메인 프레임 히어로 우측에서 버튼 아래로 펼쳐지는 관측 제어 패널 */
 .nav-motion-drawer {
   box-sizing: border-box;
-  /* 열림/닫힘과 무관하게 높이를 고정해 상단바 크기가 변하지 않게 한다 */
-  height: 64px;
-  max-width: 0;
-  opacity: 0;
+  width: min(364px, 82vw);
+  max-height: 0;
+  margin-top: 0;
   overflow: hidden;
+  opacity: 0;
   padding: 0;
-  border-width: 0;
+  border: 1px solid transparent;
+  border-radius: 16px;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  transform: translateX(10px);
+  transform: translateY(-6px);
   pointer-events: none;
-  transition: max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: max-height 0.24s ease, opacity 0.2s ease, transform 0.24s ease, margin-top 0.24s ease, padding 0.24s ease;
 }
 .nav-motion-drawer::-webkit-scrollbar {
   display: none;
 }
 .nav-motion-drawer[data-open="true"] {
-  width: 364px;
-  min-width: 364px;
-  max-width: 364px;
-  height: 64px;
-  padding: 2px 12px 2px 4px;
-  border: none;
-  border-right: 1px solid rgba(164, 192, 218, 0.16);
-  background: transparent;
+  max-height: 240px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-color: rgba(164, 192, 218, 0.22);
+  background: rgba(10, 18, 30, 0.86);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 18px 40px -16px rgba(2, 6, 16, 0.75);
   opacity: 1;
-  transform: translateX(0);
+  transform: translateY(0);
   pointer-events: auto;
 }
-
 @media (max-width: 767px) {
   .drawer-btn {
     min-height: 36px;
-  }
-  /* 모바일에서는 흐름에서 빼고 헤더 아래에 겹쳐 뜨게 해 상단바 크기가 변하지 않게 한다 */
-  .nav-motion-drawer {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    right: 0;
-    z-index: 40;
-    height: auto;
-    max-width: none;
-    max-height: 0;
-    padding: 0 !important;
-    border-width: 0 !important;
-    transform: translateY(-6px);
-    transition: max-height 0.24s ease, opacity 0.2s ease, transform 0.24s ease;
-  }
-  .nav-motion-drawer[data-open="true"] {
-    min-width: 0;
-    max-width: none;
-    height: auto;
-    max-height: 240px;
-    padding: 10px 12px !important;
-    border: 1px solid rgba(164, 192, 218, 0.22) !important;
-    border-radius: 16px;
-    background: rgba(10, 18, 30, 0.86);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    box-shadow: 0 18px 40px -16px rgba(2, 6, 16, 0.75);
-    transform: translateY(0);
   }
 }
 
@@ -562,6 +533,9 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
 #sky-status-badge .pulse-bar {
   background: #bae6fd;
   box-shadow: 0 0 6px rgba(125, 211, 252, 0.85);
+}
+#hero-sync {
+  color: rgba(226, 240, 248, 0.8);
 }
 .hub-search-input {
   margin-left: auto;
@@ -753,10 +727,6 @@ html:has(.hub-shell) {
     padding-top: 8px;
     padding-bottom: 8px;
   }
-  .nav-motion-drawer,
-  .nav-motion-drawer[data-open="true"] {
-    height: 44px;
-  }
   #top-nav-header .obs-trigger-btn {
     height: 40px;
     min-height: 40px;
@@ -765,13 +735,9 @@ html:has(.hub-shell) {
     padding-top: 8px;
     padding-bottom: 8px;
   }
-  #footer-heading,
-  #footer-bottom span:last-child {
-    display: none;
-  }
 }
 @media (max-height: 480px) {
-  #main-stage-content > .hero-readable {
+  #main-stage-content > .hero-readable > div:first-child {
     display: none;
   }
 }

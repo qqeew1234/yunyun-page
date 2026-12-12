@@ -425,29 +425,25 @@ function applyLanguageUI() {
   if (neuralCanvasEl) {
     neuralCanvasEl.setAttribute('aria-label', pack.canvasAria);
   }
-  setText('footer-heading', pack.footerHeading);
-
-  const footerGrid = document.getElementById('footer-grid');
-  if (footerGrid) {
-    footerGrid.innerHTML = `
-      <span id="footer-heading" class="block w-full text-[11px] font-semibold uppercase tracking-wider ui-ink-muted">${pack.footerHeading}</span>
-      <span><span class="ui-ink-muted">${pack.bizNameLabel}</span> <strong class="font-semibold ui-ink">${escapeHtml(pack.bizNameVal)}</strong></span>
-      <span aria-hidden="true" class="ui-ink-muted">·</span>
-      <span><span class="ui-ink-muted">${pack.bizRegLabel}</span> <span class="font-mono">${escapeHtml(BIZ.registrationNumber || '')}</span></span>
-      <span aria-hidden="true" class="ui-ink-muted">·</span>
-      <span class="inline-flex items-center gap-1">
+  const footerLine = document.getElementById('footer-line');
+  if (footerLine) {
+    footerLine.innerHTML = `
+      <span class="truncate"><span class="ui-ink-muted">${pack.bizNameLabel}</span> <strong class="font-semibold ui-ink">${escapeHtml(pack.bizNameVal)}</strong></span>
+      <span aria-hidden="true" class="ui-ink-muted shrink-0">·</span>
+      <span class="truncate"><span class="ui-ink-muted">${pack.bizRegLabel}</span> <span class="font-mono">${escapeHtml(BIZ.registrationNumber || '')}</span></span>
+      <span aria-hidden="true" class="ui-ink-muted shrink-0">·</span>
+      <span class="inline-flex items-center gap-1 shrink-0">
         <span class="ui-ink-muted">${pack.bizContactLabel}</span>
         <button type="button" data-action="copy-email" data-email="${escapeHtml(BIZ.email || '')}" class="footer-ghost-btn font-medium cursor-pointer">${escapeHtml(BIZ.email || '')}</button>
       </span>
+      <span aria-hidden="true" class="ui-ink-muted shrink-0">·</span>
+      <span class="truncate">${escapeHtml(pack.copyright)}</span>
     `;
   }
 
-  const footerBottom = document.getElementById('footer-bottom');
-  if (footerBottom) {
-    footerBottom.innerHTML = `
-      <span>${escapeHtml(pack.copyright)}</span>
-      <span>${escapeHtml(typeof pack.syncInfo === 'function' ? pack.syncInfo() : pack.syncInfo)}</span>
-    `;
+  const heroSync = document.getElementById('hero-sync');
+  if (heroSync) {
+    heroSync.textContent = typeof pack.syncInfo === 'function' ? pack.syncInfo() : pack.syncInfo;
   }
 
   const cmdInput = document.getElementById('cmd-input');
