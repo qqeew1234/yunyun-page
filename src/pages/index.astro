@@ -33,6 +33,7 @@ interface CelestialService {
   nodeColor: string;
   iconClass: string;
   iconSvg: string;
+  iconUrl: string;
 }
 
 const ICONS = {
@@ -159,7 +160,7 @@ function projectDomain(project: { hostname?: string; url: string }): string {
 const services: CelestialService[] = projectsData.projects.map((project) => {
   const meta = SERVICE_META[project.id];
   const resolved = resolveServiceStatus(project.status);
-  const projectInput = project as unknown as { name?: unknown; shortName?: unknown };
+  const projectInput = project as unknown as { name?: unknown; shortName?: unknown; icon?: unknown };
   const name: Localized = resolveLocalizedPair(projectInput.name, project.id);
   const category: Localized = { ko: project.category, en: meta?.categoryEn ?? project.category };
   const platforms: string[] = Array.isArray(project.platforms) ? project.platforms : ['Web'];
@@ -179,6 +180,7 @@ const services: CelestialService[] = projectsData.projects.map((project) => {
     nodeColor: meta?.nodeColor ?? DEFAULT_NODE_COLOR,
     iconClass: meta?.iconClass ?? 'svc-icon--default',
     iconSvg: meta?.icon ?? ICONS.ai,
+    iconUrl: typeof projectInput.icon === 'string' ? projectInput.icon : '',
   };
 });
 

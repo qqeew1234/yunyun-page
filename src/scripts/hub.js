@@ -1183,7 +1183,8 @@ function serviceFromProject(project) {
     tags: Array.isArray(project.tags) ? project.tags : undefined,
     shortName: project.shortName ?? undefined,
     iconClass: prev?.iconClass || 'svc-icon--default',
-    iconSvg: prev?.iconSvg || FALLBACK_ICON
+    iconSvg: prev?.iconSvg || FALLBACK_ICON,
+    iconUrl: project.icon || prev?.iconUrl || ''
   };
   // 큐레이션 필드(shortName/tags/nodeColor)는 prev에서 보존하고, 신규 서비스는 폴백 도출
   return ensureNeuralFields(base, prev);

@@ -130,7 +130,7 @@
         "Web"
       ],
       "status": "live",
-      "icon": "https://maplepatch.yunyun.page/favicon.ico",
+      "icon": "https://maplepatch.yunyun.page/favicon.svg",
       "order": 6,
       "shortName": {
         "ko": "메이플 패치",

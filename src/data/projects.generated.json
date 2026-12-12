@@ -4,7 +4,7 @@
     "name": "윤윤",
     "url": "https://yunyun.page"
   },
-  "updatedAt": "2026-12-12T15:12:05.383Z",
+  "updatedAt": "2026-12-12T15:44:27.752Z",
   "source": "registry-offline",
   "projects": [
     {
@@ -133,7 +133,7 @@
         "Web"
       ],
       "status": "live",
-      "icon": "https://maplepatch.yunyun.page/favicon.ico",
+      "icon": "https://maplepatch.yunyun.page/favicon.svg",
       "order": 6,
       "tags": [
         "게임",

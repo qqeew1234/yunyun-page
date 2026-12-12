@@ -5,7 +5,7 @@ import { CORE_POINT, CORE_NODE_ID } from './layoutEngine.js';
 import { getCurveControlPoint, pulsePosition } from './pulseEngine.js';
 
 const LABEL_FONT = '600 12px "Pretendard Variable", Pretendard, sans-serif';
-const LABEL_RECT_HEIGHT = 66;
+const LABEL_RECT_HEIGHT = 84;
 const CORE_RADIUS = 30;
 const CORE_HIT_RADIUS = 38;
 const NODE_HIT_RADIUS = 36;
@@ -35,6 +35,7 @@ export class NeuralCanvasRenderer {
     this.hoverId = null;
     this.attached = false;
     this._svcById = new Map();
+    this._iconCache = new Map();
 
     this._onPointerDown = (e) => this.handlePointerDown(e);
     this._onPointerMove = (e) => this.handlePointerMove(e);
@@ -111,6 +112,21 @@ export class NeuralCanvasRenderer {
     }
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return changed;
+  }
+
+  iconFor(svc) {
+    const url = typeof svc?.iconUrl === 'string' ? svc.iconUrl.trim() : '';
+    if (!url || typeof Image === 'undefined') return null;
+    let entry = this._iconCache.get(url);
+    if (!entry) {
+      const img = new Image();
+      entry = { img, state: 'loading' };
+      img.onload = () => { entry.state = 'loaded'; this.draw(); };
+      img.onerror = () => { entry.state = 'error'; this.draw(); };
+      this._iconCache.set(url, entry);
+      img.src = url;
+    }
+    return entry;
   }
 
   measureLabel(svc, lang) {
@@ -305,8 +321,8 @@ export class NeuralCanvasRenderer {
       ctx.moveTo(a.x, a.y);
       ctx.quadraticCurveTo(cp.cx, cp.cy, b.x, b.y);
       const isCoreEdge = edge.source === CORE_NODE_ID || edge.target === CORE_NODE_ID;
-      let alpha = dimmed ? 0.05 : touchesSelected ? 0.5 : 0.14 + (edge.weight ?? 0) * 0.22;
-      if (isCoreEdge && !touchesSelected) alpha *= 0.55;
+      let alpha = dimmed ? 0.05 : touchesSelected ? 0.5 : 0.19 + (edge.weight ?? 0) * 0.25;
+      if (isCoreEdge && !touchesSelected) alpha *= 0.62;
       ctx.strokeStyle = `rgba(147, 197, 253, ${alpha.toFixed(3)})`;
       ctx.lineWidth = (0.8 + (edge.weight ?? 0) * 1.7) * (touchesSelected ? 1.25 : 1);
       ctx.stroke();
@@ -400,20 +416,37 @@ export class NeuralCanvasRenderer {
         ctx.stroke();
       }
 
-      // 코어 별
+      // 코어 원 + 실제 서비스 아이콘 (로드 전/실패 시 단일 이니셜 폴백)
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(p.x, p.y, coreR, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.font = '700 12px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText((svc.shortName?.[lang] || svc.id).slice(0, 2), p.x, p.y);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, coreR, 0, Math.PI * 2);
+      ctx.clip();
+      const icon = this.iconFor(svc);
+      if (icon?.state === 'loaded' && icon.img.naturalWidth > 0 && icon.img.naturalHeight > 0) {
+        const target = coreR * 1.6;
+        const scale = Math.min(target / icon.img.naturalWidth, target / icon.img.naturalHeight);
+        const dw = icon.img.naturalWidth * scale;
+        const dh = icon.img.naturalHeight * scale;
+        ctx.drawImage(icon.img, p.x - dw / 2, p.y - dh / 2, dw, dh);
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.font = '700 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText((svc.shortName?.[lang] || svc.id).slice(0, 1), p.x, p.y + 0.5);
+      }
+      ctx.restore();
 
-      // 라벨: 박스 없이 노드 아래 플레인 텍스트 (얇은 어두운 halo로 대비 확보)
+      // 라벨: 활성 링과 닿지 않도록 충분히 아래에 배치 (얇은 어두운 halo로 대비 확보)
       const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
-      const labelY = p.y + 28;
+      const labelY = p.y + 34;
+      ctx.font = LABEL_FONT;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
       ctx.lineJoin = 'round';
       ctx.lineWidth = 3.5;
       ctx.strokeStyle = 'rgba(3, 8, 20, 0.62)';

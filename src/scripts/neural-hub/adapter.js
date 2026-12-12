@@ -166,6 +166,7 @@ export function ensureNeuralFields(svc, prev) {
     platforms: svc.platforms ?? prev?.platforms ?? ['Web'],
     iconClass: svc.iconClass || prev?.iconClass || 'svc-icon--default',
     iconSvg: svc.iconSvg || prev?.iconSvg || '',
+    iconUrl: svc.iconUrl || prev?.iconUrl || '',
   };
 }
 
