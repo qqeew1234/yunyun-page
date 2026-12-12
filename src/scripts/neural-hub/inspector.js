@@ -33,10 +33,15 @@ export function renderInspectorHTML(svc, lang, strings = {}) {
     ? `<p class="mt-2.5">${displayTags.map((t) => `<span class="svc-tag-text">#${escapeHtml(t)}</span>`).join('')}</p>`
     : '';
 
+  const iconUrl = typeof svc.iconUrl === 'string' ? svc.iconUrl.trim() : '';
+  const iconImgHtml = iconUrl
+    ? `<img class="svc-inspector-icon-img" src="${escapeHtml(iconUrl)}" alt="" referrerpolicy="no-referrer" data-svc-icon-img />`
+    : '';
+
   return `
     <div class="flex items-start justify-between gap-2.5">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-xl svc-icon ${escapeHtml(svc.iconClass || 'svc-icon--default')} flex items-center justify-center shrink-0">${svc.iconSvg || ''}</div>
+        <div class="svc-inspector-icon svc-icon ${escapeHtml(svc.iconClass || 'svc-icon--default')}"><span class="svc-inspector-icon-fallback flex items-center justify-center" data-svc-icon-fallback>${svc.iconSvg || ''}</span>${iconImgHtml}</div>
         <div class="min-w-0">
           <div class="text-[11px] ui-ink-muted truncate">${escapeHtml(category)}</div>
           <h2 class="text-base font-bold ui-ink tracking-tight truncate">${escapeHtml(name)}</h2>

@@ -220,6 +220,7 @@ describe('inspector', () => {
       statusTone: 'active',
       iconClass: 'svc-icon--derm',
       iconSvg: '<svg></svg>',
+      iconUrl: 'https://derm.yunyun.page/app-icon.png',
     });
     const html = renderInspectorHTML(svc, 'ko', { emptyHint: '선택하세요' });
     assert.ok(html.includes('진짜 피부과 찾기'));
@@ -236,6 +237,10 @@ describe('inspector', () => {
     assert.ok(!html.includes('data-service-link'));
     assert.ok(!html.includes('열기'));
     assert.ok(!html.includes('<a '));
+    assert.ok(html.includes('data-svc-icon-img'));
+    assert.ok(html.includes('https://derm.yunyun.page/app-icon.png'));
+    assert.ok(html.includes('data-svc-icon-fallback'));
+    assert.ok(html.includes('<svg></svg>'));
   });
 
   test('서비스가 없으면 빈 안내를 렌더링한다', () => {
