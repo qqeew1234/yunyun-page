@@ -5,7 +5,7 @@ import { CORE_POINT, CORE_NODE_ID } from './layoutEngine.js';
 import { getCurveControlPoint, pulsePosition } from './pulseEngine.js';
 
 const LABEL_FONT = '600 12px "Pretendard Variable", Pretendard, sans-serif';
-const LABEL_RECT_HEIGHT = 58;
+const LABEL_RECT_HEIGHT = 66;
 const CORE_RADIUS = 30;
 const CORE_HIT_RADIUS = 38;
 const NODE_HIT_RADIUS = 36;
@@ -381,7 +381,7 @@ export class NeuralCanvasRenderer {
 
       // 라벨: 박스 없이 노드 아래 플레인 텍스트 (얇은 어두운 halo로 대비 확보)
       const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
-      const labelY = p.y + coreR + 8;
+      const labelY = p.y + 28;
       ctx.lineJoin = 'round';
       ctx.lineWidth = 3.5;
       ctx.strokeStyle = 'rgba(3, 8, 20, 0.62)';
