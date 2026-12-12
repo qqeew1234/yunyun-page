@@ -1236,7 +1236,12 @@ async function refreshServices(force = false) {
     const res = await fetch(url, { cache: force ? 'no-store' : 'default' });
     if (!res.ok) return null;
     const data = await res.json();
-    if (!data || !Array.isArray(data.projects) || data.projects.length === 0) return null;
+    if (!data || data.schemaVersion !== 1 || !Array.isArray(data.projects) || data.projects.length === 0) return null;
+    const hasNewNameSchema = data.projects.every((p) => p?.name
+      && typeof p.name === 'object'
+      && typeof p.name.ko === 'string'
+      && typeof p.name.en === 'string');
+    if (!hasNewNameSchema) return null;
 
     let updatedChanged = false;
     const nextUpdatedLabel = formatKstTimestamp(data.updatedAt);

@@ -22,6 +22,18 @@ function byteLength(text: string): number {
   return new TextEncoder().encode(text).length;
 }
 
+function isNewSchemaPayload(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  const payload = value as { schemaVersion?: unknown; projects?: unknown };
+  if (payload.schemaVersion !== 1 || !Array.isArray(payload.projects) || payload.projects.length === 0) return false;
+  return payload.projects.every((p) => {
+    const name = (p as { name?: unknown } | null)?.name;
+    if (!name || typeof name !== 'object' || Array.isArray(name)) return false;
+    const n = name as { ko?: unknown; en?: unknown };
+    return typeof n.ko === 'string' && typeof n.en === 'string' && (n.ko.trim().length > 0 || n.en.trim().length > 0);
+  });
+}
+
 async function serveProjectsJson(request: Request, env: Env): Promise<Response> {
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: PROJECTS_JSON_HEADERS });
@@ -36,6 +48,18 @@ async function serveProjectsJson(request: Request, env: Env): Promise<Response> 
   let body: string | null = null;
   try {
     body = await env.PROJECTS_KV.get('projects.json');
+    if (body) {
+      let valid = false;
+      try {
+        valid = isNewSchemaPayload(JSON.parse(body));
+      } catch {
+        valid = false;
+      }
+      if (!valid) {
+        console.warn('[projects.json] KV payload failed new-schema validation, falling back to bundled payload');
+        body = null;
+      }
+    }
   } catch (err) {
     console.warn('[projects.json] KV read failed, falling back to bundled payload:', String(err));
   }
