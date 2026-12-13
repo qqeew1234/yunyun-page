@@ -370,6 +370,9 @@ const bizData = {
               aria-label="서비스 뉴럴 은하. 빈 공간을 드래그해 은하를 회전하고 휠로 확대할 수 있습니다. 방향키로 서비스를 선택하고 Enter로 열 수 있습니다. 중앙 로고는 최신 데이터를 다시 불러옵니다."
             ></canvas>
             <p id="neural-hint" class="sr-only">빈 공간 드래그로 은하 회전 · 휠 줌 · 노드 클릭 또는 ← → 키로 탐색 · 중앙 로고 = 최신 데이터 조회</p>
+            <button type="button" id="core-badge" class="core-badge" data-action="core-refresh" aria-label="최신 데이터 새로 불러오기">
+              <img src="/logo-mark.svg" alt="" width="26" height="26" />
+            </button>
             <aside id="service-inspector" class="ui-surface-strong svc-inspector" aria-label="선택한 서비스 정보" hidden></aside>
           </div>
         </div>

@@ -89,7 +89,7 @@ describe('neural galaxy anchors', () => {
 });
 
 describe('galaxy particle data', () => {
-  test('은하 데이터: 팔 3개+벌지, 외곽 alpha 0.15 이하, 결정적', () => {
+  test('은하 데이터: 팔 3개만(벌지 없음), 최대 alpha 0.32, 결정적', () => {
     const n = 4000;
     const a = generateGalaxyData(n, mulberry32(9));
     const b = generateGalaxyData(n, mulberry32(9));
@@ -101,14 +101,15 @@ describe('galaxy particle data', () => {
       armSet.add(a.arms[i]);
       const r = Math.hypot(a.positions[i * 3], a.positions[i * 3 + 2]);
       assert.ok(r < 13.5, `r=${r}`);
-      assert.ok(a.alphas[i] >= 0 && a.alphas[i] <= 1);
+      assert.ok(a.alphas[i] >= 0 && a.alphas[i] <= 0.32, `alpha 상한: ${a.alphas[i]}`);
       assert.ok(a.sizes[i] > 0);
-      if (a.arms[i] < 3 && r > 9.5) {
+      if (r > 9.5) {
         outerChecked += 1;
         assert.ok(a.alphas[i] <= 0.16, `외곽 alpha=${a.alphas[i]} r=${r} <= 0.15 수준`);
       }
     }
-    assert.ok(armSet.has(0) && armSet.has(1) && armSet.has(2) && armSet.has(3), '팔 3개 + 벌지');
+    assert.ok(armSet.has(0) && armSet.has(1) && armSet.has(2), '팔 3개');
+    assert.ok(!armSet.has(3), '중심 벌지 없음');
     assert.ok(outerChecked > 20, '외곽 입자 샘플 확보');
   });
 
@@ -122,14 +123,14 @@ describe('galaxy particle data', () => {
     }
   });
 
-  test('품질 감지: 데스크톱 18k~24k, 모바일/저사양 6k~8k', () => {
+  test('품질 감지: 데스크톱 4,000~5,000개, 모바일/저사양 2,000개', () => {
     const high = detectCosmicQuality({ width: 1440, hardwareConcurrency: 8 });
     assert.equal(high.tier, 'high');
-    assert.ok(high.galaxyCount >= 18000 && high.galaxyCount <= 24000);
+    assert.ok(high.galaxyCount >= 4000 && high.galaxyCount <= 5000);
     assert.ok(high.farStarCount >= 1200 && high.farStarCount <= 1800);
     const lowMobile = detectCosmicQuality({ width: 375, hardwareConcurrency: 8 });
     assert.equal(lowMobile.tier, 'low');
-    assert.ok(lowMobile.galaxyCount >= 6000 && lowMobile.galaxyCount <= 8000);
+    assert.ok(lowMobile.galaxyCount >= 1800 && lowMobile.galaxyCount <= 2200);
     const lowCpu = detectCosmicQuality({ width: 1280, hardwareConcurrency: 2 });
     assert.equal(lowCpu.tier, 'low');
   });

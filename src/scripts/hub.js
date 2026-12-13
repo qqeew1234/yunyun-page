@@ -42,6 +42,7 @@ const I18N = {
     searchBtnLabel: '검색',
     searchBtnTitle: '빠른 검색',
     neuralStatus: (n) => `${n} NODES ONLINE`,
+    coreBadgeLabel: '최신 데이터 새로 불러오기',
     eyebrow: 'SERVICE HUB',
     heroTitle: '윤윤의 웹 서비스와 앱',
     heroDescPrefix: '윤윤이 직접 만들고 운영하는 서비스를 ',
@@ -92,6 +93,7 @@ const I18N = {
     searchBtnLabel: 'FIND',
     searchBtnTitle: 'Quick Search',
     neuralStatus: (n) => `${n} NODES ONLINE`,
+    coreBadgeLabel: 'Refresh latest data',
     eyebrow: 'SERVICE HUB',
     heroTitle: 'Web Services & Apps by YunYun',
     heroDescPrefix: 'Explore and launch services built and operated by YunYun on ',
@@ -264,6 +266,8 @@ function applyLanguageUI() {
   document.title = pack.docTitle;
 
   setText('brand-title', pack.brandTitle);
+  const coreBadgeEl = document.getElementById('core-badge');
+  if (coreBadgeEl) coreBadgeEl.setAttribute('aria-label', pack.coreBadgeLabel);
   setText('cmd-trigger-label', pack.searchBtnLabel);
 
   const cmdBtn = document.getElementById('cmd-trigger-btn');
@@ -698,6 +702,12 @@ function updateNeural(dt) {
     renderer.view.projectedNodes = runtime.cosmicScene.projectedNodes;
     renderer.view.coreScreen = runtime.cosmicScene.coreScreen;
     renderer.view.legacyEdges = false;
+    const badge = cacheElements().coreBadge;
+    if (badge) {
+      const cs = runtime.cosmicScene.coreScreen;
+      badge.style.display = '';
+      badge.style.transform = `translate(${cs.x.toFixed(1)}px, ${cs.y.toFixed(1)}px) translate(-50%, -50%) scale(${cs.scale.toFixed(3)})`;
+    }
     renderer.draw(runtime.simTime);
     return;
   }
@@ -711,6 +721,8 @@ function updateNeural(dt) {
   renderer.view.projectedNodes = null;
   renderer.view.coreScreen = null;
   renderer.view.legacyEdges = true;
+  const legacyBadge = cacheElements().coreBadge;
+  if (legacyBadge) legacyBadge.style.display = 'none';
   renderer.draw(runtime.simTime);
 }
 
@@ -718,6 +730,7 @@ function cacheElements() {
   if (!runtime.cachedEls) {
     runtime.cachedEls = {
       cosmicCanvas: document.getElementById('cosmic-canvas'),
+      coreBadge: document.getElementById('core-badge'),
       neuralCanvas: document.getElementById('neural-canvas'),
       neuralStageWrap: document.getElementById('neural-stage-wrap'),
       neuralLayout: document.getElementById('neural-layout'),
@@ -956,6 +969,13 @@ async function handleCoreActivate() {
         if (state.viewMode === 'galaxy') graph.layout.reheat(0.3);
       }
       if (runtime.cosmicScene) runtime.cosmicScene.pulseCore();
+      const badge = cacheElements().coreBadge;
+      if (badge) {
+        badge.classList.remove('core-badge-pulse');
+        void badge.offsetWidth;
+        badge.classList.add('core-badge-pulse');
+        setTimeout(() => badge.classList.remove('core-badge-pulse'), 650);
+      }
       showToast(pack.coreSyncDone(info.label, info.count));
     } else {
       showToast(pack.coreSyncFailed);
@@ -993,6 +1013,7 @@ function bindEvents() {
       }
       if (action === 'toggle-search') toggleSearchDrawer();
       else if (action === 'close-search') closeCommandPalette();
+      else if (action === 'core-refresh') handleCoreActivate();
       else if (action === 'set-lang') setLanguage(actionEl.dataset.lang);
       else if (action === 'copy-email') copyEmail(actionEl.dataset.email || '');
       return;

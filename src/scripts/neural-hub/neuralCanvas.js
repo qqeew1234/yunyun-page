@@ -4,19 +4,12 @@
 import { CORE_POINT, CORE_NODE_ID } from './layoutEngine.js';
 import { getCurveControlPoint, pulsePosition } from './pulseEngine.js';
 
-const LABEL_FONT = '600 12px "Pretendard Variable", Pretendard, sans-serif';
-const LABEL_RECT_HEIGHT = 84;
+const LABEL_FONT = '500 13px "Pretendard Variable", Pretendard, sans-serif';
+const LABEL_RECT_HEIGHT = 42;
 const CORE_RADIUS = 30;
 const CORE_HIT_RADIUS = 38;
 const NODE_HIT_RADIUS = 36;
 const DRAG_THRESHOLD_PX = 6;
-
-function hexToRgba(hex, alpha) {
-  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex ?? ''));
-  if (!m) return `rgba(96, 165, 250, ${alpha})`;
-  const n = parseInt(m[1], 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-}
 
 export class NeuralCanvasRenderer {
   constructor(canvas, callbacks = {}) {
@@ -153,7 +146,29 @@ export class NeuralCanvasRenderer {
 
   /** 별 + 하단 텍스트 라벨 묶음의 픽셀 폭 (라벨이 별보다 넓다) */
   labelWidth(svc, lang) {
-    return Math.max(this.measureLabel(svc, lang) + 10, 36);
+    return Math.max(this.measureLabel(svc, lang) + 51, 62);
+  }
+
+  /** Node Pill 크기: 좌측 아이콘 22 + 간격 7 + 텍스트 + 패딩 (기준 폰트 13px) */
+  pillMetrics(svc, lang, ts = 1) {
+    const textW = this.measureLabel(svc, lang);
+    return { w: (10 + 22 + 7 + textW + 12) * ts, h: 34 * ts };
+  }
+
+  roundRectPath(x, y, w, h, r) {
+    const ctx = this.ctx;
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.arcTo(x + w, y, x + w, y + rad, rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.arcTo(x + w, y + h, x + w - rad, y + h, rad);
+    ctx.lineTo(x + rad, y + h);
+    ctx.arcTo(x, y + h, x, y + h - rad, rad);
+    ctx.lineTo(x, y + rad);
+    ctx.arcTo(x, y, x + rad, y, rad);
+    ctx.closePath();
   }
 
   /** layout.nodes 순서와 같은 픽셀 사각형 [{w,h}] — 겹침 보정용 (별 상단 ~ 라벨 하단) */
@@ -192,9 +207,18 @@ export class NeuralCanvasRenderer {
     layout.nodes.forEach((node, idx) => {
       if (visibleIds && !visibleIds.has(node.id)) return;
       const p = this.toPx(node);
-      const stageScale = projectedNodes ? Math.min(1, Math.max(0.72, this.cssW / 1100)) : 1;
+      const stageScale = projectedNodes ? Math.min(1, Math.max(0.82, this.cssW / 1100)) : 1;
       const scale = (projectedNodes?.get(node.id)?.scale || 1) * stageScale;
       const d = Math.hypot(px - p.x, py - p.y);
+      if (projectedNodes) {
+        const svc = this._svcById.get(node.id);
+        if (!svc) return;
+        const m = this.pillMetrics(svc, this.view.lang || 'ko', scale);
+        if (Math.abs(px - p.x) <= m.w / 2 + 4 && Math.abs(py - p.y) <= m.h / 2 + 6 && (!best || d < best.d)) {
+          best = { type: 'node', id: node.id, idx, d };
+        }
+        return;
+      }
       if (d <= NODE_HIT_RADIUS * scale && (!best || d < best.d)) best = { type: 'node', id: node.id, idx, d };
     });
     return best;
@@ -428,35 +452,34 @@ export class NeuralCanvasRenderer {
       ctx.globalAlpha = 1;
     }
 
-    // 3) 중앙 코어 (yunyun.page) — 동기화 진입점 (3D 은하 중심 투영 위치)
-    const coreX = corePos.x;
-    const coreY = corePos.y;
-    const coreScale = corePos.scale || 1;
-    const halo = ctx.createRadialGradient(coreX, coreY, 0, coreX, coreY, CORE_RADIUS * 2.1 * coreScale);
-    halo.addColorStop(0, 'rgba(125, 211, 252, 0.20)');
-    halo.addColorStop(0.55, 'rgba(56, 189, 248, 0.07)');
-    halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(coreX, coreY, CORE_RADIUS * 2.1 * coreScale, 0, Math.PI * 2);
-    ctx.fill();
-    const coreR2 = CORE_RADIUS * coreScale;
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(coreX, coreY, coreR2, 0, Math.PI * 2);
-    ctx.clip();
-    if (coreImage && coreImage.complete && coreImage.naturalWidth > 0) {
-      ctx.drawImage(coreImage, coreX - coreR2, coreY - coreR2, coreR2 * 2, coreR2 * 2);
-    } else {
-      ctx.fillStyle = 'rgba(14, 24, 42, 0.9)';
-      ctx.fillRect(coreX - coreR2, coreY - coreR2, coreR2 * 2, coreR2 * 2);
+    // 3) 중앙 코어 — 투영 모드에서는 DOM 다크 글래스 배지가 담당, 레거시 폴백에서만 캔버스로 그린다
+    if (!projectedNodes) {
+      const coreX = corePos.x;
+      const coreY = corePos.y;
+      const coreScale = corePos.scale || 1;
+      const halo = ctx.createRadialGradient(coreX, coreY, 0, coreX, coreY, CORE_RADIUS * 2.1 * coreScale);
+      halo.addColorStop(0, 'rgba(125, 211, 252, 0.20)');
+      halo.addColorStop(0.55, 'rgba(56, 189, 248, 0.07)');
+      halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(coreX, coreY, CORE_RADIUS * 2.1 * coreScale, 0, Math.PI * 2);
+      ctx.fill();
+      const coreR2 = CORE_RADIUS * coreScale;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(coreX, coreY, coreR2, 0, Math.PI * 2);
+      ctx.clip();
+      if (coreImage && coreImage.complete && coreImage.naturalWidth > 0) {
+        ctx.drawImage(coreImage, coreX - coreR2, coreY - coreR2, coreR2 * 2, coreR2 * 2);
+      } else {
+        ctx.fillStyle = 'rgba(14, 24, 42, 0.9)';
+        ctx.fillRect(coreX - coreR2, coreY - coreR2, coreR2 * 2, coreR2 * 2);
+      }
+      ctx.restore();
     }
-    ctx.restore();
 
-    // 4) 서비스 별 노드 (발광 원형 별 + 하단 플레인 텍스트 라벨, 박스 없음)
-    ctx.font = LABEL_FONT;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
+    // 4) 서비스 Node Pill (다크 글래스 캡슐: 좌측 아이콘 + 우측 서비스명)
     for (const node of layout.nodes) {
       const svc = this._svcById.get(node.id);
       if (!svc) continue;
@@ -471,70 +494,81 @@ export class NeuralCanvasRenderer {
       const projected = projectedNodes?.get(node.id);
       const pScale = projected?.scale || 1;
       const pAlpha = projected?.alpha || 1;
-      const stageScale = projectedNodes ? Math.min(1, Math.max(0.72, W / 1100)) : 1;
-      const coreR = (selected ? 19 : hovered ? 17 : 15) * pScale * stageScale;
+      const stageScale = projectedNodes ? Math.min(1, Math.max(0.82, W / 1100)) : 1;
+      const ts = pScale * stageScale;
+      const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
+      const focusAlpha = !activeId ? 1 : node.id === activeId ? 1 : connectedToSelected.has(node.id) ? 0.75 : 0.45;
+      const metrics = this.pillMetrics(svc, lang, ts);
+      const pillW = metrics.w;
+      const pillH = metrics.h;
 
       ctx.save();
-      ctx.globalAlpha = (dimmed ? 0.22 : 1) * pAlpha;
+      ctx.globalAlpha = (dimmed ? 0.22 : 1) * pAlpha * focusAlpha;
 
-      // 바깥 글로우
-      const glowR = (emphasized ? 38 : 30) * pScale * stageScale;
-      const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glowR);
-      glow.addColorStop(0, hexToRgba(color, emphasized ? 0.55 : 0.38));
-      glow.addColorStop(1, hexToRgba(color, 0));
-      ctx.fillStyle = glow;
+      // 다크 스크림: 캡슐 뒤 은하 입자를 차단해 시인성 확보
+      const scrimR = pillW * 0.62;
+      const scrim = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, scrimR);
+      scrim.addColorStop(0, 'rgba(3, 5, 12, 0.78)');
+      scrim.addColorStop(0.7, 'rgba(3, 5, 12, 0.35)');
+      scrim.addColorStop(1, 'rgba(3, 5, 12, 0)');
+      ctx.fillStyle = scrim;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, glowR, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, scrimR, 0, Math.PI * 2);
       ctx.fill();
 
-      // 광륜 링 (선택/호버 시 1개)
+      // 캡슐 배경
+      const px0 = p.x - pillW / 2;
+      const py0 = p.y - pillH / 2;
+      this.roundRectPath(px0, py0, pillW, pillH, pillH / 2);
+      ctx.fillStyle = 'rgba(8, 11, 18, 0.88)';
+      ctx.fill();
+      // 테두리 (호버/선택 시 아이시 블루 강조 + 미세 그림자)
       if (emphasized) {
-        ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, coreR + 7, 0, Math.PI * 2);
+        ctx.save();
+        ctx.shadowColor = 'rgba(125, 211, 252, 0.45)';
+        ctx.shadowBlur = 12;
+        this.roundRectPath(px0, py0, pillW, pillH, pillH / 2);
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        this.roundRectPath(px0, py0, pillW, pillH, pillH / 2);
+        ctx.strokeStyle = 'rgba(214, 235, 253, 0.16)';
+        ctx.lineWidth = 1;
         ctx.stroke();
       }
 
-      // 코어 원 + 실제 서비스 아이콘 (로드 전/실패 시 단일 이니셜 폴백)
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, coreR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, coreR, 0, Math.PI * 2);
-      ctx.clip();
+      // 좌측 아이콘 (22px 고정 슬롯, 과한 글로우 없음)
+      const iconSize = 22 * ts;
+      const iconCx = px0 + 10 * ts + iconSize / 2;
       const icon = this.iconFor(svc);
       if (icon?.state === 'loaded' && icon.img.naturalWidth > 0 && icon.img.naturalHeight > 0) {
-        const target = coreR * 1.6;
-        const scale = Math.min(target / icon.img.naturalWidth, target / icon.img.naturalHeight);
+        const scale = Math.min(iconSize / icon.img.naturalWidth, iconSize / icon.img.naturalHeight);
         const dw = icon.img.naturalWidth * scale;
         const dh = icon.img.naturalHeight * scale;
-        ctx.drawImage(icon.img, p.x - dw / 2, p.y - dh / 2, dw, dh);
+        ctx.drawImage(icon.img, iconCx - dw / 2, p.y - dh / 2, dw, dh);
       } else {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(iconCx, p.y, iconSize / 2, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = 'rgba(255,255,255,0.95)';
-        ctx.font = '700 13px sans-serif';
+        ctx.font = `700 ${Math.round(10 * ts)}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText((svc.shortName?.[lang] || svc.id).slice(0, 1), p.x, p.y + 0.5);
+        ctx.fillText(label.slice(0, 1), iconCx, p.y + 0.5);
       }
-      ctx.restore();
 
-      // 라벨: 활성 링과 닿지 않도록 충분히 아래에 배치 (얇은 어두운 halo로 대비 확보)
-      const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
-      const labelY = p.y + 34 * pScale * stageScale;
-      ctx.font = (pScale * stageScale) !== 1 ? `600 ${Math.round(12 * pScale * stageScale)}px "Pretendard Variable", Pretendard, sans-serif` : LABEL_FONT;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = 'rgba(3, 8, 20, 0.62)';
-      ctx.strokeText(label, p.x, labelY);
-      ctx.fillStyle = emphasized ? '#ffffff' : '#e8f0f8';
-      ctx.fillText(label, p.x, labelY);
+      // 우측 서비스명
+      ctx.font = `500 ${Math.round(13 * ts)}px "Pretendard Variable", Pretendard, sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = emphasized ? '#ffffff' : '#f0f4f8';
+      ctx.fillText(label, px0 + (10 + 22 + 7) * ts, p.y + 0.5);
       ctx.restore();
     }
     ctx.globalAlpha = 1;
   }
 }
+
