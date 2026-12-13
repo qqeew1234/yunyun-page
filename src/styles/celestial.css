@@ -396,18 +396,19 @@ body.cosmic-hub ::selection {
 }
 
 /* 뉴럴 은하수 서비스 허브 */
+/* 보더리스 툴바: 감싸는 박스 없이 하단 헤어라인만 유지 */
 .hub-toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 8px 12px;
   margin-bottom: 16px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(11, 13, 18, 0.90);
-  backdrop-filter: blur(12px) saturate(130%);
-  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  padding: 2px 0 0;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   box-shadow: none;
 }
 .hub-divider {
@@ -425,7 +426,8 @@ body.cosmic-hub ::selection {
 .hub-view-btn {
   position: relative;
   min-height: 38px;
-  padding: 6px 12px 10px;
+  /* 좌측 패딩 0: 첫 탭 텍스트가 상단 서브타이틀과 수직 정렬 */
+  padding: 6px 12px 10px 0;
   border: none;
   background: transparent;
   color: #9499a6;
@@ -439,10 +441,10 @@ body.cosmic-hub ::selection {
 .hub-view-btn::after {
   content: '';
   position: absolute;
-  left: 12px;
+  left: 0;
   right: 12px;
-  bottom: 2px;
-  height: 3px;
+  bottom: 0;
+  height: 2px;
   border-radius: 1px;
   background: #FF6363;
   opacity: 0;
@@ -486,7 +488,7 @@ body.cosmic-hub ::selection {
   content: '';
   position: absolute;
   left: 50%;
-  bottom: 2px;
+  bottom: 0;
   width: 14px;
   height: 2px;
   border-radius: 1px;
@@ -531,27 +533,27 @@ body.cosmic-hub ::selection {
 #hero-sync {
   color: #5a606e;
 }
+/* 보더리스 언더라인형 검색창 */
 .hub-search-input {
   margin-left: auto;
   min-height: 36px;
   width: min(220px, 100%);
-  padding: 6px 12px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #10131a;
-  backdrop-filter: blur(12px) saturate(130%);
-  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  padding: 6px 2px 8px;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
   color: var(--ink-primary);
   font-size: 12.5px;
   outline: none;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-bottom-color 0.15s ease;
 }
 .hub-search-input::placeholder {
   color: var(--ink-muted);
 }
+.hub-search-input:focus,
 .hub-search-input:focus-visible {
-  border-color: rgba(255, 99, 99, 0.72);
-  background: rgba(11, 13, 18, 0.90);
+  border-bottom-color: #FF6363;
+  outline: none;
 }
 .hub-shell {
   height: 100vh;
