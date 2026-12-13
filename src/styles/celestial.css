@@ -8,10 +8,10 @@ body.cosmic-hub {
   --ink-secondary: rgba(208, 222, 236, 0.84);
   --ink-muted: rgba(186, 202, 220, 0.78);
 
-  --surface-bg: rgba(14, 22, 34, 0.6);
-  --surface-strong: rgba(14, 22, 34, 0.84);
-  --card-bg: rgba(16, 25, 39, 0.64);
-  --card-front-bg: rgba(20, 31, 48, 0.86);
+  --surface-bg: rgba(4, 7, 14, 0.6);
+  --surface-strong: rgba(4, 7, 14, 0.84);
+  --card-bg: rgba(5, 8, 16, 0.64);
+  --card-front-bg: rgba(6, 10, 20, 0.86);
 
   --pill-bg: rgba(148, 178, 206, 0.11);
   --pill-hover: rgba(148, 178, 206, 0.19);
@@ -288,7 +288,7 @@ body.cosmic-hub {
 /* Three.js 심우주 배경 폴백 (WebGL 실패/미실행 시에도 심우주 베이스 유지) */
 .cosmic-bg {
   background:
-    radial-gradient(75% 62% at 50% 46%, rgba(6, 11, 24, 0.85), rgba(2, 3, 8, 0) 72%),
+    radial-gradient(75% 62% at 50% 46%, rgba(6, 10, 22, 0.9), rgba(3, 5, 12, 0) 72%),
     #020308;
 }
 #cosmic-canvas {
@@ -547,7 +547,7 @@ html:has(.hub-shell) {
   overflow-y: auto;
   border-radius: 20px;
   padding: 16px;
-  background: rgba(14, 24, 42, 0.92);
+  background: rgba(4, 7, 14, 0.92);
   border: 1px solid var(--line);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -609,7 +609,7 @@ html:has(.hub-shell) {
   display: block;
   padding: 18px;
   border-radius: 20px;
-  background: rgba(14, 24, 42, 0.66);
+  background: rgba(4, 7, 14, 0.66);
   border: 1px solid var(--line);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);

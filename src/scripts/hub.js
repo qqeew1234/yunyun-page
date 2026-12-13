@@ -458,7 +458,8 @@ function syncCanvasView() {
   if (runtime.cosmicScene) {
     runtime.cosmicScene.setFocus({
       activeId: previewId,
-      selectedId: state.selectedId,
+      // 기본 선택만으로는 강조하지 않고, 핀된(키보드/터치) 선택만 고휘도 강조한다
+      selectedId: runtime.inspectorPinned ? state.selectedId : null,
       visibleIds,
     });
   }

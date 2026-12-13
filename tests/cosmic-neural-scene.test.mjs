@@ -4,6 +4,7 @@ import {
   GALAXY_CONFIG,
   assignGalaxyAnchors,
   detectCosmicQuality,
+  galaxyFitRadius,
   generateFarStarData,
   generateGalaxyData,
   hash01,
@@ -43,10 +44,10 @@ describe('neural galaxy anchors', () => {
     assert.equal(anchors.get('dotway').arm, 0);
     // 같은 팔에서는 슬롯 순서대로 반경이 커진다
     assert.ok(anchors.get('tempus').radius > anchors.get('derm').radius);
-    assert.ok(anchors.get('dotway').radius > anchors.get('tempus').radius);
+    assert.ok(anchors.get('dotway').radius > anchors.get('feedlog').radius);
     for (const a of anchors.values()) {
       assert.ok(Number.isFinite(a.position[0]) && Number.isFinite(a.position[1]) && Number.isFinite(a.position[2]));
-      assert.ok(a.radius >= 2.3 && a.radius <= 10.4);
+      assert.ok(a.radius >= 2.4 && a.radius <= 7.6, `축소된 앵커 반경 상한 보장: ${a.radius}`);
       assert.ok(Math.abs(a.position[1]) < 1.2, '은하 평면 근처에 머문다');
     }
   });
@@ -60,6 +61,20 @@ describe('neural galaxy anchors', () => {
     assert.equal(GALAXY_CONFIG.polarMin <= GALAXY_CONFIG.polarMax, true);
     assert.ok(Math.abs(GALAXY_CONFIG.polarMin - (25 * Math.PI) / 180) < 1e-9);
     assert.ok(Math.abs(GALAXY_CONFIG.polarMax - (75 * Math.PI) / 180) < 1e-9);
+    // 첫 화면 극각은 62~68° (뚜렷한 3D 타원 원근감)
+    const initDeg = (GALAXY_CONFIG.initialPolar * 180) / Math.PI;
+    assert.ok(initDeg >= 62 && initDeg <= 68, `initialPolar=${initDeg}`);
+  });
+
+  test('galaxyFitRadius: 스테이지 안전 영역에 노드가 들어가도록 거리를 잡는다', () => {
+    const desktop = galaxyFitRadius(1000, 700, { left: 24, top: 270, width: 952, height: 386 });
+    assert.ok(desktop >= 14 && desktop <= 22, `desktop=${desktop}`);
+    const mobile = galaxyFitRadius(390, 844, { left: 16, top: 424, width: 358, height: 327 });
+    assert.ok(mobile > desktop, `mobile(${mobile}) > desktop(${desktop})`);
+    assert.ok(mobile >= 32 && mobile <= 55);
+    // 스테이지 없으면 윈도우 기준 폴백
+    const fallback = galaxyFitRadius(1000, 700, null);
+    assert.ok(fallback >= 17 && fallback <= 52);
   });
 
   test('hash01은 결정적이다', () => {

@@ -17,6 +17,7 @@ export const GALAXY_CONFIG = {
   coreRadius: 2.2,
   polarMin: THREE.MathUtils.degToRad(25),
   polarMax: THREE.MathUtils.degToRad(75),
+  initialPolar: THREE.MathUtils.degToRad(65),
   zoomMin: 12,
   zoomMax: 60,
 };
@@ -101,7 +102,7 @@ export function assignGalaxyAnchors(services = []) {
     const slot = armSlot[arm];
     armSlot[arm] += 1;
     const rJitter = (hash01(`${svc.id}:r`) - 0.5) * 0.55;
-    const radius = Math.min(10.4, Math.max(2.6, 3.3 + slot * 1.6 + rJitter));
+    const radius = Math.min(10.4, Math.max(2.4, 2.9 + slot * 1.35 + rJitter));
     const angle = spiralAngle(radius, arm) + (hash01(`${svc.id}:a`) - 0.5) * 0.16;
     const y = (hash01(`${svc.id}:y`) - 0.5) * (0.35 + radius * 0.05);
     anchors.set(svc.id, {
@@ -126,17 +127,41 @@ const CORE_COLORS = ['#e6f4ff', '#7dd3fc'];
 const MID_COLORS = ['#2563eb', '#38bdf8'];
 const OUTER_COLOR = '#1e1b4b';
 
+/** sRGB 0~1 값을 셰이더 선형 작업 공간 값으로 변환 (탁함 방지) */
+function toLinear(rgb) {
+  return [Math.pow(rgb[0], 2.2), Math.pow(rgb[1], 2.2), Math.pow(rgb[2], 2.2)];
+}
+
+/**
+ * 기본 카메라 거리: 노드 성단(최대 반경 ~7.4)+라벨이 스테이지 안전 영역에
+ * 항상 들어가도록 스테이지 높이/너비 기준으로 핏 거리를 구한다.
+ */
+export function galaxyFitRadius(winW, winH, stageRect) {
+  const tanV = Math.tan(THREE.MathUtils.degToRad(52 / 2));
+  const aspect = Math.max(winW / Math.max(winH, 1), 0.3);
+  if (!stageRect || !(stageRect.height > 0) || !(stageRect.width > 0)) {
+    return clamp(Math.max(17, 20 / aspect), 17, 52);
+  }
+  const nodeR = 7.4;
+  const cosPol = Math.cos(GALAXY_CONFIG.initialPolar);
+  const stageHFrac = stageRect.height / winH;
+  const stageWFrac = stageRect.width / winW;
+  const fitH = (2 * nodeR * cosPol) / (0.72 * stageHFrac * 2 * tanV);
+  const fitW = (2 * nodeR) / (0.86 * stageWFrac * 2 * tanV * aspect);
+  return clamp(Math.max(fitH, fitW), 14, 55);
+}
+
 function galaxyColor(radius01, rng) {
   if (radius01 < 0.42) {
     const t = radius01 / 0.42;
     const core = hexLerpRgb(CORE_COLORS[0], CORE_COLORS[1], rng());
     const mid = hexToRgb01(MID_COLORS[rng() < 0.5 ? 0 : 1]);
-    return [core[0] + (mid[0] - core[0]) * t, core[1] + (mid[1] - core[1]) * t, core[2] + (mid[2] - core[2]) * t];
+    return toLinear([core[0] + (mid[0] - core[0]) * t, core[1] + (mid[1] - core[1]) * t, core[2] + (mid[2] - core[2]) * t]);
   }
   const t = (radius01 - 0.42) / 0.58;
   const mid = hexToRgb01(MID_COLORS[rng() < 0.5 ? 0 : 1]);
   const outer = hexToRgb01(OUTER_COLOR);
-  return [mid[0] + (outer[0] - mid[0]) * t, mid[1] + (outer[1] - mid[1]) * t, mid[2] + (outer[2] - mid[2]) * t];
+  return toLinear([mid[0] + (outer[0] - mid[0]) * t, mid[1] + (outer[1] - mid[1]) * t, mid[2] + (outer[2] - mid[2]) * t]);
 }
 
 /** 나선 은하 입자 데이터 (팔 3개 + 중심 벌지). arm=3은 벌지. */
@@ -162,7 +187,7 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
       y = (rng() + rng() - 1) * Math.max(0.18, 0.85 - radius * 0.2);
       arm = 3;
       alphas[i] = 0.25 + rng() * 0.3;
-      sizes[i] = 0.3 + Math.pow(rng(), 2) * 0.45;
+      sizes[i] = 0.36 + Math.pow(rng(), 2) * 0.5;
     } else {
       arm = Math.floor(rng() * GALAXY_CONFIG.arms);
       radius = 1.8 + 9.8 * Math.pow(rng(), 1.15);
@@ -175,7 +200,7 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
       // 외곽으로 갈수록 얇게 사라진다 (alpha <= 0.15 구간 포함)
       const r01 = Math.min(1, radius / GALAXY_CONFIG.maxRadius);
       alphas[i] = Math.pow(1 - r01, 1.25) * 0.58 * (0.55 + rng() * 0.45);
-      sizes[i] = (0.3 + Math.pow(rng(), 2) * 0.55) * (1.15 - r01 * 0.45);
+      sizes[i] = (0.36 + Math.pow(rng(), 2) * 0.62) * (1.15 - r01 * 0.45);
     }
     positions[i * 3] = x;
     positions[i * 3 + 1] = y;
@@ -207,8 +232,8 @@ export function generateFarStarData(count, rng = mulberry32(77)) {
     positions[i * 3 + 2] = Math.sin(th) * s * radius;
     const roll = rng();
     const hex = roll < 0.62 ? palette[0] : roll < 0.8 ? palette[1] : roll < 0.93 ? palette[2] : palette[3];
-    const rgb = hexToRgb01(hex);
-    const lum = 0.3 + Math.pow(rng(), 2.2) * 0.55;
+    const rgb = toLinear(hexToRgb01(hex));
+    const lum = 0.55 + Math.pow(rng(), 2.2) * 0.7;
     colors[i * 3] = rgb[0] * lum;
     colors[i * 3 + 1] = rgb[1] * lum;
     colors[i * 3 + 2] = rgb[2] * lum;
@@ -246,8 +271,9 @@ const BG_FRAGMENT = /* glsl */ `
 varying vec2 vUv;
 void main() {
   float d = length(vUv - 0.5) * 1.45;
-  vec3 center = vec3(0.024, 0.043, 0.094);
-  vec3 edge = vec3(0.008, 0.012, 0.031);
+  // 선형 작업 공간 값 → 화면 표시 기준 중심 #060a16 / 가장자리 #03050c 수준
+  vec3 center = vec3(0.0012, 0.0028, 0.0085);
+  vec3 edge = vec3(0.0004, 0.0007, 0.0022);
   vec3 col = mix(center, edge, smoothstep(0.0, 0.95, d));
   gl_FragColor = vec4(col, 1.0);
 }
@@ -262,7 +288,7 @@ uniform float uPixelRatio;
 varying vec3 vColor;
 void main() {
   float tw = 0.9 + 0.1 * sin(uTime * 0.7 + aPhase);
-  vColor = aColor * tw;
+  vColor = aColor * tw * 1.7;
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_PointSize = clamp(aSize * uPixelRatio, 1.0, 2.2 * uPixelRatio);
   gl_Position = projectionMatrix * mv;
@@ -308,10 +334,10 @@ void main() {
   else if (aArm < 1.5) armBoost = uArmBoost1;
   else if (aArm < 2.5) armBoost = uArmBoost2;
   float tw = 0.88 + 0.12 * sin(uTime * 0.9 + aPhase);
-  vColor = aColor * (0.5 + armBoost * 0.8 + wave * uCursorStrength * 0.9) * tw;
-  vAlpha = aAlpha * (0.4 + armBoost * 0.6) * (1.0 + wave * uCursorStrength * 0.6);
+  vColor = aColor * (1.9 + armBoost * 2.4 + wave * uCursorStrength * 2.0) * tw;
+  vAlpha = aAlpha * (1.15 + armBoost * 0.65) * (1.0 + wave * uCursorStrength * 0.6);
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-  gl_PointSize = clamp(aSize * uPixelRatio * (150.0 / -mv.z), 1.0, 3.6 * uPixelRatio);
+  gl_PointSize = clamp(aSize * uPixelRatio * (150.0 / -mv.z), 1.0, 4.2 * uPixelRatio);
   gl_Position = projectionMatrix * mv;
 }
 `;
@@ -348,8 +374,9 @@ void main() {
   float w1 = pow(0.5 + 0.5 * sin(vT * 25.13 - uTime * speed * 3.0), 3.0);
   float w2 = pow(0.5 + 0.5 * sin(vT * 25.13 + uTime * speed * 2.4 + 1.7), 3.0);
   float wave = max(w1, w2 * 0.7);
-  vec3 col = uColor * (0.55 + wave * 0.6 + uBoost * 1.5);
-  float alpha = (0.1 + uBoost * 0.45 + wave * 0.1) * uDim;
+  // 비호버: 모든 필라멘트 균일 opacity 0.24~0.28 / 호버·선택: 최대 ~1.0
+  vec3 col = uColor * (1.5 + wave * 0.35 + uBoost * 2.2);
+  float alpha = (0.24 + wave * 0.04) * (1.0 + uBoost * 2.6) * uDim;
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -445,7 +472,7 @@ export class CosmicNeuralScene {
 
     // 궤도 카메라 상태
     this._azimuth = -0.7;
-    this._polar = THREE.MathUtils.degToRad(58);
+    this._polar = GALAXY_CONFIG.initialPolar;
     this._targetAzimuth = this._azimuth;
     this._targetPolar = this._polar;
     this._radius = 26;
@@ -862,7 +889,7 @@ export class CosmicNeuralScene {
     const delta = wrapPi(angle - this._targetAzimuth);
     this._targetAzimuth += delta * 0.3;
     this._targetPolar = clamp(
-      this._targetPolar + (THREE.MathUtils.degToRad(62) - this._targetPolar) * 0.25,
+      this._targetPolar + (GALAXY_CONFIG.initialPolar - this._targetPolar) * 0.25,
       GALAXY_CONFIG.polarMin,
       GALAXY_CONFIG.polarMax,
     );
@@ -962,9 +989,8 @@ export class CosmicNeuralScene {
 
   /* --------------------------- 리사이즈/루프 --------------------------- */
 
-  _defaultRadius(aspect) {
-    const a = Math.max(aspect, 0.3);
-    return clamp(Math.max(16.5, 19 / a) * (a >= 1.4 ? 1.08 : 1), 16.5, 50);
+  _defaultRadius(winW, winH) {
+    return galaxyFitRadius(winW, winH, this._stageRect);
   }
 
   resize(winW, winH, stageRect) {
@@ -975,9 +1001,9 @@ export class CosmicNeuralScene {
       ? { left: stageRect.left || 0, top: stageRect.top || 0, width: stageRect.width, height: stageRect.height }
       : null;
     this.camera.aspect = winW / winH;
-    // 은하 중심(원점)이 스테이지 중앙에 오도록 뷰 오프셋 적용
+    // 은하 중심(원점)이 스테이지 중앙보다 약간 위에 오도록 뷰 오프셋 적용 (하단 라벨 여유 확보)
     if (this._stageRect) {
-      const dy = (this._stageRect.top + this._stageRect.height / 2) - winH / 2;
+      const dy = (this._stageRect.top + this._stageRect.height / 2 - this._stageRect.height * 0.055) - winH / 2;
       const dx = (this._stageRect.left + this._stageRect.width / 2) - winW / 2;
       this.camera.setViewOffset(winW, winH, dx, -dy, winW, winH);
     } else {
@@ -988,7 +1014,7 @@ export class CosmicNeuralScene {
     this.composer.setSize(winW, winH);
     this._sharedPixelRatio.value = this.renderer.getPixelRatio();
     if (!this._userZoomed) {
-      const d = this._defaultRadius(winW / winH);
+      const d = this._defaultRadius(winW, winH);
       this._targetRadius = d;
       this._radius = d;
     }
@@ -1094,7 +1120,7 @@ export class CosmicNeuralScene {
     // 코어 글로우 맥동 (링 없음)
     if (this._corePulse > 0.001) this._corePulse *= Math.exp(-dt * 2.4);
     else this._corePulse = 0;
-    this._coreGlowMat.uniforms.uIntensity.value = 0.26
+    this._coreGlowMat.uniforms.uIntensity.value = 0.18
       + (this.reducedMotion ? 0 : 0.04 * Math.sin(this._time * 1.4))
       + this._corePulse * 1.1;
 
@@ -1129,7 +1155,7 @@ export class CosmicNeuralScene {
       posArr[i * 3 + 1] = tmp.y;
       posArr[i * 3 + 2] = tmp.z;
       const fade = Math.sin(Math.min(1, Math.max(0, particle.t)) * Math.PI);
-      const gain = (0.5 + fil.boost * 1.9) * fil.dim * (0.35 + fade * 0.65);
+      const gain = (0.42 + fil.boost * 1.9) * fil.dim * (0.35 + fade * 0.65);
       colArr[i * 3] = fil.baseColor.r * gain * 1.5;
       colArr[i * 3 + 1] = fil.baseColor.g * gain * 1.5;
       colArr[i * 3 + 2] = fil.baseColor.b * gain * 1.5;
