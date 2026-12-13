@@ -718,7 +718,13 @@ function openServiceById(id) {
   const svc = graph?.services.find((s) => s.id === id);
   if (!svc) return;
   const url = svc.url || `https://${svc.domain}`;
-  window.open(url, '_blank', 'noopener');
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
   notifyServiceOpen(svc.id);
 }
 
@@ -732,10 +738,10 @@ function handleNodeActivate(id, pointerType) {
   state.selectedId = id;
   runtime.hoveredServiceId = id;
   runtime.inspectorPinned = isTouch;
+  if (!isTouch || wasPreviewing) openServiceById(id);
   renderInspector();
   syncCanvasView();
   if (runtime.neuralRenderer) runtime.neuralRenderer.draw(runtime.simTime);
-  if (!isTouch || wasPreviewing) openServiceById(id);
 }
 
 function refreshSelectionForFilters() {
