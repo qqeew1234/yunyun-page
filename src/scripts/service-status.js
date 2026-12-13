@@ -2,7 +2,7 @@
 
 export function resolveServiceStatus(status) {
   if (status === 'beta') {
-    return { tone: 'active', label: { ko: '관측 중 · 베타', en: 'Observing · Beta' } };
+    return { tone: 'active', label: { ko: '베타 · 온라인', en: 'Beta · Online' } };
   }
   if (status === 'degraded' || status === 'maintenance' || status === 'coming_soon' || status === 'standby') {
     return { tone: 'standby', label: { ko: '지연 · 점검 중', en: 'Degraded · Maintenance' } };
@@ -11,7 +11,7 @@ export function resolveServiceStatus(status) {
     return { tone: 'error', label: { ko: '장애 · 오프라인', en: 'Offline · Outage' } };
   }
   if (status === 'inactive') {
-    return { tone: 'inactive', label: { ko: '비관측', en: 'Inactive' } };
+    return { tone: 'inactive', label: { ko: '비활성', en: 'Inactive' } };
   }
-  return { tone: 'active', label: { ko: '관측 중', en: 'Observing' } };
+  return { tone: 'active', label: { ko: '온라인', en: 'Online' } };
 }

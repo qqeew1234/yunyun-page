@@ -290,7 +290,7 @@ export class NeuralCanvasRenderer {
   draw(timeSec = 0) {
     const { ctx, view } = this;
     if (!ctx || !view || this.cssW <= 0 || this.cssH <= 0) return;
-    const { layout, edges, pulses, previewId, visibleIds, lang, reducedMotion, coreImage } = view;
+    const { layout, edges, pulses, previewId, visibleIds, lang, reducedMotion, coreImage, legacyEdges } = view;
     const activeId = this.hoverId || previewId || null;
     const W = this.cssW;
     const H = this.cssH;
@@ -309,7 +309,8 @@ export class NeuralCanvasRenderer {
       }
     }
 
-    // 1) 시냅스 간선 (2차 베지어)
+    // 1) 시냅스 간선 (2차 베지어) — Three.js 시냅스가 주 렌더러이고, WebGL 실패 시에만 폴백으로 그린다
+    if (legacyEdges) {
     ctx.lineCap = 'round';
     for (const edge of edges) {
       const a = posById.get(edge.source);
@@ -328,9 +329,10 @@ export class NeuralCanvasRenderer {
       ctx.lineWidth = (0.8 + (edge.weight ?? 0) * 1.7) * (touchesSelected ? 1.25 : 1);
       ctx.stroke();
     }
+    } // legacyEdges
 
-    // 2) 자율 펄스
-    if (!reducedMotion && pulses?.length) {
+    // 2) 자율 펄스 (레거시 폴백 전용 — Three.js 펄스가 주 경로)
+    if (legacyEdges && !reducedMotion && pulses?.length) {
       const pxById = new Map([...posById.entries()].map(([id, p]) => [id, { x: p.x / W, y: p.y / H }]));
       ctx.save();
       ctx.shadowBlur = 7;

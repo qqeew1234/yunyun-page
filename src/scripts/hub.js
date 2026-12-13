@@ -1,5 +1,5 @@
-import { formatClock, getInterpolatedSky, getStaticBodyProgress } from './hub-sky.js';
 import { resolveServiceStatus } from './service-status.js';
+// Three.js 씬은 동적 import로 분리한다 (첫 페인트/상호작용을 블로킹하지 않음)
 import { collectPrimaryCategoryTokens, ensureNeuralFields, resolveLocalizedPair, visibleServices } from './neural-hub/adapter.js';
 import { buildSynapses } from './neural-hub/buildSynapses.js';
 import { NeuralLayoutEngine, DEFAULT_PHYSICS } from './neural-hub/layoutEngine.js';
@@ -24,28 +24,6 @@ try {
   BIZ = {};
 }
 
-// 접속한 브라우저의 시간대 표기를 KST처럼 짧게 보여줍니다.
-const TIME_ZONE_ABBR = new Map([
-  ['Asia/Seoul', 'KST'],
-  ['Asia/Pyongyang', 'KST'],
-  ['Asia/Tokyo', 'JST'],
-  ['UTC', 'UTC'],
-  ['Etc/UTC', 'UTC']
-]);
-
-const TIMEZONE_LABEL = (function () {
-  try {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-    if (TIME_ZONE_ABBR.has(zone)) return TIME_ZONE_ABBR.get(zone) || '';
-    const part = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' })
-      .formatToParts(new Date())
-      .find((entry) => entry.type === 'timeZoneName');
-    return part ? part.value : '';
-  } catch (e) {
-    return '';
-  }
-})();
-
 function formatSyncShort(label) {
   const m = /(\d{4})\. (\d{1,2})\. (\d{1,2})\. (\d{1,2}):(\d{2})/.exec(String(label || ''));
   if (!m) return '';
@@ -63,21 +41,7 @@ const I18N = {
     langBtnTitle: '영어로 전환',
     searchBtnLabel: '검색',
     searchBtnTitle: '빠른 검색',
-    obsLabel: '관측',
-    obsTitle: '관측 제어 열기/접기',
-    obsTimeLabel: '시간대',
-    obsEffectLabel: '효과',
-    realtime: '실시간',
-    manualTag: '수동',
-    dawn: '여명',
-    sunrise: '일출',
-    noon: '정오',
-    sunset: '일몰',
-    midnight: '심야',
-    bodies: '천체 이동',
-    atmo: '별 · 유성',
-    mouse: '커서 트래킹',
-    orbit: '행성 공전',
+    neuralStatus: (n) => `${n} NODES ONLINE`,
     eyebrow: 'SERVICE HUB',
     heroTitle: '윤윤의 웹 서비스와 앱',
     heroDescPrefix: '윤윤이 직접 만들고 운영하는 서비스를 ',
@@ -115,11 +79,10 @@ const I18N = {
     searchEmpty: '일치하는 서비스가 없습니다.',
     searchHint: '클릭하여 서비스 바로 열기',
     toastOpen: (name, domain) => `${name} (${domain}) 새 탭에서 열기`,
-    toastRealtime: '실시간 하늘로 돌아갔습니다',
     toastCopied: (email) => `${email} 주소를 복사했습니다`,
     toastLangSwitched: '한국어로 전환되었습니다',
     coreSyncing: '최신 서비스 목록 조회 중...',
-    coreSyncDone: (label, count) => `최신 동기화 완료 · ${label} KST · 서비스 ${count}개 관측`,
+    coreSyncDone: (label, count) => `최신 동기화 완료 · ${label} · 서비스 ${count}개 온라인`,
     coreSyncFailed: '최신 목록 조회에 실패했습니다'
   },
   en: {
@@ -129,21 +92,7 @@ const I18N = {
     langBtnTitle: 'Switch to Korean',
     searchBtnLabel: 'FIND',
     searchBtnTitle: 'Quick Search',
-    obsLabel: 'SKY',
-    obsTitle: 'Toggle sky & motion controls',
-    obsTimeLabel: 'Time',
-    obsEffectLabel: 'Effects',
-    realtime: 'Live',
-    manualTag: 'Manual',
-    dawn: 'Dawn',
-    sunrise: 'Rise',
-    noon: 'Noon',
-    sunset: 'Set',
-    midnight: 'Night',
-    bodies: 'Celestials',
-    atmo: 'Stars',
-    mouse: 'Cursor Glow',
-    orbit: 'Auto Orbit',
+    neuralStatus: (n) => `${n} NODES ONLINE`,
     eyebrow: 'SERVICE HUB',
     heroTitle: 'Web Services & Apps by YunYun',
     heroDescPrefix: 'Explore and launch services built and operated by YunYun on ',
@@ -181,28 +130,18 @@ const I18N = {
     searchEmpty: 'No matching services found.',
     searchHint: 'Click to open service',
     toastOpen: (name, domain) => `Opening ${name} (${domain})`,
-    toastRealtime: 'Returned to real-time sky',
     toastCopied: (email) => `Copied ${email}`,
     toastLangSwitched: 'Switched to English',
     coreSyncing: 'Fetching the latest services...',
-    coreSyncDone: (label, count) => `Synced · ${label} KST · ${count} services observed`,
+    coreSyncDone: (label, count) => `Synced · ${label} · ${count} services online`,
     coreSyncFailed: 'Failed to fetch the latest services'
   }
 };
 
-const nowInit = new Date();
 const state = {
   lang: 'ko',
-  useRealtime: true,
-  hour: nowInit.getHours(),
-  minute: nowInit.getMinutes(),
-  moveBodies: true,
-  atmosphere: true,
-  mouseLight: true,
-  autoOrbit: true,
-  panelOpen: false,
   searchOpen: false,
-  viewMode: null,
+  viewMode: 'neural',
   categoryFilter: 'all',
   hubQuery: '',
   selectedId: null
@@ -212,41 +151,16 @@ const VIEW_MODES = ['neural', 'galaxy', 'grid'];
 
 const runtime = {
   lastTs: 0,
-  bodyProgress: 0.35,
-  displayHourFloat: nowInit.getHours() + nowInit.getMinutes() / 60,
-  targetHourFloat: nowInit.getHours() + nowInit.getMinutes() / 60,
-  stars: [],
-  meteors: [],
-  meteorTimer: 0,
-  mouseX: window.innerWidth * 0.5,
-  mouseY: window.innerHeight * 0.35,
-  targetMouseX: window.innerWidth * 0.5,
-  targetMouseY: window.innerHeight * 0.35,
-  orbitAngle: 0,
-  orbitVelocity: 0,
-  targetSnapAngle: null,
-  isDragging: false,
-  dragMoved: false,
-  dragStartX: 0,
-  lastDragX: 0,
-  hoveringCard: false,
-  frontIndex: 0,
-  expandedIndex: null,
-  pendingExpandIndex: null,
-  lastExpandedIndex: null,
-  expandProgress: 0,
+  cosmicScene: null,
   observedServiceCount: SERVICES.length,
   timeScale: 1,
-  lastSonarScale: 1,
   simTime: 0,
-    cards: [],
-    sonarRings: [],
-    cachedEls: null,
-    neuralGraph: null,
-    neuralSignature: '',
-    neuralRenderer: null,
-    galaxyTime: 0,
-    reducedMotion: false,
+  cachedEls: null,
+  neuralGraph: null,
+  neuralSignature: '',
+  neuralRenderer: null,
+  galaxyTime: 0,
+  reducedMotion: false,
   coreImage: null,
   hoveredServiceId: null,
   inspectorPinned: false
@@ -275,11 +189,7 @@ function loadPreferences() {
 
   if (saved && typeof saved === 'object') {
     if (saved.lang === 'ko' || saved.lang === 'en') state.lang = saved.lang;
-    if (typeof saved.moveBodies === 'boolean') state.moveBodies = saved.moveBodies;
-    if (typeof saved.atmosphere === 'boolean') state.atmosphere = saved.atmosphere;
-    if (typeof saved.mouseLight === 'boolean') state.mouseLight = saved.mouseLight;
-    if (typeof saved.autoOrbit === 'boolean') state.autoOrbit = saved.autoOrbit;
-    if (VIEW_MODES.includes(saved.viewMode)) state.viewMode = saved.viewMode;
+    // 기본 뷰는 뉴럴 시냅스로 고정 (저장된 viewMode는 읽지 않는다)
   } else {
     try {
       const browserLang = (navigator.language || '').toLowerCase();
@@ -288,14 +198,9 @@ function loadPreferences() {
       }
     } catch (e) {}
   }
-  // reduced-motion 설정은 저장된 모션 설정보다 우선해 이번 세션 기본값을 끈다 (천체 패널에서 재개 가능)
   try {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       runtime.reducedMotion = true;
-      state.moveBodies = false;
-      state.atmosphere = false;
-      state.mouseLight = false;
-      state.autoOrbit = false;
     }
   } catch (e) {}
 }
@@ -303,12 +208,7 @@ function loadPreferences() {
 function savePreferences() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      lang: state.lang,
-      moveBodies: state.moveBodies,
-      atmosphere: state.atmosphere,
-      mouseLight: state.mouseLight,
-      autoOrbit: state.autoOrbit,
-      viewMode: state.viewMode
+      lang: state.lang
     }));
   } catch (e) {}
 }
@@ -345,22 +245,18 @@ async function copyEmail(email) {
   }
 }
 
-function updateSkyStatusBadge() {
+function updateNeuralStatusBadge() {
   const pack = t();
-  const statusText = document.getElementById('sky-status-text');
-  const statusPulse = document.getElementById('sky-status-pulse');
-  const manualDot = document.getElementById('manual-sky-dot');
-  const clock = formatClock(state.hour, state.minute);
-  const tzSuffix = TIMEZONE_LABEL ? ` ${TIMEZONE_LABEL}` : '';
-
+  const statusText = document.getElementById('neural-status-text');
+  const statusPulse = document.getElementById('neural-status-pulse');
+  const count = typeof runtime.observedServiceCount === 'number'
+    ? runtime.observedServiceCount
+    : SERVICES.length;
   if (statusText) {
-    statusText.textContent = `${state.useRealtime ? pack.realtime : pack.manualTag} ${clock}${tzSuffix}`;
+    statusText.textContent = pack.neuralStatus(count);
   }
   if (statusPulse) {
-    statusPulse.dataset.tone = state.useRealtime ? 'live' : 'manual';
-  }
-  if (manualDot) {
-    manualDot.classList.toggle('hidden', state.useRealtime);
+    statusPulse.dataset.tone = 'live';
   }
 }
 
@@ -371,10 +267,6 @@ function applyLanguageUI() {
 
   setText('brand-title', pack.brandTitle);
   setText('cmd-trigger-label', pack.searchBtnLabel);
-  setText('toggle-panel-label', pack.obsLabel);
-  setText('obs-group-time-label', pack.obsTimeLabel);
-  setText('obs-group-effect-label', pack.obsEffectLabel);
-  setText('btn-mode-realtime', pack.realtime);
 
   const cmdBtn = document.getElementById('cmd-trigger-btn');
   if (cmdBtn) {
@@ -394,24 +286,6 @@ function applyLanguageUI() {
     langEnBtn.dataset.active = isEn ? 'true' : 'false';
     langEnBtn.setAttribute('aria-pressed', String(isEn));
   }
-
-  const toggleBtn = document.getElementById('toggle-panel-btn');
-  if (toggleBtn) {
-    toggleBtn.title = pack.obsTitle;
-    toggleBtn.setAttribute('aria-label', pack.obsTitle);
-  }
-
-  const presetLabels = {
-    4: pack.dawn,
-    6: pack.sunrise,
-    12: pack.noon,
-    18: pack.sunset,
-    23: pack.midnight
-  };
-  document.querySelectorAll('[data-preset-hour]').forEach((btn) => {
-    const label = presetLabels[Number(btn.dataset.presetHour)];
-    if (label) btn.textContent = label;
-  });
 
   setText('hero-eyebrow', pack.eyebrow);
   setText('hero-title', pack.heroTitle);
@@ -479,8 +353,7 @@ function applyLanguageUI() {
   }
 
   renderNeuralHub();
-  updateSkyStatusBadge();
-  syncControlsUI();
+  updateNeuralStatusBadge();
 }
 
 function getNeuralRenderer() {
@@ -501,10 +374,6 @@ function getNeuralRenderer() {
     },
     onCycle: (dir) => cycleSelection(dir),
     onDismiss: () => {
-      if (state.panelOpen) {
-        toggleControlPanel(false);
-        return;
-      }
       runtime.inspectorPinned = false;
       runtime.hoveredServiceId = null;
       syncCanvasView();
@@ -561,18 +430,28 @@ function syncCanvasView() {
   const graph = runtime.neuralGraph;
   const renderer = getNeuralRenderer();
   if (!graph || !renderer) return;
+  const visibleIds = new Set(filteredHubServices().map((s) => s.id));
+  const previewId = runtime.hoveredServiceId || (runtime.inspectorPinned ? state.selectedId : null);
   renderer.setView({
     services: graph.services,
     edges: graph.edges,
     layout: graph.layout,
     pulses: graph.pulses.pulses,
     selectedId: state.selectedId,
-    previewId: runtime.hoveredServiceId || (runtime.inspectorPinned ? state.selectedId : null),
-    visibleIds: new Set(filteredHubServices().map((s) => s.id)),
+    previewId,
+    visibleIds,
     lang: state.lang,
     reducedMotion: runtime.reducedMotion,
     coreImage: runtime.coreImage,
+    legacyEdges: !runtime.cosmicScene,
   });
+  if (runtime.cosmicScene) {
+    runtime.cosmicScene.setFocus({
+      activeId: previewId,
+      selectedId: state.selectedId,
+      visibleIds,
+    });
+  }
 }
 
 function resizeNeuralCanvas(forceSeparation = false) {
@@ -680,9 +559,13 @@ function applyViewVisibility() {
     btn.setAttribute('aria-pressed', String(on));
     btn.classList.toggle('hub-view-on', on);
   });
+  if (runtime.cosmicScene) {
+    runtime.cosmicScene.setFilamentsVisible(mode !== 'grid');
+  }
   if (mode !== 'grid') {
     requestAnimationFrame(() => {
       resizeNeuralCanvas(true);
+      syncCosmicSize();
       syncCanvasView();
       if (runtime.neuralRenderer) runtime.neuralRenderer.draw(runtime.simTime);
     });
@@ -691,6 +574,14 @@ function applyViewVisibility() {
 
 function renderNeuralHub() {
   buildNeuralGraph();
+  if (runtime.cosmicScene && runtime.neuralGraph) {
+    runtime.cosmicScene.setGraph({
+      services: runtime.neuralGraph.services,
+      edges: runtime.neuralGraph.edges,
+      layout: runtime.neuralGraph.layout,
+    });
+    runtime.cosmicScene.syncPositions(runtime.neuralGraph.layout.nodes);
+  }
   renderCategoryChips();
   renderInspector();
   renderServiceGrid();
@@ -789,10 +680,13 @@ function updateNeural(dt) {
   const reduced = runtime.reducedMotion;
   const draggedIdx = renderer.getDraggedIndex();
   if (state.viewMode === 'galaxy') {
-    if (state.autoOrbit && !reduced) runtime.galaxyTime += dt;
+    if (!reduced) runtime.galaxyTime += dt;
     graph.layout.stepGalaxy(dt, runtime.galaxyTime, draggedIdx);
   } else {
     graph.layout.stepNeural(dt, draggedIdx);
+  }
+  if (runtime.cosmicScene) {
+    runtime.cosmicScene.syncPositions(graph.layout.nodes);
   }
   graph.pulses.update(dt, graph.edges, !reduced);
   renderer.view.pulses = graph.pulses.pulses;
@@ -804,13 +698,8 @@ function updateNeural(dt) {
 
 function cacheElements() {
   if (!runtime.cachedEls) {
-    const canvas = document.getElementById('sky-canvas');
     runtime.cachedEls = {
-      canvas,
-      ctx: canvas ? canvas.getContext('2d') : null,
-      gradEl: document.getElementById('sky-gradient'),
-      lightEl: document.getElementById('mouse-light'),
-      stage: document.getElementById('orbit-stage'),
+      cosmicCanvas: document.getElementById('cosmic-canvas'),
       neuralCanvas: document.getElementById('neural-canvas'),
       neuralStageWrap: document.getElementById('neural-stage-wrap'),
       neuralLayout: document.getElementById('neural-layout'),
@@ -821,206 +710,6 @@ function cacheElements() {
     };
   }
   return runtime.cachedEls;
-}
-
-function applySkyUI(hourFloatOverride) {
-  const hFloat = typeof hourFloatOverride === 'number'
-    ? hourFloatOverride
-    : runtime.displayHourFloat;
-  const sky = getInterpolatedSky(hFloat);
-
-  document.body.dataset.skyTone = sky.isDay ? 'day' : 'night';
-
-  const gradEl = cacheElements().gradEl;
-  if (gradEl) {
-    gradEl.style.background = `linear-gradient(180deg, ${sky.topCss} 0%, ${sky.midCss} 52%, ${sky.botCss} 100%)`;
-  }
-
-  const lightEl = cacheElements().lightEl;
-  if (lightEl) {
-    lightEl.style.opacity = state.mouseLight ? '1' : '0';
-    const inner = sky.isDay ? 'rgba(255, 246, 206, 0.22)' : `rgba(${sky.lightRgb}, 0.15)`;
-    const mid = sky.isDay ? 'rgba(255, 212, 138, 0.08)' : 'rgba(147, 197, 253, 0.05)';
-    lightEl.style.background = `radial-gradient(circle at center, ${inner} 0%, ${mid} 40%, transparent 72%)`;
-  }
-}
-
-function updateTargetSkyHour() {
-  runtime.targetHourFloat = state.hour + state.minute / 60;
-  updateSkyStatusBadge();
-}
-
-function syncControlsUI() {
-  const pack = t();
-  const rtBtn = document.getElementById('btn-mode-realtime');
-  if (rtBtn) {
-    rtBtn.setAttribute('aria-pressed', String(state.useRealtime));
-    rtBtn.classList.toggle('drawer-on', state.useRealtime);
-    rtBtn.classList.toggle('drawer-off', !state.useRealtime);
-  }
-
-  document.querySelectorAll('[data-preset-hour]').forEach((btn) => {
-    const isSelected = !state.useRealtime && Number(btn.dataset.presetHour) === state.hour;
-    btn.classList.toggle('drawer-on', isSelected);
-    btn.classList.toggle('drawer-off', !isSelected);
-    btn.setAttribute('aria-pressed', String(isSelected));
-  });
-
-  const renderToggle = (id, isOn, label) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.dataset.state = isOn ? 'on' : 'off';
-    el.setAttribute('aria-pressed', String(isOn));
-    el.classList.toggle('drawer-on', isOn);
-    el.classList.toggle('drawer-off', !isOn);
-    el.innerHTML = `<span class="truncate text-center">${label}</span>`;
-  };
-
-  renderToggle('btn-bodies', state.moveBodies, pack.bodies);
-  renderToggle('btn-atmo', state.atmosphere, pack.atmo);
-  renderToggle('btn-mouse', state.mouseLight, pack.mouse);
-  renderToggle('btn-orbit', state.autoOrbit, pack.orbit);
-
-  updateSkyStatusBadge();
-}
-
-function initParticles(w, h) {
-  runtime.stars = Array.from({ length: 120 }, () => ({
-    x: Math.random() * w,
-    y: Math.random() * h * 0.84,
-    r: Math.random() * 1.4 + 0.4,
-    phase: Math.random() * Math.PI * 2,
-    speed: Math.random() * 1.6 + 0.5,
-    alpha: Math.random() * 0.6 + 0.22
-  }));
-  runtime.meteors = [];
-}
-
-function spawnMeteor(w, h) {
-  const fromRight = Math.random() > 0.35;
-  const x = fromRight ? w * (0.35 + Math.random() * 0.62) : w * (Math.random() * 0.55);
-  const y = h * (0.05 + Math.random() * 0.3);
-  const speed = 560 + Math.random() * 360;
-  const angle = fromRight ? (Math.PI * 0.74 + Math.random() * 0.12) : (Math.PI * 0.22 + Math.random() * 0.12);
-  runtime.meteors.push({
-    x, y,
-    vx: Math.cos(angle) * speed,
-    vy: Math.sin(angle) * speed,
-    len: 85 + Math.random() * 90,
-    life: 0,
-    maxLife: 0.72 + Math.random() * 0.48
-  });
-}
-
-function drawSkyCanvas(dt) {
-  const { canvas, ctx } = cacheElements();
-  if (!canvas || !ctx) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-
-  if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
-    canvas.width = Math.floor(w * dpr);
-    canvas.height = Math.floor(h * dpr);
-    initParticles(w, h);
-  }
-
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-
-  const sky = getInterpolatedSky(runtime.displayHourFloat);
-  const nowSec = runtime.simTime;
-
-  if (state.moveBodies) {
-    runtime.bodyProgress = (runtime.bodyProgress + dt * 0.032) % 1.0;
-  }
-
-  const p = runtime.bodyProgress;
-  const bx = w * (-0.08 + p * 1.16);
-  const by = h * (0.42 - Math.sin(p * Math.PI) * 0.28);
-
-  if (state.atmosphere) {
-    runtime.stars.forEach((st) => {
-      const tw = 0.45 + 0.55 * Math.sin(nowSec * st.speed + st.phase);
-      const baseAlpha = sky.isDay ? st.alpha * 0.32 : st.alpha;
-      ctx.fillStyle = `rgba(226, 238, 255, ${(baseAlpha * tw).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    runtime.meteorTimer += dt;
-    if (runtime.meteorTimer > 2.4) {
-      runtime.meteorTimer = 0;
-      if (Math.random() < 0.7) spawnMeteor(w, h);
-    }
-
-    for (let i = runtime.meteors.length - 1; i >= 0; i--) {
-      const m = runtime.meteors[i];
-      m.x += m.vx * dt;
-      m.y += m.vy * dt;
-      m.life += dt;
-      const prog = m.life / m.maxLife;
-      if (prog >= 1) {
-        runtime.meteors.splice(i, 1);
-        continue;
-      }
-      const alpha = Math.sin(prog * Math.PI) * (sky.isDay ? 0.52 : 0.92);
-      const mag = Math.hypot(m.vx, m.vy) || 1;
-      const tx = m.x - (m.vx / mag) * m.len;
-      const ty = m.y - (m.vy / mag) * m.len;
-
-      const mg = ctx.createLinearGradient(m.x, m.y, tx, ty);
-      mg.addColorStop(0, `rgba(255, 255, 255, ${alpha.toFixed(3)})`);
-      mg.addColorStop(0.35, `rgba(176, 214, 255, ${(alpha * 0.48).toFixed(3)})`);
-      mg.addColorStop(1, 'rgba(176, 214, 255, 0)');
-      ctx.strokeStyle = mg;
-      ctx.lineWidth = 1.6;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(m.x, m.y);
-      ctx.lineTo(tx, ty);
-      ctx.stroke();
-    }
-  }
-
-  if (sky.isDay) {
-    const isGolden = runtime.displayHourFloat <= 7.5 || runtime.displayHourFloat >= 16.5;
-    const sunR = isGolden ? 34 : 28;
-    const outerR = sunR * 5.2;
-    const glow = ctx.createRadialGradient(bx, by, 0, bx, by, outerR);
-    glow.addColorStop(0, isGolden ? 'rgba(255, 232, 174, 0.90)' : 'rgba(255, 251, 226, 0.90)');
-    glow.addColorStop(0.18, isGolden ? 'rgba(255, 212, 138, 0.62)' : 'rgba(255, 244, 196, 0.56)');
-    glow.addColorStop(0.42, isGolden ? 'rgba(255, 174, 96, 0.24)' : 'rgba(255, 232, 168, 0.20)');
-    glow.addColorStop(0.72, isGolden ? 'rgba(255, 154, 86, 0.07)' : 'rgba(255, 232, 180, 0.06)');
-    glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(bx, by, outerR, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    const moonR = 24;
-    const outerR = moonR * 4.8;
-    const mGlow = ctx.createRadialGradient(bx, by, 0, bx, by, outerR);
-    mGlow.addColorStop(0, 'rgba(234, 242, 255, 0.78)');
-    mGlow.addColorStop(0.18, 'rgba(210, 228, 255, 0.46)');
-    mGlow.addColorStop(0.45, 'rgba(147, 197, 253, 0.18)');
-    mGlow.addColorStop(0.75, 'rgba(147, 197, 253, 0.05)');
-    mGlow.addColorStop(1, 'rgba(147, 197, 253, 0)');
-    ctx.fillStyle = mGlow;
-    ctx.beginPath();
-    ctx.arc(bx, by, outerR, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
-function updateMouseLight(dt) {
-  const el = cacheElements().lightEl;
-  if (!el || !state.mouseLight) return;
-  const s = Math.min(1, dt * 8.5);
-  runtime.mouseX += (runtime.targetMouseX - runtime.mouseX) * s;
-  runtime.mouseY += (runtime.targetMouseY - runtime.mouseY) * s;
-  el.style.transform = `translate3d(${(runtime.mouseX - 130).toFixed(1)}px, ${(runtime.mouseY - 130).toFixed(1)}px, 0)`;
 }
 
 function setLanguage(nextLang) {
@@ -1040,65 +729,6 @@ function notifyServiceOpen(svcId) {
   showToast(t().toastOpen(localizedName, svc.domain));
 }
 
-function toggleControlPanel(forceOpen) {
-  state.panelOpen = typeof forceOpen === 'boolean' ? forceOpen : !state.panelOpen;
-  if (state.panelOpen && state.searchOpen) {
-    closeCommandPalette();
-  }
-  const drawer = document.getElementById('nav-motion-drawer');
-  const btn = document.getElementById('toggle-panel-btn');
-  if (drawer) {
-    drawer.dataset.open = state.panelOpen ? 'true' : 'false';
-  }
-  if (btn) btn.setAttribute('aria-expanded', String(state.panelOpen));
-  syncControlsUI();
-}
-
-function setManualHour(val) {
-  const targetHour = Number(val);
-  if (!state.useRealtime && state.hour === targetHour) {
-    state.useRealtime = true;
-    const now = new Date();
-    state.hour = now.getHours();
-    state.minute = now.getMinutes();
-    runtime.bodyProgress = getStaticBodyProgress(state.hour, state.minute);
-    updateTargetSkyHour();
-    showToast(t().toastRealtime);
-    syncControlsUI();
-    return;
-  }
-
-  state.useRealtime = false;
-  state.hour = targetHour;
-  state.minute = 0;
-  runtime.bodyProgress = getStaticBodyProgress(state.hour, 0);
-  updateTargetSkyHour();
-  syncControlsUI();
-}
-
-function setRealtimeMode(isRealtime = true) {
-  const alreadyRealtime = state.useRealtime && isRealtime;
-  state.useRealtime = isRealtime;
-  if (state.useRealtime) {
-    const now = new Date();
-    state.hour = now.getHours();
-    state.minute = now.getMinutes();
-    runtime.bodyProgress = getStaticBodyProgress(state.hour, state.minute);
-    updateTargetSkyHour();
-    if (!alreadyRealtime) {
-      showToast(t().toastRealtime);
-    }
-  }
-  syncControlsUI();
-}
-
-function toggleOption(key) {
-  state[key] = !state[key];
-  savePreferences();
-  applySkyUI();
-  syncControlsUI();
-}
-
 function toggleSearchDrawer(forceState) {
   const next = typeof forceState === 'boolean' ? forceState : !state.searchOpen;
   state.searchOpen = next;
@@ -1107,9 +737,6 @@ function toggleSearchDrawer(forceState) {
   const input = document.getElementById('cmd-input');
   const cmdBtn = document.getElementById('cmd-trigger-btn');
 
-  if (next && state.panelOpen) {
-    toggleControlPanel(false);
-  }
   if (stageContent) {
     stageContent.dataset.blurred = next ? 'true' : 'false';
     // 오버레이 열림 동안 배경의 포커스 가능 요소가 탭 순서에 남지 않게 격리
@@ -1310,6 +937,7 @@ async function handleCoreActivate() {
         graph.pulses.fireAll(graph.edges);
         if (state.viewMode === 'neural') graph.layout.reheat(0.3);
       }
+      if (runtime.cosmicScene) runtime.cosmicScene.pulseCore();
       showToast(pack.coreSyncDone(info.label, info.count));
     } else {
       showToast(pack.coreSyncFailed);
@@ -1337,11 +965,6 @@ function trapTabFocus(container, e) {
 function bindEvents() {
   // 인라인 onclick/oninput/onsubmit을 제거하고 data-action 위임으로 대체 (CSP 정합성)
   document.addEventListener('click', (e) => {
-    if (state.panelOpen) {
-      const obsWrap = document.getElementById('obs-floating');
-      const insideObs = obsWrap && e.target.closest && obsWrap.contains(e.target);
-      if (!insideObs) toggleControlPanel(false);
-    }
     const actionEl = e.target.closest ? e.target.closest('[data-action]') : null;
     if (actionEl) {
       const action = actionEl.dataset.action;
@@ -1350,18 +973,10 @@ function bindEvents() {
         window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         return;
       }
-      if (action === 'realtime') setRealtimeMode(true);
-      else if (action === 'toggle-option') toggleOption(actionEl.dataset.option);
-      else if (action === 'toggle-panel') toggleControlPanel();
-      else if (action === 'toggle-search') toggleSearchDrawer();
+      if (action === 'toggle-search') toggleSearchDrawer();
       else if (action === 'close-search') closeCommandPalette();
       else if (action === 'set-lang') setLanguage(actionEl.dataset.lang);
       else if (action === 'copy-email') copyEmail(actionEl.dataset.email || '');
-      return;
-    }
-    const presetBtn = e.target.closest ? e.target.closest('[data-preset-hour]') : null;
-    if (presetBtn) {
-      setManualHour(Number(presetBtn.dataset.presetHour));
       return;
     }
     const viewBtn = e.target.closest ? e.target.closest('[data-view-mode]') : null;
@@ -1406,8 +1021,11 @@ function bindEvents() {
 
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
-    runtime.targetMouseX = e.clientX;
-    runtime.targetMouseY = e.clientY;
+    if (runtime.cosmicScene) {
+      const nx = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
+      const ny = (e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1;
+      runtime.cosmicScene.setParallaxTarget(nx, ny);
+    }
   }, { passive: true });
 
   const stageWrap = cacheElements().neuralStageWrap;
@@ -1419,6 +1037,7 @@ function bindEvents() {
       requestAnimationFrame(() => {
         resizeQueued = false;
         resizeNeuralCanvas(true);
+        syncCosmicSize();
         syncCanvasView();
       });
     });
@@ -1426,6 +1045,7 @@ function bindEvents() {
   }
   window.addEventListener('resize', () => {
     resizeNeuralCanvas(true);
+    syncCosmicSize();
   });
 
   window.addEventListener('keydown', (e) => {
@@ -1442,8 +1062,6 @@ function bindEvents() {
     if (e.key === 'Escape') {
       if (state.searchOpen) {
         closeCommandPalette();
-      } else if (state.panelOpen) {
-        toggleControlPanel(false);
       } else if (state.selectedId !== null) {
         state.selectedId = null;
         renderInspector();
@@ -1462,13 +1080,7 @@ function bindEvents() {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onMqChange = (e) => {
       runtime.reducedMotion = e.matches;
-      if (!e.matches) return;
-      state.moveBodies = false;
-      state.atmosphere = false;
-      state.mouseLight = false;
-      state.autoOrbit = false;
-      applySkyUI();
-      syncControlsUI();
+      if (runtime.cosmicScene) runtime.cosmicScene.setReducedMotion(e.matches);
       syncCanvasView();
     };
     if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onMqChange);
@@ -1476,26 +1088,55 @@ function bindEvents() {
 
   document.addEventListener('visibilitychange', () => {
     runtime.lastTs = performance.now();
+    if (runtime.cosmicScene) runtime.cosmicScene.setPaused(document.hidden);
   });
+}
 
-  setInterval(() => {
-    if (!state.useRealtime) return;
-    const now = new Date();
-    if (now.getHours() !== state.hour || now.getMinutes() !== state.minute) {
-      state.hour = now.getHours();
-      state.minute = now.getMinutes();
-      updateTargetSkyHour();
-      syncControlsUI();
+async function initCosmicScene() {
+  const canvas = cacheElements().cosmicCanvas;
+  if (!canvas || runtime.cosmicScene || runtime.cosmicLoading) return;
+  runtime.cosmicLoading = true;
+  try {
+    const { CosmicNeuralScene } = await import('./cosmic/CosmicNeuralScene.js');
+    const scene = new CosmicNeuralScene(canvas, { reducedMotion: runtime.reducedMotion });
+    runtime.cosmicScene = scene;
+    syncCosmicSize();
+    if (runtime.neuralGraph) {
+      scene.setGraph({
+        services: runtime.neuralGraph.services,
+        edges: runtime.neuralGraph.edges,
+        layout: runtime.neuralGraph.layout,
+      });
+      scene.syncPositions(runtime.neuralGraph.layout.nodes);
+      scene.setFilamentsVisible(state.viewMode !== 'grid');
     }
-  }, 30000);
+    syncCanvasView();
+    scene.start();
+  } catch (e) {
+    // WebGL 실패 시 2D 레거시 시냅스로 폴백한다
+    console.warn('[cosmic] Three.js 초기화에 실패해 레거시 렌더링으로 폴백합니다.', e);
+    runtime.cosmicScene = null;
+    syncCanvasView();
+  } finally {
+    runtime.cosmicLoading = false;
+  }
+}
+
+function syncCosmicSize() {
+  const scene = runtime.cosmicScene;
+  if (!scene) return;
+  const stage = cacheElements().neuralStageWrap;
+  const rect = stage ? stage.getBoundingClientRect() : null;
+  scene.resize(window.innerWidth, window.innerHeight, rect
+    ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+    : null);
+  if (runtime.neuralGraph) {
+    scene.syncPositions(runtime.neuralGraph.layout.nodes);
+  }
 }
 
 function startLoop() {
   runtime.lastTs = performance.now();
-  runtime.bodyProgress = getStaticBodyProgress(state.hour, state.minute);
-  runtime.displayHourFloat = state.hour + state.minute / 60;
-  runtime.targetHourFloat = runtime.displayHourFloat;
-  applySkyUI(runtime.displayHourFloat);
 
   const frame = (ts) => {
     const rawDt = Math.min(0.05, (ts - runtime.lastTs) / 1000);
@@ -1506,34 +1147,11 @@ function startLoop() {
       return;
     }
 
-    let hourDiff = runtime.targetHourFloat - runtime.displayHourFloat;
-    if (hourDiff > 12) hourDiff -= 24;
-    if (hourDiff < -12) hourDiff += 24;
-    if (Math.abs(hourDiff) > 0.002) {
-      runtime.displayHourFloat = (runtime.displayHourFloat + hourDiff * Math.min(1, rawDt * 4.5) + 24) % 24;
-      applySkyUI(runtime.displayHourFloat);
-    } else if (runtime.displayHourFloat !== runtime.targetHourFloat) {
-      runtime.displayHourFloat = runtime.targetHourFloat;
-      applySkyUI(runtime.displayHourFloat);
-    }
-
     const targetScale = (runtime.neuralRenderer && runtime.neuralRenderer.getDraggedIndex() >= 0) ? 0.4 : 1.0;
     runtime.timeScale += (targetScale - runtime.timeScale) * Math.min(1, rawDt * 10);
-    if (Math.abs(runtime.timeScale - runtime.lastSonarScale) > 0.01) {
-      runtime.lastSonarScale = runtime.timeScale;
-      runtime.sonarRings.forEach((ring) => {
-        if (typeof ring.getAnimations === 'function') {
-          ring.getAnimations().forEach((anim) => {
-            anim.playbackRate = runtime.timeScale;
-          });
-        }
-      });
-    }
     const scaledDt = rawDt * runtime.timeScale;
     runtime.simTime += scaledDt;
 
-    drawSkyCanvas(scaledDt);
-    updateMouseLight(scaledDt);
     updateNeural(scaledDt);
 
     requestAnimationFrame(frame);
@@ -1544,18 +1162,21 @@ function startLoop() {
 function init() {
   cacheElements();
   loadPreferences();
-  if (!VIEW_MODES.includes(state.viewMode)) {
-    state.viewMode = (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) ? 'grid' : 'neural';
-  }
+  // 기본 뷰는 뉴럴 시냅스로 고정한다 (모바일 포함). 그리드/은하수는 탭으로 전환 가능.
+  state.viewMode = 'neural';
   try {
     runtime.reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   } catch (e) { /* noop */ }
+  initCosmicScene();
   applyLanguageUI();
   renderNeuralHub();
-  updateTargetSkyHour();
   bindEvents();
   startLoop();
   refreshServices();
+  window.addEventListener('beforeunload', () => {
+    if (runtime.cosmicScene) runtime.cosmicScene.dispose();
+    if (runtime.neuralRenderer?.detach) runtime.neuralRenderer.detach();
+  }, { once: true });
 }
 
 if (document.readyState === 'loading') {
@@ -1563,3 +1184,4 @@ if (document.readyState === 'loading') {
 } else {
   init();
 }
+

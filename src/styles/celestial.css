@@ -1,9 +1,9 @@
-/* 24시간 천체 궤도 허브 — 고정 2D 반투명 UI 토큰 */
-html:has(body[data-sky-tone]) {
-  background-color: #030612;
+/* Cosmic Neural Hub — 고정 심우주 다크 글라스 UI 토큰 */
+html:has(body.cosmic-hub) {
+  background-color: #040611;
 }
 
-body[data-sky-tone] {
+body.cosmic-hub {
   --ink-primary: rgba(232, 240, 248, 0.96);
   --ink-secondary: rgba(208, 222, 236, 0.84);
   --ink-muted: rgba(186, 202, 220, 0.78);
@@ -42,32 +42,22 @@ body[data-sky-tone] {
   color: var(--ink-muted);
 }
 
-/* 낮 시간대 밝은 하늘 위에서도 히어로 텍스트 대비(WCAG)를 유지하는 미세 음영 */
+/* 심우주 배경 위 히어로 텍스트 대비(WCAG)를 유지하는 미세 음영 */
 .hero-readable {
   text-shadow: 0 1px 12px rgba(8, 16, 32, 0.22);
 }
-body[data-sky-tone="day"] .hero-readable {
-  text-shadow: 0 1px 16px rgba(10, 24, 52, 0.42), 0 1px 3px rgba(10, 24, 52, 0.28);
-}
-body[data-sky-tone="day"] .hero-readable .ui-ink-sub {
-  color: rgba(240, 247, 255, 0.92);
-}
-body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
-  color: rgba(226, 238, 252, 0.84);
-}
-
 .ui-surface {
   background: var(--surface-bg);
   border: 1px solid var(--line);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .ui-surface-strong {
   background: var(--surface-strong);
   border: 1px solid var(--line);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 /* 메인 프레임 전체 보더리스 검색 오버레이 (상단·하단 독 제외 영역만 블러) */
@@ -103,28 +93,18 @@ body[data-sky-tone="day"] .hero-readable .ui-ink-muted {
   border-color: rgba(125, 211, 252, 0.18);
 }
 
-/* 풀-와이드(좌우 100%) 상단·하단 독: 경계는 안쪽으로 옅어지는 그라데이션으로 캔버스에 녹인다 */
+/* 풀-와이드(좌우 100%) 상단·하단 독: blur(12px) 다크 글라스 + 1px 미세 발광 테두리 */
 .ui-dock-top {
-  background: linear-gradient(to bottom, rgba(10, 18, 30, 0.3), rgba(10, 18, 30, 0.14) 55%, rgba(10, 18, 30, 0.04));
-  border-bottom: 1px solid rgba(164, 192, 218, 0.07);
-  backdrop-filter: blur(5px) saturate(120%);
-  -webkit-backdrop-filter: blur(5px) saturate(120%);
+  background: linear-gradient(to bottom, rgba(6, 10, 22, 0.52), rgba(6, 10, 22, 0.34) 60%, rgba(6, 10, 22, 0.16));
+  border-bottom: 1px solid rgba(125, 211, 252, 0.16);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
 }
 .ui-dock-bottom {
-  background: linear-gradient(to top, rgba(10, 18, 30, 0.3), rgba(10, 18, 30, 0.14) 55%, rgba(10, 18, 30, 0.04));
-  border-top: 1px solid rgba(164, 192, 218, 0.07);
-  backdrop-filter: blur(5px) saturate(120%);
-  -webkit-backdrop-filter: blur(5px) saturate(120%);
-}
-body[data-sky-tone="day"] .ui-dock-top {
-  background: linear-gradient(to bottom, rgba(10, 18, 30, 0.38), rgba(10, 18, 30, 0.2) 55%, rgba(10, 18, 30, 0.08));
-}
-body[data-sky-tone="day"] .ui-dock-bottom {
-  background: linear-gradient(to top, rgba(10, 18, 30, 0.38), rgba(10, 18, 30, 0.2) 55%, rgba(10, 18, 30, 0.08));
-}
-body[data-sky-tone="day"] .ui-dock-top,
-body[data-sky-tone="day"] .ui-dock-bottom {
-  text-shadow: 0 1px 10px rgba(10, 24, 52, 0.45), 0 1px 3px rgba(10, 24, 52, 0.35);
+  background: linear-gradient(to top, rgba(6, 10, 22, 0.52), rgba(6, 10, 22, 0.34) 60%, rgba(6, 10, 22, 0.16));
+  border-top: 1px solid rgba(125, 211, 252, 0.16);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
 }
 
 .ui-btn-subtle {
@@ -155,7 +135,7 @@ body[data-sky-tone="day"] .ui-dock-bottom {
   border-color: var(--line-inner);
 }
 
-/* 실시간 상태 표시: 점 대신 2px 수직선 3개가 미세하게 오르내리는 미니 이퀄라이저 */
+/* 뉴럴 상태 표시: 점 대신 2px 수직선 3개가 미세하게 오르내리는 미니 이퀄라이저 */
 .pulse-bars {
   display: inline-flex;
   align-items: center;
@@ -197,12 +177,6 @@ body[data-sky-tone="day"] .ui-dock-bottom {
     transform: scaleY(1);
     opacity: 1;
   }
-}
-
-.pulse-bars[data-tone='manual'] .pulse-bar {
-  background: #fcd34d;
-  animation-play-state: paused;
-  opacity: 0.9;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -248,91 +222,26 @@ body[data-sky-tone="day"] .ui-dock-bottom {
   opacity: 1;
   transform: scaleX(1);
 }
-/* 제어바 내 10개 버튼 공통 레이아웃 및 보더리스 고스트 + 발광 인디케이터 톤 */
-.drawer-btn {
-  position: relative;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 34px;
-  padding: 8px 6px;
-  border: none;
-  background: transparent;
-  font-size: 12px;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  min-width: 0;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 0.18s ease, text-shadow 0.2s ease, transform 0.14s ease;
-}
-.drawer-btn::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 14px;
-  height: 1.5px;
-  border-radius: 999px;
-  background: #7dd3fc;
-  box-shadow: 0 0 8px rgba(125, 211, 252, 0.75);
-  opacity: 0;
-  transform: translateX(-50%) scaleX(0.35);
-  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.drawer-btn:active {
-  transform: scale(0.97);
-}
-.drawer-on {
-  background: transparent;
-  border: none;
-  color: #ffffff;
-  font-weight: 600;
-  text-shadow: 0 0 10px rgba(125, 211, 252, 0.45);
-  box-shadow: none;
-}
-.drawer-on::after {
-  opacity: 1;
-  transform: translateX(-50%) scaleX(1);
-}
-.drawer-off {
-  background: transparent;
-  border: none;
-  color: rgba(203, 213, 225, 0.56);
-  font-weight: 500;
-  box-shadow: none;
-}
-.drawer-off:hover {
-  color: rgba(241, 245, 249, 0.92);
-  text-shadow: 0 0 10px rgba(125, 211, 252, 0.35);
-}
-.drawer-off:hover::after {
-  opacity: 0.45;
-  transform: translateX(-50%) scaleX(0.8);
-}
-
-/* 네비게이션 바 우측 관측/검색/언어 트리거 버튼 (보더리스 고스트 + 발광 인디케이터) */
-.obs-trigger-btn {
+/* 네비게이션 바 우측 언어 트리거 버튼 (보더리스 고스트 + 발광 인디케이터) */
+.hub-ghost-btn {
   background: transparent;
   border: none;
   padding: 6px 0;
   color: rgba(226, 232, 240, 0.78);
   transition: color 0.18s ease, text-shadow 0.2s ease, transform 0.15s ease;
 }
-.obs-trigger-btn:hover,
-.obs-trigger-btn:focus-visible,
-.obs-trigger-btn[aria-expanded="true"],
-.obs-trigger-btn[data-active="true"] {
+.hub-ghost-btn:hover,
+.hub-ghost-btn:focus-visible,
+.hub-ghost-btn[aria-expanded="true"],
+.hub-ghost-btn[data-active="true"] {
   background: transparent;
   color: #ffffff;
   text-shadow: 0 0 12px rgba(125, 211, 252, 0.45);
 }
-.obs-trigger-btn:active {
+.hub-ghost-btn:active {
   transform: scale(0.97);
 }
-.obs-trigger-indicator {
+.hub-ghost-indicator {
   width: 16px;
   height: 1.5px;
   border-radius: 999px;
@@ -342,98 +251,52 @@ body[data-sky-tone="day"] .ui-dock-bottom {
   transform: scaleX(0.35);
   transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.obs-trigger-btn:hover .obs-trigger-indicator,
-.obs-trigger-btn:focus-visible .obs-trigger-indicator,
-.obs-trigger-btn[aria-expanded="true"] .obs-trigger-indicator,
-.obs-trigger-btn[data-active="true"] .obs-trigger-indicator {
+.hub-ghost-btn:hover .hub-ghost-indicator,
+.hub-ghost-btn:focus-visible .hub-ghost-indicator,
+.hub-ghost-btn[aria-expanded="true"] .hub-ghost-indicator,
+.hub-ghost-btn[data-active="true"] .hub-ghost-indicator {
   opacity: 1;
   transform: scaleX(1);
 }
 
-/* 캔버스 우하단 플로팅 버튼 위로 펼쳐지는 얇은 유리 관측 팝오버 */
-.obs-floating-btn {
-  position: relative;
-  padding: 6px 4px;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-.obs-floating-btn::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 16px;
-  height: 1.5px;
+/* 우주 뉴럴 상태 배지 + 언어 전환 글라스 그룹 */
+.neural-status-badge {
+  min-height: 32px;
+  padding: 6px 10px;
   border-radius: 999px;
-  background: #7dd3fc;
-  box-shadow: 0 0 8px rgba(125, 211, 252, 0.75);
-  opacity: 0;
-  transform: translateX(-50%) scaleX(0.35);
-  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  background: rgba(6, 10, 22, 0.46);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  color: rgba(196, 228, 252, 0.92);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.08) inset;
 }
-.obs-floating-btn[aria-expanded="true"]::after {
-  opacity: 1;
-  transform: translateX(-50%) scaleX(1);
-}
-.nav-motion-drawer {
-  box-sizing: border-box;
-  position: absolute;
-  bottom: calc(100% + 10px);
-  right: 0;
-  z-index: 40;
-  width: min(340px, calc(100vw - 32px));
-  max-height: 0;
-  overflow: hidden;
-  opacity: 0;
-  padding: 0;
-  border: 1px solid rgba(164, 192, 218, 0.14);
-  border-radius: 18px;
-  background: rgba(10, 18, 30, 0.34);
-  backdrop-filter: blur(6px) saturate(130%);
-  -webkit-backdrop-filter: blur(6px) saturate(130%);
-  box-shadow: 0 18px 44px -18px rgba(2, 6, 16, 0.55);
-  transform: translateY(6px);
-  pointer-events: none;
-  transition: max-height 0.24s ease, opacity 0.2s ease, transform 0.24s ease, padding 0.24s ease;
-}
-.nav-motion-drawer::-webkit-scrollbar {
-  display: none;
-}
-.nav-motion-drawer[data-open="true"] {
-  max-height: 300px;
-  padding: 14px 16px;
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-}
-.obs-group + .obs-group {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(164, 192, 218, 0.1);
-}
-.obs-group-label {
-  margin: 0 0 6px;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(186, 202, 220, 0.62);
-}
-body[data-sky-tone="day"] .nav-motion-drawer {
-  background: rgba(10, 18, 30, 0.44);
-  text-shadow: 0 1px 10px rgba(10, 24, 52, 0.45), 0 1px 3px rgba(10, 24, 52, 0.35);
-}
-body[data-sky-tone="day"] .obs-floating-btn {
-  text-shadow: 0 1px 10px rgba(10, 24, 52, 0.5), 0 1px 3px rgba(10, 24, 52, 0.4);
-}
-@media (max-width: 767px) {
-  .drawer-btn {
-    min-height: 36px;
+@media (max-width: 639px) {
+  .neural-status-badge {
+    padding: 6px 8px;
+    gap: 4px;
   }
+}
+.hub-lang-group {
+  padding: 0 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(125, 211, 252, 0.16);
+  background: rgba(6, 10, 22, 0.46);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+}
+/* Three.js 심우주 배경 폴백 (WebGL 실패/미실행 시에도 심우주 베이스 유지) */
+.cosmic-bg {
+  background:
+    radial-gradient(80% 60% at 50% 42%, rgba(30, 27, 75, 0.5), transparent 70%),
+    radial-gradient(55% 45% at 22% 68%, rgba(139, 45, 92, 0.16), transparent 70%),
+    radial-gradient(50% 40% at 80% 25%, rgba(18, 78, 120, 0.18), transparent 70%),
+    #040611;
+}
+#cosmic-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* 서비스 라인 아이콘 타일 (동적 클래스 대신 고정 토큰) */
@@ -487,6 +350,13 @@ body[data-sky-tone="day"] .obs-floating-btn {
   align-items: center;
   gap: 8px 12px;
   margin-bottom: 16px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(125, 211, 252, 0.14);
+  background: rgba(6, 10, 22, 0.4);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.06) inset;
 }
 .hub-divider {
   flex: 0 0 auto;
@@ -615,8 +485,10 @@ body[data-sky-tone="day"] .obs-floating-btn {
   width: min(220px, 100%);
   padding: 6px 12px;
   border-radius: 8px;
-  border: 1px solid var(--line);
-  background: rgba(10, 18, 30, 0.45);
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  background: rgba(6, 10, 22, 0.5);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
   color: var(--ink-primary);
   font-size: 12.5px;
   outline: none;
@@ -679,8 +551,8 @@ html:has(.hub-shell) {
   padding: 16px;
   background: rgba(14, 24, 42, 0.92);
   border: 1px solid var(--line);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 16px 48px rgba(2, 8, 23, 0.42);
 }
 @media (min-width: 1024px) {
@@ -741,8 +613,8 @@ html:has(.hub-shell) {
   border-radius: 20px;
   background: rgba(14, 24, 42, 0.66);
   border: 1px solid var(--line);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   text-decoration: none;
   transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
 }
@@ -799,7 +671,7 @@ html:has(.hub-shell) {
     padding-top: 8px;
     padding-bottom: 8px;
   }
-  #top-nav-header .obs-trigger-btn {
+  #top-nav-header .hub-ghost-btn {
     height: 40px;
     min-height: 40px;
   }

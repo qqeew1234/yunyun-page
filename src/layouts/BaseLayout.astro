@@ -17,7 +17,6 @@ interface Props {
   bodyClass?: string;
   themeColor?: string;
   themeInit?: boolean;
-  skyTone?: 'day' | 'night';
 }
 
 const {
@@ -31,7 +30,6 @@ const {
   bodyClass,
   themeColor = '#f6f7f9',
   themeInit = true,
-  skyTone,
 } = Astro.props;
 
 // 브라우저 탭은 짧고 군더더기 없이: "페이지 · 브랜드" / 홈은 "브랜드 · 설명"
@@ -124,7 +122,6 @@ const THEME_INIT = `(function(){try{var t=localStorage.getItem("yunyun:theme");v
         ? 'matte-canvas flex min-h-screen flex-col text-[var(--text-primary)] antialiased selection:bg-blue-500/25 dark:selection:bg-blue-400/30'
         : bodyClass,
     ]}
-    data-sky-tone={skyTone}
   >
     <a
       href="#main-content"
