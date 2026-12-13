@@ -2,14 +2,17 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   GALAXY_CONFIG,
+  GALAXY_FLOW_SPEED,
   assignGalaxyAnchors,
   detectCosmicQuality,
+  differentialAngularSpeed,
   galaxyFitRadius,
   generateFarStarData,
   generateGalaxyData,
   hash01,
   initialPolarForAspect,
   mulberry32,
+  shouldAdvanceNodeFlow,
   spiralAngle,
 } from '../src/scripts/cosmic/CosmicNeuralScene.js';
 import { resolveServiceStatus } from '../src/scripts/service-status.js';
@@ -85,6 +88,29 @@ describe('neural galaxy anchors', () => {
     assert.equal(hash01('derm:r'), hash01('derm:r'));
     assert.ok(hash01('derm:r') >= 0 && hash01('derm:r') < 1);
     assert.notEqual(hash01('derm:r'), hash01('pulse:r'));
+  });
+});
+
+describe('differential rotation', () => {
+  test('차등 공전 각속도: 중심 0.08~0.14 rad/s, 외곽 0.03~0.05 rad/s, 반경 증가 시 단조 감소', () => {
+    const inner = differentialAngularSpeed(2);
+    const mid = differentialAngularSpeed(6);
+    const outer = differentialAngularSpeed(11.5);
+    assert.ok(inner >= 0.08 && inner <= 0.14, `inner=${inner}`);
+    assert.ok(outer >= 0.03 && outer <= 0.05, `outer=${outer}`);
+    assert.ok(inner > mid && mid > outer, `단조 감소 ${inner} > ${mid} > ${outer}`);
+    assert.equal(differentialAngularSpeed(2), GALAXY_FLOW_SPEED / (0.6 + 2 * 0.45));
+    // 2초 후 중심부는 눈에 띄게 (~0.24 rad), 외곽도 부드럽게 (~0.06 rad) 이동한다
+    assert.ok(inner * 2 > 0.15, `2초 중심부 이동각=${inner * 2}`);
+    assert.ok(outer * 2 > 0.05, `2초 외곽 이동각=${outer * 2}`);
+  });
+
+  test('노드 공전 진행 조건: reduced-motion·드래그·호버/선택 시 정지', () => {
+    assert.equal(shouldAdvanceNodeFlow(), true);
+    assert.equal(shouldAdvanceNodeFlow({}), true);
+    assert.equal(shouldAdvanceNodeFlow({ reducedMotion: true }), false);
+    assert.equal(shouldAdvanceNodeFlow({ dragging: true }), false);
+    assert.equal(shouldAdvanceNodeFlow({ flowPaused: true }), false);
   });
 });
 

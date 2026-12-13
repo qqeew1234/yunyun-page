@@ -21,6 +21,20 @@ export const GALAXY_CONFIG = {
   zoomMin: 12,
   zoomMax: 60,
 };
+
+/* 차등 공전: 각속도 = uTime * GALAXY_FLOW_SPEED / (0.6 + radius * 0.45)
+   중심(r≈2) 약 0.12 rad/s, 외곽(r≈11.5) 약 0.031 rad/s */
+export const GALAXY_FLOW_SPEED = 0.18;
+
+export function differentialAngularSpeed(radius) {
+  const r = Math.max(0, Number(radius) || 0);
+  return GALAXY_FLOW_SPEED / (0.6 + r * 0.45);
+}
+
+/** 서비스 노드(그룹) 공전 진행 여부: reduced-motion·드래그·호버/선택 시 정지 */
+export function shouldAdvanceNodeFlow({ reducedMotion = false, dragging = false, flowPaused = false } = {}) {
+  return !reducedMotion && !dragging && !flowPaused;
+}
 const PULSES_PER_EDGE = 3;
 const FILAMENT_SEGMENTS = 40;
 
@@ -303,6 +317,7 @@ attribute float aArm;
 attribute float aPhase;
 uniform float uTime;
 uniform float uPixelRatio;
+uniform float uFlowSpeed;
 uniform float uArmBoost0;
 uniform float uArmBoost1;
 uniform float uArmBoost2;
@@ -310,7 +325,12 @@ uniform float uArmBoostBulge;
 varying vec3 vColor;
 varying float vAlpha;
 void main() {
-  vec3 pos = position;
+  // 차등 공전: 중심에서 빠르게, 외곽에서 느리게 (셰이더에서 입자만 회전, 노드 그룹은 별도 저속 공전)
+  float radius = length(position.xz);
+  float ang = uTime * uFlowSpeed / (0.6 + radius * 0.45);
+  float ca = cos(ang);
+  float sa = sin(ang);
+  vec3 pos = vec3(ca * position.x + sa * position.z, position.y, -sa * position.x + ca * position.z);
   float armBoost = uArmBoostBulge;
   if (aArm < 0.5) armBoost = uArmBoost0;
   else if (aArm < 1.5) armBoost = uArmBoost1;
@@ -445,6 +465,7 @@ export class CosmicNeuralScene {
     this._dragging = false;
     this._velAz = 0;
     this._velPol = 0;
+    this._nodeFlowPaused = false;
 
     this._armBoosts = [0.55, 0.55, 0.55];
     this._armBoostTargets = [0.55, 0.55, 0.55];
@@ -558,6 +579,7 @@ export class CosmicNeuralScene {
     this._galaxyUniforms = {
       uTime: this._sharedTime,
       uPixelRatio: this._sharedPixelRatio,
+      uFlowSpeed: { value: GALAXY_FLOW_SPEED },
       uArmBoost0: { value: 0.55 },
       uArmBoost1: { value: 0.55 },
       uArmBoost2: { value: 0.55 },
@@ -674,7 +696,7 @@ export class CosmicNeuralScene {
           edgeIdx: filaments.length - 1,
           t: (p + 1) / (PULSES_PER_EDGE + 1) + ((edgeIdx * 13 + p * 7) % 10) * 0.013,
           dir: p % 2 === 0 ? 1 : -1,
-          speed: 0.09 + ((edgeIdx * 17 + p * 11) % 10) * 0.007 + (edge.weight ?? 0.3) * 0.05,
+          speed: 0.11 + ((edgeIdx * 17 + p * 11) % 10) * 0.007 + (edge.weight ?? 0.3) * 0.05,
         });
       }
     });
@@ -747,6 +769,9 @@ export class CosmicNeuralScene {
       selectedId: selectedId ?? null,
       visibleIds: visibleIds ? new Set(visibleIds) : null,
     };
+    // 호버/핀 선택 중에는 노드 그룹 공전을 멈춰 클릭 안정성 유지 (입자 셰이더 흐름은 계속)
+    this._nodeFlowPaused = (activeId !== null && activeId !== undefined)
+      || (selectedId !== null && selectedId !== undefined);
     this._applyFocusTargets();
     this._dirty = true;
   }
@@ -968,8 +993,10 @@ export class CosmicNeuralScene {
       this._time += dt;
       this._sharedTime.value = this._time;
       if (!this._dragging) {
-        // 아주 느린 자전
-        this._galaxyGroup.rotation.y += dt * 0.008;
+        // 노드 그룹은 아주 느리게만 공전 (호버/선택 시 일시 정지 — 입자 셰이더 차등 흐름은 유지)
+        if (shouldAdvanceNodeFlow({ reducedMotion: this.reducedMotion, dragging: this._dragging, flowPaused: this._nodeFlowPaused })) {
+          this._galaxyGroup.rotation.y += dt * 0.008;
+        }
         // 관성 감쇠
         if (Math.abs(this._velAz) > 0.0001 || Math.abs(this._velPol) > 0.0001) {
           this._targetAzimuth += this._velAz * dt;
