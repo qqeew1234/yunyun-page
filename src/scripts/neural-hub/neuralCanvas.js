@@ -290,7 +290,8 @@ export class NeuralCanvasRenderer {
   draw(timeSec = 0) {
     const { ctx, view } = this;
     if (!ctx || !view || this.cssW <= 0 || this.cssH <= 0) return;
-    const { layout, edges, pulses, selectedId, visibleIds, lang, reducedMotion, coreImage } = view;
+    const { layout, edges, pulses, previewId, visibleIds, lang, reducedMotion, coreImage } = view;
+    const activeId = this.hoverId || previewId || null;
     const W = this.cssW;
     const H = this.cssH;
     ctx.clearRect(0, 0, W, H);
@@ -301,10 +302,10 @@ export class NeuralCanvasRenderer {
 
     const isVisible = (id) => id === CORE_NODE_ID || !visibleIds || visibleIds.has(id);
     const connectedToSelected = new Set();
-    if (selectedId) {
+    if (activeId) {
       for (const e of edges) {
-        if (e.source === selectedId) connectedToSelected.add(e.target);
-        else if (e.target === selectedId) connectedToSelected.add(e.source);
+        if (e.source === activeId) connectedToSelected.add(e.target);
+        else if (e.target === activeId) connectedToSelected.add(e.source);
       }
     }
 
@@ -314,7 +315,7 @@ export class NeuralCanvasRenderer {
       const a = posById.get(edge.source);
       const b = posById.get(edge.target);
       if (!a || !b) continue;
-      const touchesSelected = edge.source === selectedId || edge.target === selectedId;
+      const touchesSelected = activeId !== null && (edge.source === activeId || edge.target === activeId);
       const dimmed = !isVisible(edge.source) || !isVisible(edge.target);
       const cp = getCurveControlPoint(a.x, a.y, b.x, b.y);
       ctx.beginPath();
@@ -385,7 +386,7 @@ export class NeuralCanvasRenderer {
       const svc = this._svcById.get(node.id);
       if (!svc) continue;
       const p = posById.get(node.id);
-      const selected = node.id === selectedId;
+      const selected = previewId !== null && previewId !== undefined && node.id === previewId;
       const hovered = node.id === this.hoverId;
       const emphasized = selected || hovered;
       const dimmed = !isVisible(node.id);

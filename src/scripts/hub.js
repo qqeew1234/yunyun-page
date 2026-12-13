@@ -496,6 +496,7 @@ function getNeuralRenderer() {
     onSelect: (id, pointerType) => handleNodeActivate(id, pointerType),
     onHover: (id, point) => {
       runtime.hoveredServiceId = id;
+      syncCanvasView();
       renderInspector(point);
     },
     onCycle: (dir) => cycleSelection(dir),
@@ -506,7 +507,9 @@ function getNeuralRenderer() {
       }
       runtime.inspectorPinned = false;
       runtime.hoveredServiceId = null;
+      syncCanvasView();
       renderInspector();
+      if (runtime.neuralRenderer) runtime.neuralRenderer.draw(runtime.simTime);
     },
     onJumpEdge: (edge) => jumpSelection(edge),
     onActivateSelected: () => activateSelectedService(),
@@ -564,6 +567,7 @@ function syncCanvasView() {
     layout: graph.layout,
     pulses: graph.pulses.pulses,
     selectedId: state.selectedId,
+    previewId: runtime.hoveredServiceId || (runtime.inspectorPinned ? state.selectedId : null),
     visibleIds: new Set(filteredHubServices().map((s) => s.id)),
     lang: state.lang,
     reducedMotion: runtime.reducedMotion,
@@ -718,19 +722,20 @@ function openServiceById(id) {
   notifyServiceOpen(svc.id);
 }
 
-// 마우스/펜 클릭은 즉시 열고, 터치는 첫 탭 미리보기 → 같은 노드 재탭에서 연다.
+// 마우스/펜 클릭은 즉시 열고 고정하지 않으며, 터치는 첫 탭 미리보기 → 같은 노드 재탭에서 연다.
 function handleNodeActivate(id, pointerType) {
   const graph = runtime.neuralGraph;
   if (!graph || !graph.services.some((s) => s.id === id)) return;
+  const isTouch = pointerType === 'touch';
   const wasPreviewing = runtime.hoveredServiceId === id
-    || (runtime.inspectorPinned && state.selectedId === id && runtime.hoveredServiceId === id);
+    || (runtime.inspectorPinned && state.selectedId === id);
   state.selectedId = id;
   runtime.hoveredServiceId = id;
-  runtime.inspectorPinned = true;
+  runtime.inspectorPinned = isTouch;
   renderInspector();
   syncCanvasView();
   if (runtime.neuralRenderer) runtime.neuralRenderer.draw(runtime.simTime);
-  if (pointerType !== 'touch' || wasPreviewing) openServiceById(id);
+  if (!isTouch || wasPreviewing) openServiceById(id);
 }
 
 function refreshSelectionForFilters() {
