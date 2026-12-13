@@ -1,25 +1,32 @@
-// Cosmic Neural Hub — Three.js 심우주 배경 + 코어 + 시냅스 필라멘트 렌더러.
-// 기존 2D 뉴럴 캔버스(아이콘·라벨·포인터/키보드 상호작용)는 DOM 위에 그대로 두고,
-// 이 모듈은 그 아래 풀스크린 WebGL 레이어에서 배경·필라멘트·펄스만 그린다.
-// 두 레이어는 layoutEngine의 정규화 좌표([0,1] × stage)를 공유하므로 정렬이 유지된다.
+// Neural Galaxy — Three.js 로그 나선 은하 배경 + 3D 시냅스 필라멘트.
+// 칠흑 배경 위에 나선팔 입자 은하가 떠 있고, 10개 서비스 노드는 나선팔 성단 좌표에 올라탄다.
+// 매 프레임 vector.project(camera)로 노드 월드 좌표를 2D 화면 좌표에 투영해
+// 위쪽 2D 캔버스(아이콘·라벨·상호작용)와 동기화한다. (기하학 링/성운 레이어 없음)
 
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { CORE_NODE_ID, CORE_POINT } from '../neural-hub/layoutEngine.js';
+import { CORE_NODE_ID } from '../neural-hub/layoutEngine.js';
 
-export const CAMERA_Z = 14;
-const FILAMENT_SEGMENTS = 48;
+export const GALAXY_CONFIG = {
+  arms: 3,
+  maxRadius: 11.5,
+  spiralK: 1.85,
+  coreRadius: 2.2,
+  polarMin: THREE.MathUtils.degToRad(25),
+  polarMax: THREE.MathUtils.degToRad(75),
+  zoomMin: 12,
+  zoomMax: 60,
+};
 const PULSES_PER_EDGE = 3;
-const BASE_BACKGROUND = '#040611';
+const FILAMENT_SEGMENTS = 40;
 
 /* ------------------------------------------------------------------ */
 /* 순수 헬퍼 (단위 테스트 대상)                                        */
 /* ------------------------------------------------------------------ */
 
-/** 결정적 난수 (시드 고정 별 생성 — 렌더마다 별자리가 바뀌지 않게) */
 export function mulberry32(seed) {
   let a = seed >>> 0;
   return function rng() {
@@ -31,9 +38,20 @@ export function mulberry32(seed) {
   };
 }
 
+/** 문자열 id → 결정적 [0,1) 해시 (노드 지터용) */
+export function hash01(str) {
+  let h = 2166136261;
+  const s = String(str ?? '');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return ((h >>> 0) % 10000) / 10000;
+}
+
 export function hexToRgb01(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex ?? ''));
-  if (!m) return [0.38, 0.65, 0.98];
+  if (!m) return [0.49, 0.83, 0.99];
   const n = parseInt(m[1], 16);
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
@@ -45,195 +63,268 @@ export function hexLerpRgb(hexA, hexB, t) {
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 }
 
-/**
- * OBAFGKM 분광형 비율 근사:
- * - O/B (고온 청백색, 전체의 ~6%): #9bb0ff → #aabfff
- * - A/F/G (백/황백색, ~44%): #cad7ff → #fff4ea
- * - K/M (저온 주황·적색, ~50%): #ffd2a1 → #ffcc6f
- */
-export function pickSpectralColor(rng = Math.random) {
-  const roll = rng();
-  if (roll < 0.06) {
-    return { spectralClass: 'OB', rgb: hexLerpRgb('#9bb0ff', '#aabfff', rng()) };
-  }
-  if (roll < 0.5) {
-    return { spectralClass: 'AFG', rgb: hexLerpRgb('#cad7ff', '#fff4ea', rng()) };
-  }
-  return { spectralClass: 'KM', rgb: hexLerpRgb('#ffd2a1', '#ffcc6f', rng()) };
+/** 로그 나선: θ(r) = arm offset + k · ln(r / coreRadius) */
+export function spiralAngle(radius, arm) {
+  const r = Math.max(radius, 0.9);
+  return arm * ((Math.PI * 2) / GALAXY_CONFIG.arms)
+    + GALAXY_CONFIG.spiralK * Math.log(r / GALAXY_CONFIG.coreRadius);
 }
 
-/** 모바일/저사양 GPU 감지 시 별 개수와 FBM 옥타브를 낮춘다. */
+function primaryCategoryKey(svc) {
+  const token = Array.isArray(svc?.categoryTokens) ? svc.categoryTokens[0] : null;
+  if (token) return String(token.ko || token.en || '').trim().toLowerCase();
+  const cat = svc?.category;
+  const text = typeof cat === 'string' ? cat : (cat?.ko || cat?.en || '');
+  return String(text).split('·')[0].trim().toLowerCase() || 'etc';
+}
+
+/**
+ * 서비스 → 나선팔 성단 앵커. 같은 대분류 카테고리는 같은 나선팔에,
+ * 같은 팔 안에서는 카테고리 순서대로 인접 섹터에 배치한다.
+ * 반환: Map<id, { id, arm, radius, angle, position:[x,y,z] }>
+ */
+export function assignGalaxyAnchors(services = []) {
+  const groupArm = new Map();
+  let groupCount = 0;
+  for (const svc of services) {
+    const key = primaryCategoryKey(svc);
+    if (!groupArm.has(key)) {
+      groupArm.set(key, groupCount % GALAXY_CONFIG.arms);
+      groupCount += 1;
+    }
+  }
+  const armSlot = [0, 0, 0];
+  const anchors = new Map();
+  for (const svc of services) {
+    if (!svc?.id) continue;
+    const arm = groupArm.get(primaryCategoryKey(svc)) ?? 0;
+    const slot = armSlot[arm];
+    armSlot[arm] += 1;
+    const rJitter = (hash01(`${svc.id}:r`) - 0.5) * 0.55;
+    const radius = Math.min(10.4, Math.max(2.6, 3.3 + slot * 1.6 + rJitter));
+    const angle = spiralAngle(radius, arm) + (hash01(`${svc.id}:a`) - 0.5) * 0.16;
+    const y = (hash01(`${svc.id}:y`) - 0.5) * (0.35 + radius * 0.05);
+    anchors.set(svc.id, {
+      id: svc.id,
+      arm,
+      radius,
+      angle,
+      position: [Math.cos(angle) * radius, y, Math.sin(angle) * radius],
+    });
+  }
+  return anchors;
+}
+
+/** 모바일/저사양 GPU 감지 시 입자 수를 낮춘다. */
 export function detectCosmicQuality({ width = 1024, hardwareConcurrency = 8 } = {}) {
   const low = width < 768 || hardwareConcurrency <= 4;
-  if (low) {
-    return { tier: 'low', starCounts: [1050, 550, 250], nebulaOctaves: 3 };
-  }
-  return { tier: 'high', starCounts: [2200, 1400, 800], nebulaOctaves: 5 };
+  if (low) return { tier: 'low', galaxyCount: 7000, farStarCount: 900 };
+  return { tier: 'high', galaxyCount: 21000, farStarCount: 1500 };
 }
 
-export const STAR_LAYERS = [
-  { z: -20, spreadX: 36, spreadY: 21, sizeBase: 0.22, brightness: 0.65 },
-  { z: -11, spreadX: 27, spreadY: 16, sizeBase: 0.34, brightness: 0.85 },
-  { z: -5.5, spreadX: 20, spreadY: 12, sizeBase: 0.42, brightness: 1.0 },
-];
+const CORE_COLORS = ['#e6f4ff', '#7dd3fc'];
+const MID_COLORS = ['#2563eb', '#38bdf8'];
+const OUTER_COLOR = '#1e1b4b';
 
-/** 별 레이어 버퍼 생성. rng는 [0,1) 난수 함수. */
-export function generateStarLayerData(count, layer, rng = mulberry32(1337)) {
+function galaxyColor(radius01, rng) {
+  if (radius01 < 0.42) {
+    const t = radius01 / 0.42;
+    const core = hexLerpRgb(CORE_COLORS[0], CORE_COLORS[1], rng());
+    const mid = hexToRgb01(MID_COLORS[rng() < 0.5 ? 0 : 1]);
+    return [core[0] + (mid[0] - core[0]) * t, core[1] + (mid[1] - core[1]) * t, core[2] + (mid[2] - core[2]) * t];
+  }
+  const t = (radius01 - 0.42) / 0.58;
+  const mid = hexToRgb01(MID_COLORS[rng() < 0.5 ? 0 : 1]);
+  const outer = hexToRgb01(OUTER_COLOR);
+  return [mid[0] + (outer[0] - mid[0]) * t, mid[1] + (outer[1] - mid[1]) * t, mid[2] + (outer[2] - mid[2]) * t];
+}
+
+/** 나선 은하 입자 데이터 (팔 3개 + 중심 벌지). arm=3은 벌지. */
+export function generateGalaxyData(count, rng = mulberry32(2026)) {
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const alphas = new Float32Array(count);
+  const sizes = new Float32Array(count);
+  const arms = new Float32Array(count);
+  const phases = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    let x;
+    let y;
+    let z;
+    let arm;
+    let radius;
+    if (rng() < 0.18) {
+      // 중심 벌지 (Core Bulge)
+      radius = 2.7 * Math.pow(rng(), 1.5);
+      const th = rng() * Math.PI * 2;
+      x = Math.cos(th) * radius;
+      z = Math.sin(th) * radius;
+      y = (rng() + rng() - 1) * Math.max(0.18, 0.85 - radius * 0.2);
+      arm = 3;
+      alphas[i] = 0.25 + rng() * 0.3;
+      sizes[i] = 0.3 + Math.pow(rng(), 2) * 0.45;
+    } else {
+      arm = Math.floor(rng() * GALAXY_CONFIG.arms);
+      radius = 1.8 + 9.8 * Math.pow(rng(), 1.15);
+      const spread = (rng() + rng() - 1) * (0.06 + radius * 0.018);
+      const th = spiralAngle(radius, arm) + spread;
+      const rr = radius + (rng() - 0.5) * 0.4;
+      x = Math.cos(th) * rr;
+      z = Math.sin(th) * rr;
+      y = (rng() + rng() - 1) * (0.16 + radius * 0.035);
+      // 외곽으로 갈수록 얇게 사라진다 (alpha <= 0.15 구간 포함)
+      const r01 = Math.min(1, radius / GALAXY_CONFIG.maxRadius);
+      alphas[i] = Math.pow(1 - r01, 1.25) * 0.58 * (0.55 + rng() * 0.45);
+      sizes[i] = (0.3 + Math.pow(rng(), 2) * 0.55) * (1.15 - r01 * 0.45);
+    }
+    positions[i * 3] = x;
+    positions[i * 3 + 1] = y;
+    positions[i * 3 + 2] = z;
+    const rgb = galaxyColor(Math.min(1, radius / GALAXY_CONFIG.maxRadius), rng);
+    colors[i * 3] = rgb[0];
+    colors[i * 3 + 1] = rgb[1];
+    colors[i * 3 + 2] = rgb[2];
+    arms[i] = arm;
+    phases[i] = rng() * Math.PI * 2;
+  }
+  return { positions, colors, alphas, sizes, arms, phases };
+}
+
+/** 원경 핀포인트 별 데이터 (구면 쉘, 스파이크 없음) */
+export function generateFarStarData(count, rng = mulberry32(77)) {
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
   const sizes = new Float32Array(count);
   const phases = new Float32Array(count);
-  const twinkleSpeeds = new Float32Array(count);
-  const spikes = new Float32Array(count);
+  const palette = ['#ffffff', '#dbeafe', '#bae6fd', '#fde68a'];
   for (let i = 0; i < count; i++) {
-    positions[i * 3] = (rng() * 2 - 1) * layer.spreadX;
-    positions[i * 3 + 1] = (rng() * 2 - 1) * layer.spreadY;
-    positions[i * 3 + 2] = (rng() - 0.5) * 3;
-    const { rgb } = pickSpectralColor(rng);
-    // 밝기 분포: 대부분 희미하고 소수만 밝게 (거듭제곱 분포)
-    const lum = 0.32 + Math.pow(rng(), 2.4) * 1.05;
-    colors[i * 3] = rgb[0] * lum * layer.brightness;
-    colors[i * 3 + 1] = rgb[1] * lum * layer.brightness;
-    colors[i * 3 + 2] = rgb[2] * lum * layer.brightness;
-    sizes[i] = layer.sizeBase * (0.55 + Math.pow(rng(), 2.0) * 1.9);
+    const u = rng() * 2 - 1;
+    const th = rng() * Math.PI * 2;
+    const s = Math.sqrt(Math.max(0, 1 - u * u));
+    const radius = 70 + rng() * 40;
+    positions[i * 3] = Math.cos(th) * s * radius;
+    positions[i * 3 + 1] = u * radius;
+    positions[i * 3 + 2] = Math.sin(th) * s * radius;
+    const roll = rng();
+    const hex = roll < 0.62 ? palette[0] : roll < 0.8 ? palette[1] : roll < 0.93 ? palette[2] : palette[3];
+    const rgb = hexToRgb01(hex);
+    const lum = 0.3 + Math.pow(rng(), 2.2) * 0.55;
+    colors[i * 3] = rgb[0] * lum;
+    colors[i * 3 + 1] = rgb[1] * lum;
+    colors[i * 3 + 2] = rgb[2] * lum;
+    sizes[i] = 0.9 + Math.pow(rng(), 2.5) * 0.7;
     phases[i] = rng() * Math.PI * 2;
-    twinkleSpeeds[i] = 0.5 + rng() * 1.8;
-    spikes[i] = lum > 1.05 ? Math.min(1, (lum - 1.05) * 2.4) : 0;
   }
-  return { positions, colors, sizes, phases, twinkleSpeeds, spikes };
+  return { positions, colors, sizes, phases };
+}
+
+function wrapPi(a) {
+  let v = a;
+  while (v > Math.PI) v -= Math.PI * 2;
+  while (v < -Math.PI) v += Math.PI * 2;
+  return v;
+}
+
+function clamp(v, lo, hi) {
+  return Math.min(hi, Math.max(lo, v));
 }
 
 /* ------------------------------------------------------------------ */
 /* 셰이더                                                              */
 /* ------------------------------------------------------------------ */
 
-const STAR_VERTEX = /* glsl */ `
-attribute float aSize;
-attribute float aPhase;
-attribute float aTwinkleSpeed;
-attribute float aSpike;
-attribute vec3 aColor;
-uniform float uTime;
-uniform float uPixelRatio;
-uniform vec3 uCorePos;
-uniform float uLensStrength;
-varying vec3 vColor;
-varying float vTwinkle;
-varying float vSpike;
-void main() {
-  vec3 pos = position;
-  // 중력 렌즈 근사: 아인슈타인 링 반경 부근의 별을 방사형으로 미세 변위
-  vec2 delta = pos.xy - uCorePos.xy;
-  float dist = length(delta);
-  float ring = exp(-pow((dist - 1.5) * 1.4, 2.0));
-  pos.xy += (delta / max(dist, 0.001)) * ring * uLensStrength * exp(-dist * 0.22);
-  float twinkle = 0.78 + 0.22 * sin(uTime * aTwinkleSpeed + aPhase);
-  vTwinkle = twinkle;
-  vColor = aColor;
-  vSpike = aSpike;
-  vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-  gl_PointSize = clamp(aSize * uPixelRatio * twinkle * (150.0 / -mv.z), 1.0, 30.0 * uPixelRatio);
-  gl_Position = projectionMatrix * mv;
-}
-`;
-
-const STAR_FRAGMENT = /* glsl */ `
-varying vec3 vColor;
-varying float vTwinkle;
-varying float vSpike;
-void main() {
-  vec2 pc = gl_PointCoord * 2.0 - 1.0;
-  float d2 = dot(pc, pc);
-  if (d2 > 1.0) discard;
-  float core = exp(-d2 * 4.6);
-  float spikeH = exp(-abs(pc.y) * 9.0) * exp(-abs(pc.x) * 1.3);
-  float spikeV = exp(-abs(pc.x) * 9.0) * exp(-abs(pc.y) * 1.3);
-  float intensity = core + vSpike * (spikeH + spikeV) * 0.5;
-  gl_FragColor = vec4(vColor * intensity * vTwinkle, intensity);
-}
-`;
-
-const NEBULA_FRAGMENT = /* glsl */ `
-uniform float uTime;
-uniform vec2 uResolution;
-uniform vec2 uCoreUV;
-uniform vec2 uParallax;
-uniform int uOctaves;
-varying vec2 vUv;
-
-float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-}
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-    u.y
-  );
-}
-float fbm(vec2 p) {
-  float v = 0.0;
-  float amp = 0.55;
-  for (int i = 0; i < 5; i++) {
-    if (i >= uOctaves) break;
-    v += amp * noise(p);
-    p = p * 2.03 + vec2(11.7, 5.3);
-    amp *= 0.52;
-  }
-  return v;
-}
-void main() {
-  float aspect = uResolution.x / max(uResolution.y, 1.0);
-  vec2 uv = vUv;
-  // 중력 렌즈 굴절: 코어 주변을 미세 확대 + 아인슈타인 링(고리) 변위
-  vec2 centered = uv - uCoreUV;
-  centered.x *= aspect;
-  float distC = length(centered);
-  float ring = exp(-pow((distC - 0.17) * 13.0, 2.0));
-  vec2 dirC = centered / max(distC, 0.001);
-  uv += vec2(dirC.x / aspect, dirC.y) * ring * 0.014;
-  uv = uCoreUV + (uv - uCoreUV) * (1.0 + 0.085 * exp(-distC * 6.0));
-
-  vec2 p = (uv - 0.5) * vec2(aspect, 1.0) * 2.6 + uParallax * 0.05;
-  float t = uTime * 0.045;
-  // Domain Warping: 두 겹의 FBM 흐름장이 서로를 밀며 20~30초 주기로 아주 느리게 유동
-  vec2 q = vec2(
-    fbm(p + vec2(0.0, 0.0) + vec2(0.03 * t, -0.02 * t)),
-    fbm(p + vec2(5.2, 1.3) - vec2(0.025 * t, 0.018 * t))
-  );
-  vec2 r = vec2(
-    fbm(p + 2.4 * q + vec2(1.7, 9.2) + vec2(0.015 * t, 0.012 * t)),
-    fbm(p + 2.4 * q + vec2(8.3, 2.8) - vec2(0.011 * t, 0.016 * t))
-  );
-  float f = fbm(p + 2.6 * r);
-
-  vec3 base = mix(vec3(0.016, 0.023, 0.067), vec3(0.075, 0.065, 0.20), smoothstep(0.0, 1.15, uv.y + f * 0.35));
-  vec3 halpha = vec3(0.545, 0.176, 0.361); // H-alpha 방출 계열 (저채도 마젠타·로즈)
-  vec3 oiii = vec3(0.070, 0.306, 0.472);   // 이온화 가스 계열 (딥 시안)
-  float mHa = smoothstep(0.50, 0.95, f);
-  float mOiii = smoothstep(0.48, 0.95, r.x) * (1.0 - mHa * 0.65);
-  vec3 col = base + halpha * mHa * 0.17 + oiii * mOiii * 0.15;
-
-  // 암흑 분자운: 대각 띠를 따라 별빛을 가리는 먼지 마스크
-  float lane = exp(-pow((p.y + p.x * 0.38 - 0.30) * 1.35, 2.0));
-  float lane2 = exp(-pow((p.y * 0.8 - p.x * 0.30 + 0.85) * 1.8, 2.0));
-  float dustN = fbm(p * 2.7 + vec2(7.7, 3.1));
-  float dust = smoothstep(0.42, 0.82, dustN) * lane * 0.85 + smoothstep(0.5, 0.9, fbm(p * 3.4 + 4.2)) * lane2 * 0.6;
-  col *= 1.0 - clamp(dust, 0.0, 1.0) * 0.74;
-
-  float vig = 1.0 - 0.38 * pow(length(uv - 0.5), 1.6);
-  gl_FragColor = vec4(col * vig * 0.5, 1.0);
-}
-`;
-
-const NEBULA_VERTEX = /* glsl */ `
+const PLANE_VERTEX = /* glsl */ `
 varying vec2 vUv;
 void main() {
   vUv = uv;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const BG_FRAGMENT = /* glsl */ `
+// 칠흑 비네팅: 중앙 #060b18 → 가장자리 #020308
+varying vec2 vUv;
+void main() {
+  float d = length(vUv - 0.5) * 1.45;
+  vec3 center = vec3(0.024, 0.043, 0.094);
+  vec3 edge = vec3(0.008, 0.012, 0.031);
+  vec3 col = mix(center, edge, smoothstep(0.0, 0.95, d));
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const FAR_STAR_VERTEX = /* glsl */ `
+attribute vec3 aColor;
+attribute float aSize;
+attribute float aPhase;
+uniform float uTime;
+uniform float uPixelRatio;
+varying vec3 vColor;
+void main() {
+  float tw = 0.9 + 0.1 * sin(uTime * 0.7 + aPhase);
+  vColor = aColor * tw;
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_PointSize = clamp(aSize * uPixelRatio, 1.0, 2.2 * uPixelRatio);
+  gl_Position = projectionMatrix * mv;
+}
+`;
+
+const FAR_STAR_FRAGMENT = /* glsl */ `
+varying vec3 vColor;
+void main() {
+  vec2 pc = gl_PointCoord * 2.0 - 1.0;
+  float d2 = dot(pc, pc);
+  if (d2 > 1.0) discard;
+  float a = exp(-d2 * 4.0);
+  gl_FragColor = vec4(vColor * a, a);
+}
+`;
+
+const GALAXY_VERTEX = /* glsl */ `
+attribute vec3 aColor;
+attribute float aSize;
+attribute float aAlpha;
+attribute float aArm;
+attribute float aPhase;
+uniform float uTime;
+uniform float uPixelRatio;
+uniform vec3 uCursorPos;
+uniform float uCursorStrength;
+uniform float uArmBoost0;
+uniform float uArmBoost1;
+uniform float uArmBoost2;
+uniform float uArmBoostBulge;
+varying vec3 vColor;
+varying float vAlpha;
+void main() {
+  vec3 pos = position;
+  // 커서 중력 파동: 은하 평면 위 커서 주변 입자들이 일렁이며 밝아진다
+  vec3 delta = pos - uCursorPos;
+  float dist = length(delta);
+  float wave = exp(-dist * dist * 0.45) * (0.65 + 0.35 * sin(dist * 4.5 - uTime * 5.0));
+  pos += (delta / max(dist, 0.001)) * wave * 0.16 * uCursorStrength;
+  float armBoost = uArmBoostBulge;
+  if (aArm < 0.5) armBoost = uArmBoost0;
+  else if (aArm < 1.5) armBoost = uArmBoost1;
+  else if (aArm < 2.5) armBoost = uArmBoost2;
+  float tw = 0.88 + 0.12 * sin(uTime * 0.9 + aPhase);
+  vColor = aColor * (0.5 + armBoost * 0.8 + wave * uCursorStrength * 0.9) * tw;
+  vAlpha = aAlpha * (0.4 + armBoost * 0.6) * (1.0 + wave * uCursorStrength * 0.6);
+  vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+  gl_PointSize = clamp(aSize * uPixelRatio * (150.0 / -mv.z), 1.0, 3.6 * uPixelRatio);
+  gl_Position = projectionMatrix * mv;
+}
+`;
+
+const GALAXY_FRAGMENT = /* glsl */ `
+varying vec3 vColor;
+varying float vAlpha;
+void main() {
+  vec2 pc = gl_PointCoord * 2.0 - 1.0;
+  float d2 = dot(pc, pc);
+  if (d2 > 1.0) discard;
+  float a = exp(-d2 * 4.5);
+  gl_FragColor = vec4(vColor * a, vAlpha * a);
 }
 `;
 
@@ -253,13 +344,12 @@ uniform float uDim;
 uniform vec3 uColor;
 varying float vT;
 void main() {
-  float speed = 1.15 + uBoost * 2.3;
+  float speed = 1.1 + uBoost * 2.4;
   float w1 = pow(0.5 + 0.5 * sin(vT * 25.13 - uTime * speed * 3.0), 3.0);
   float w2 = pow(0.5 + 0.5 * sin(vT * 25.13 + uTime * speed * 2.4 + 1.7), 3.0);
   float wave = max(w1, w2 * 0.7);
-  float bright = 0.62 + wave * 0.75 + uBoost * 1.7;
-  vec3 col = uColor * bright * (1.0 + uBoost * 0.9);
-  float alpha = (0.16 + uBoost * 0.5 + wave * 0.12) * uDim;
+  vec3 col = uColor * (0.55 + wave * 0.6 + uBoost * 1.5);
+  float alpha = (0.1 + uBoost * 0.45 + wave * 0.1) * uDim;
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -272,7 +362,7 @@ varying vec3 vColor;
 void main() {
   vColor = aColor;
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  gl_PointSize = clamp(aSize * uPixelRatio * (120.0 / -mv.z), 1.0, 26.0 * uPixelRatio);
+  gl_PointSize = clamp(aSize * uPixelRatio * (130.0 / -mv.z), 1.0, 14.0 * uPixelRatio);
   gl_Position = projectionMatrix * mv;
 }
 `;
@@ -283,26 +373,25 @@ void main() {
   vec2 pc = gl_PointCoord * 2.0 - 1.0;
   float d2 = dot(pc, pc);
   if (d2 > 1.0) discard;
-  float a = exp(-d2 * 3.0);
+  float a = exp(-d2 * 3.2);
   gl_FragColor = vec4(vColor * a, a);
 }
 `;
 
-const GLOW_FRAGMENT = /* glsl */ `
-uniform vec3 uColor;
+const CORE_GLOW_FRAGMENT = /* glsl */ `
+// 기하학 링 없는 부드러운 방사형 광휘만
+uniform vec3 uColorA;
+uniform vec3 uColorB;
 uniform float uIntensity;
 varying vec2 vUv;
 void main() {
   vec2 c = vUv - 0.5;
   float d = length(c) * 2.0;
-  float a = exp(-d * d * 3.4);
-  gl_FragColor = vec4(uColor * a * uIntensity, a);
+  float a = exp(-d * d * 2.6);
+  vec3 col = mix(uColorB, uColorA, smoothstep(0.0, 0.55, d));
+  gl_FragColor = vec4(col * a * uIntensity, a * uIntensity);
 }
 `;
-
-function clamp01(v) {
-  return Math.min(1, Math.max(-1, v));
-}
 
 /* ------------------------------------------------------------------ */
 /* 씬                                                                  */
@@ -332,61 +421,86 @@ export class CosmicNeuralScene {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
-    renderer.setClearColor(new THREE.Color(BASE_BACKGROUND), 1);
+    renderer.setClearColor(new THREE.Color('#020308'), 1);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(BASE_BACKGROUND);
-    this.camera = new THREE.PerspectiveCamera(52, 1, 0.1, 220);
-    this.camera.position.set(0, 0, CAMERA_Z);
+    this.scene.background = new THREE.Color('#020308');
+    this.camera = new THREE.PerspectiveCamera(52, 1, 0.1, 400);
+    this.camera.position.set(0, 8, 24);
 
-    // 렌더 루프 중 할당을 피하기 위한 사전 할당 임시 객체
     this._tmpV = new THREE.Vector3();
+    this._tmpV2 = new THREE.Vector3();
     this._sharedTime = { value: 0 };
     this._sharedPixelRatio = { value: renderer.getPixelRatio() };
-    this._sharedCorePos = { value: new THREE.Vector3(0, 0, 0) };
+    this._raycaster = new THREE.Raycaster();
+    this._galaxyPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    this._cursorNDC = new THREE.Vector2(0, 0);
+    this._cursorActive = false;
+    this._cursorStrength = 0;
 
     this._winW = Math.max(window.innerWidth || 1, 1);
     this._winH = Math.max(window.innerHeight || 1, 1);
     this._stageRect = null;
     this._time = 0;
+
+    // 궤도 카메라 상태
+    this._azimuth = -0.7;
+    this._polar = THREE.MathUtils.degToRad(58);
+    this._targetAzimuth = this._azimuth;
+    this._targetPolar = this._polar;
+    this._radius = 26;
+    this._targetRadius = 26;
+    this._userZoomed = false;
+    this._dragging = false;
+    this._velAz = 0;
+    this._velPol = 0;
     this._parallaxX = 0;
     this._parallaxY = 0;
     this._targetParallaxX = 0;
     this._targetParallaxY = 0;
-    this._corePulse = 0;
-    this._filamentsVisible = true;
-    this._focus = { activeId: null, selectedId: null, visibleIds: null };
+
+    this._armBoosts = [0.55, 0.55, 0.55];
+    this._armBoostTargets = [0.55, 0.55, 0.55];
+    this._bulgeBoost = 0.5;
+    this._bulgeBoostTarget = 0.5;
+
     this._filaments = [];
     this._nodeEntries = new Map();
     this._pulseParticles = [];
     this._pulsePoints = null;
     this._pulseGeom = null;
     this._pulseMat = null;
-    this._coreRings = [];
+    this._pulsePosAttr = null;
+    this._pulseColorAttr = null;
+    this.projectedNodes = new Map();
+    this.coreScreen = { x: 0, y: 0, scale: 1, alpha: 1 };
+    this._focus = { activeId: null, selectedId: null, visibleIds: null };
+    this._galaxyVisible = true;
+    this._corePulse = 0;
     this._dirty = true;
     this._running = false;
     this._paused = false;
     this._disposed = false;
     this._lastTs = 0;
     this._rafId = 0;
+    this._origin = new THREE.Vector3(0, 0, 0);
 
-    this._bgGroup = new THREE.Group();
-    this._synapseGroup = new THREE.Group();
-    this.scene.add(this._bgGroup, this._synapseGroup);
-    this._starLayers = [];
+    this._galaxyGroup = new THREE.Group();
+    this.scene.add(this._galaxyGroup);
 
-    this._buildNebula();
-    this._buildStars();
-    this._buildCore();
+    this._buildBackground();
+    this._buildFarStars();
+    this._buildGalaxy();
+    this._buildCoreGlow();
 
-    // 후처리: 밝은 별·코어·펄스만 발광하도록 높은 임계값 + 절제된 강도
     this.composer = new EffectComposer(renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
+    // 절제된 블룸: 코어 광휘와 펄스만 은은하게
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(this._winW, this._winH),
-      0.55,
-      0.55,
-      0.8,
+      0.35,
+      0.3,
+      0.9,
     );
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(new OutputPass());
@@ -407,273 +521,180 @@ export class CosmicNeuralScene {
 
   /* ------------------------------ 구축 ------------------------------ */
 
-  _buildNebula() {
-    this._nebulaUniforms = {
-      uTime: this._sharedTime,
-      uResolution: { value: new THREE.Vector2(1, 1) },
-      uCoreUV: { value: new THREE.Vector2(0.5, 0.5) },
-      uParallax: { value: new THREE.Vector2(0, 0) },
-      uOctaves: { value: this.quality.nebulaOctaves },
-    };
+  _buildBackground() {
     const mat = new THREE.ShaderMaterial({
-      uniforms: this._nebulaUniforms,
-      vertexShader: NEBULA_VERTEX,
-      fragmentShader: NEBULA_FRAGMENT,
+      vertexShader: PLANE_VERTEX,
+      fragmentShader: BG_FRAGMENT,
       depthWrite: false,
       depthTest: false,
     });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
-    mesh.position.set(0, 0, -20);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), mat);
     mesh.renderOrder = -10;
     mesh.frustumCulled = false;
-    this._nebulaMesh = mesh;
-    this._bgGroup.add(mesh);
+    this._bgMesh = mesh;
+    this.scene.add(mesh);
   }
 
-  _buildStars() {
-    const rng = mulberry32(0x5eed);
-    STAR_LAYERS.forEach((layer, idx) => {
-      const count = this.quality.starCounts[idx] ?? 0;
-      if (count <= 0) return;
-      const data = generateStarLayerData(count, layer, mulberry32(0x5eed + idx * 101));
-      const geom = new THREE.BufferGeometry();
-      geom.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
-      geom.setAttribute('aColor', new THREE.BufferAttribute(data.colors, 3));
-      geom.setAttribute('aSize', new THREE.BufferAttribute(data.sizes, 1));
-      geom.setAttribute('aPhase', new THREE.BufferAttribute(data.phases, 1));
-      geom.setAttribute('aTwinkleSpeed', new THREE.BufferAttribute(data.twinkleSpeeds, 1));
-      geom.setAttribute('aSpike', new THREE.BufferAttribute(data.spikes, 1));
-      const mat = new THREE.ShaderMaterial({
-        uniforms: {
-          uTime: this._sharedTime,
-          uPixelRatio: this._sharedPixelRatio,
-          uCorePos: this._sharedCorePos,
-          uLensStrength: { value: idx === 2 ? 0.045 : 0.07 },
-        },
-        vertexShader: STAR_VERTEX,
-        fragmentShader: STAR_FRAGMENT,
-        transparent: true,
-        depthWrite: false,
-        depthTest: false,
-        blending: THREE.AdditiveBlending,
-      });
-      const points = new THREE.Points(geom, mat);
-      points.position.set(0, 0, layer.z);
-      points.renderOrder = -5 + idx;
-      points.frustumCulled = false;
-      points.userData.parallaxFactor = [0.1, 0.2, 0.32][idx] ?? 0.15;
-      points.userData.baseZ = layer.z;
-      this._starLayers.push(points);
-      this._bgGroup.add(points);
-    });
-    void rng;
-  }
-
-  _buildCore() {
-    const group = new THREE.Group();
-    group.renderOrder = 2;
-
-    const glowMat = new THREE.ShaderMaterial({
+  _buildFarStars() {
+    const data = generateFarStarData(this.quality.farStarCount, mulberry32(77));
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
+    geom.setAttribute('aColor', new THREE.BufferAttribute(data.colors, 3));
+    geom.setAttribute('aSize', new THREE.BufferAttribute(data.sizes, 1));
+    geom.setAttribute('aPhase', new THREE.BufferAttribute(data.phases, 1));
+    const mat = new THREE.ShaderMaterial({
       uniforms: {
-        uColor: { value: new THREE.Color('#38bdf8') },
-        uIntensity: { value: 0.34 },
+        uTime: this._sharedTime,
+        uPixelRatio: this._sharedPixelRatio,
       },
-      vertexShader: NEBULA_VERTEX,
-      fragmentShader: GLOW_FRAGMENT,
+      vertexShader: FAR_STAR_VERTEX,
+      fragmentShader: FAR_STAR_FRAGMENT,
       transparent: true,
       depthWrite: false,
       depthTest: false,
       blending: THREE.AdditiveBlending,
     });
-    this._glowMat = glowMat;
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), glowMat);
-    glow.position.z = -0.55;
-    glow.renderOrder = 1;
-    glow.frustumCulled = false;
-    group.add(glow);
-
-    // 내부 코어 글로브 (2D 로고 원 아래에서 은은하게 빛남)
-    const orbColor = new THREE.Color('#2563eb').multiplyScalar(0.55);
-    const orb = new THREE.Mesh(
-      new THREE.SphereGeometry(0.47, 32, 20),
-      new THREE.MeshBasicMaterial({
-        color: orbColor,
-        transparent: true,
-        opacity: 0.5,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    orb.position.z = -0.3;
-    orb.renderOrder = 2;
-    group.add(orb);
-
-    // 다중 회전 궤도 링 3개
-    const ringDefs = [
-      { radius: 0.64, tube: 0.014, color: '#7dd3fc', speed: 0.55, tiltX: 1.05, tiltZ: 0.25, opacity: 0.85 },
-      { radius: 0.97, tube: 0.011, color: '#a5b4fc', speed: -0.38, tiltX: 1.32, tiltZ: -0.35, opacity: 0.7 },
-      { radius: 1.3, tube: 0.009, color: '#67e8f9', speed: 0.24, tiltX: 0.82, tiltZ: 0.6, opacity: 0.55 },
-    ];
-    for (const def of ringDefs) {
-      const col = new THREE.Color(def.color).multiplyScalar(1.7);
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(def.radius, def.tube, 8, 140),
-        new THREE.MeshBasicMaterial({
-          color: col,
-          transparent: true,
-          opacity: def.opacity,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        }),
-      );
-      ring.position.z = 0.05;
-      ring.renderOrder = 3;
-      ring.rotation.set(def.tiltX, 0, def.tiltZ);
-      ring.userData = { speed: def.speed, baseTiltX: def.tiltX, baseTiltZ: def.tiltZ };
-      this._coreRings.push(ring);
-      group.add(ring);
-    }
-
-    // 아인슈타인 링: 코어 주변 은은한 고리
-    const einstein = new THREE.Mesh(
-      new THREE.RingGeometry(1.46, 1.56, 128),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color('#7dd3fc').multiplyScalar(1.25),
-        transparent: true,
-        opacity: 0.16,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      }),
-    );
-    einstein.position.z = -0.15;
-    einstein.renderOrder = 2;
-    this._einsteinRing = einstein;
-    group.add(einstein);
-
-    this._coreGroup = group;
-    this._synapseGroup.add(group);
+    const points = new THREE.Points(geom, mat);
+    points.renderOrder = -9;
+    points.frustumCulled = false;
+    this._farStars = points;
+    this.scene.add(points);
   }
 
-  /* --------------------------- 좌표 매핑 --------------------------- */
-
-  _visibleSizeAtZ0() {
-    const dist = CAMERA_Z;
-    const h = 2 * dist * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    return { w: h * this.camera.aspect, h };
+  _buildGalaxy() {
+    const data = generateGalaxyData(this.quality.galaxyCount, mulberry32(2026));
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
+    geom.setAttribute('aColor', new THREE.BufferAttribute(data.colors, 3));
+    geom.setAttribute('aAlpha', new THREE.BufferAttribute(data.alphas, 1));
+    geom.setAttribute('aSize', new THREE.BufferAttribute(data.sizes, 1));
+    geom.setAttribute('aArm', new THREE.BufferAttribute(data.arms, 1));
+    geom.setAttribute('aPhase', new THREE.BufferAttribute(data.phases, 1));
+    this._galaxyUniforms = {
+      uTime: this._sharedTime,
+      uPixelRatio: this._sharedPixelRatio,
+      uCursorPos: { value: new THREE.Vector3(0, -100, 0) },
+      uCursorStrength: { value: 0 },
+      uArmBoost0: { value: 0.55 },
+      uArmBoost1: { value: 0.55 },
+      uArmBoost2: { value: 0.55 },
+      uArmBoostBulge: { value: 0.5 },
+    };
+    const mat = new THREE.ShaderMaterial({
+      uniforms: this._galaxyUniforms,
+      vertexShader: GALAXY_VERTEX,
+      fragmentShader: GALAXY_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const points = new THREE.Points(geom, mat);
+    points.renderOrder = 0;
+    points.frustumCulled = false;
+    this._galaxyGroup.add(points);
   }
 
-  _normToWorld(normX, normY, out) {
-    const { w, h } = this._visibleSizeAtZ0();
-    let nx;
-    let ny;
-    const rect = this._stageRect;
-    if (rect && rect.width > 0 && rect.height > 0) {
-      const px = rect.left + normX * rect.width;
-      const py = rect.top + normY * rect.height;
-      nx = (px / this._winW) * 2 - 1;
-      ny = 1 - (py / this._winH) * 2;
-    } else {
-      nx = normX * 2 - 1;
-      ny = 1 - normY * 2;
-    }
-    out.set(nx * (w / 2), ny * (h / 2), 0);
-    return out;
+  _buildCoreGlow() {
+    this._coreGlowMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uColorA: { value: new THREE.Color('#7dd3fc') },
+        uColorB: { value: new THREE.Color('#e6f4ff') },
+        uIntensity: { value: 0.32 },
+      },
+      vertexShader: PLANE_VERTEX,
+      fragmentShader: CORE_GLOW_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 6.5), this._coreGlowMat);
+    mesh.renderOrder = 1;
+    mesh.frustumCulled = false;
+    this._coreGlow = mesh;
+    this.scene.add(mesh);
   }
 
-  _recomputeWorlds() {
-    for (const entry of this._nodeEntries.values()) {
-      this._normToWorld(entry.normX, entry.normY, entry.world);
-    }
-    const core = this._nodeEntries.get(CORE_NODE_ID);
-    if (core) {
-      this._coreGroup.position.set(core.world.x, core.world.y, 0);
-      this._sharedCorePos.value.set(core.world.x, core.world.y, 0);
-      const rect = this._stageRect;
-      if (rect && rect.width > 0) {
-        this._nebulaUniforms.uCoreUV.value.set(
-          (rect.left + CORE_POINT.x * rect.width) / this._winW,
-          1 - (rect.top + CORE_POINT.y * rect.height) / this._winH,
-        );
-      } else {
-        this._nebulaUniforms.uCoreUV.value.set(0.5, 0.5);
-      }
-    }
-    this._dirty = true;
-  }
+  /* --------------------------- 그래프/앵커 --------------------------- */
 
-  /* --------------------------- 그래프 동기 --------------------------- */
-
-  setGraph({ services = [], edges = [], layout = null } = {}) {
+  setGraph({ services = [], edges = [] } = {}) {
     if (this._disposed) return;
     this._clearFilaments();
 
+    const anchors = assignGalaxyAnchors(services);
     this._nodeEntries = new Map();
-    for (const svc of services) {
-      if (!svc?.id) continue;
-      this._nodeEntries.set(svc.id, {
-        id: svc.id,
-        normX: 0.5,
-        normY: 0.5,
-        world: new THREE.Vector3(),
-        colorHex: typeof svc.nodeColor === 'string' ? svc.nodeColor : '#60a5fa',
-      });
+    this.projectedNodes = new Map();
+    for (const [id, anchor] of anchors) {
+      const svc = services.find((s) => s.id === id);
+      const entry = {
+        id,
+        arm: anchor.arm,
+        radius: anchor.radius,
+        local: new THREE.Vector3(anchor.position[0], anchor.position[1], anchor.position[2]),
+        projected: { x: 0, y: 0, scale: 1, alpha: 1 },
+        colorHex: typeof svc?.nodeColor === 'string' ? svc.nodeColor : '#60a5fa',
+      };
+      this._nodeEntries.set(id, entry);
+      this.projectedNodes.set(id, entry.projected);
     }
-    this._nodeEntries.set(CORE_NODE_ID, {
-      id: CORE_NODE_ID,
-      normX: CORE_POINT.x,
-      normY: CORE_POINT.y,
-      world: new THREE.Vector3(),
-      colorHex: '#7dd3fc',
-    });
-
-    if (layout?.nodes) this._applyLayoutNorms(layout.nodes);
-    this._recomputeWorlds();
 
     const filaments = [];
     const particles = [];
     edges.forEach((edge, edgeIdx) => {
-      const source = this._nodeEntries.get(edge.source);
-      const target = this._nodeEntries.get(edge.target);
-      if (!source || !target) return;
+      const a = this._endpointLocal(edge.source);
+      const b = this._endpointLocal(edge.target);
+      if (!a || !b) return;
       const curve = new THREE.CubicBezierCurve3(
-        new THREE.Vector3(),
-        new THREE.Vector3(),
-        new THREE.Vector3(),
-        new THREE.Vector3(),
+        a.clone(), new THREE.Vector3(), new THREE.Vector3(), b.clone(),
       );
+      // 나선 곡률을 따라 휘는 제어점 (은하 로컬 XZ 평면 + 미세한 y 리프트)
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const len = Math.hypot(dx, dz) || 0.001;
+      const px = -dz / len;
+      const pz = dx / len;
+      const bendSign = ((edgeIdx * 37) % 10) / 10 - 0.5 >= 0 ? 1 : -1;
+      const bendAmt = len * (0.045 + ((edgeIdx * 29) % 10) / 10 * 0.05) * bendSign;
+      const lift = 0.14 + ((edgeIdx * 13) % 10) / 10 * 0.26;
+      curve.v1.set(a.x + dx * 0.33 + px * bendAmt, a.y + (b.y - a.y) * 0.33 + lift, a.z + dz * 0.33 + pz * bendAmt);
+      curve.v2.set(a.x + dx * 0.66 - px * bendAmt * 0.55, a.y + (b.y - a.y) * 0.66 + lift * 0.6, a.z + dz * 0.66 - pz * bendAmt * 0.55);
+
       const positions = new Float32Array((FILAMENT_SEGMENTS + 1) * 3);
       const ts = new Float32Array(FILAMENT_SEGMENTS + 1);
-      for (let i = 0; i <= FILAMENT_SEGMENTS; i++) ts[i] = i / FILAMENT_SEGMENTS;
+      const tmp = this._tmpV;
+      for (let i = 0; i <= FILAMENT_SEGMENTS; i++) {
+        ts[i] = i / FILAMENT_SEGMENTS;
+        curve.getPoint(ts[i], tmp);
+        positions[i * 3] = tmp.x;
+        positions[i * 3 + 1] = tmp.y;
+        positions[i * 3 + 2] = tmp.z;
+      }
       const geom = new THREE.BufferGeometry();
-      const posAttr = new THREE.BufferAttribute(positions, 3);
-      posAttr.setUsage(THREE.DynamicDrawUsage);
-      geom.setAttribute('position', posAttr);
+      geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       geom.setAttribute('aT', new THREE.BufferAttribute(ts, 1));
-
-      const mixColor = new THREE.Color(source.colorHex).lerp(new THREE.Color(target.colorHex), 0.5);
+      const srcEntry = this._nodeEntries.get(edge.source);
+      const tgtEntry = this._nodeEntries.get(edge.target);
+      const baseColor = new THREE.Color(srcEntry?.colorHex ?? '#7dd3fc')
+        .lerp(new THREE.Color(tgtEntry?.colorHex ?? '#7dd3fc'), 0.5);
       const mat = new THREE.ShaderMaterial({
         uniforms: {
           uTime: this._sharedTime,
           uBoost: { value: 0 },
           uDim: { value: 1 },
-          uColor: { value: mixColor },
+          uColor: { value: baseColor },
         },
         vertexShader: FILAMENT_VERTEX,
         fragmentShader: FILAMENT_FRAGMENT,
         transparent: true,
         depthWrite: false,
-        depthTest: false,
         blending: THREE.AdditiveBlending,
       });
       const line = new THREE.Line(geom, mat);
-      line.renderOrder = 4;
+      line.renderOrder = 3;
       line.frustumCulled = false;
-      this._synapseGroup.add(line);
+      this._galaxyGroup.add(line);
 
-      const seedFlip = ((edgeIdx * 37) % 10) / 10 - 0.5;
       const fil = {
-        edge,
         sourceId: edge.source,
         targetId: edge.target,
         weight: edge.weight ?? 0.3,
@@ -681,24 +702,19 @@ export class CosmicNeuralScene {
         line,
         geom,
         mat,
-        posAttr,
-        baseColor: mixColor.clone(),
+        baseColor: baseColor.clone(),
         boost: 0,
         targetBoost: 0,
         dim: 1,
         targetDim: 1,
-        bend: 0.14 + Math.abs(seedFlip) * 0.22,
-        bendSign: seedFlip >= 0 ? 1 : -1,
-        lift: 0.25 + ((edgeIdx * 29) % 10) / 10 * 0.45,
       };
       filaments.push(fil);
-
       for (let p = 0; p < PULSES_PER_EDGE; p++) {
         particles.push({
           edgeIdx: filaments.length - 1,
           t: (p + 1) / (PULSES_PER_EDGE + 1) + ((edgeIdx * 13 + p * 7) % 10) * 0.013,
           dir: p % 2 === 0 ? 1 : -1,
-          speed: 0.1 + ((edgeIdx * 17 + p * 11) % 10) * 0.008 + (edge.weight ?? 0.3) * 0.06,
+          speed: 0.09 + ((edgeIdx * 17 + p * 11) % 10) * 0.007 + (edge.weight ?? 0.3) * 0.05,
         });
       }
     });
@@ -706,20 +722,23 @@ export class CosmicNeuralScene {
     this._pulseParticles = particles;
     this._buildPulsePoints();
     this._applyFocusTargets();
-    this._updateFilamentGeometry();
+    this._galaxyGroup.updateMatrixWorld(true);
+    this._updateProjections();
     this._dirty = true;
+  }
+
+  _endpointLocal(id) {
+    if (id === CORE_NODE_ID) return this._origin;
+    return this._nodeEntries.get(id)?.local ?? null;
   }
 
   _buildPulsePoints() {
     const count = this._pulseParticles.length;
-    if (count === 0) {
-      this._pulsePoints = null;
-      return;
-    }
+    if (count === 0) return;
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
-    for (let i = 0; i < count; i++) sizes[i] = 0.85 + (i % PULSES_PER_EDGE) * 0.3;
+    for (let i = 0; i < count; i++) sizes[i] = 0.5 + (i % PULSES_PER_EDGE) * 0.18;
     this._pulseGeom = new THREE.BufferGeometry();
     this._pulsePosAttr = new THREE.BufferAttribute(positions, 3);
     this._pulsePosAttr.setUsage(THREE.DynamicDrawUsage);
@@ -734,24 +753,23 @@ export class CosmicNeuralScene {
       fragmentShader: PULSE_FRAGMENT,
       transparent: true,
       depthWrite: false,
-      depthTest: false,
       blending: THREE.AdditiveBlending,
     });
     this._pulsePoints = new THREE.Points(this._pulseGeom, this._pulseMat);
-    this._pulsePoints.renderOrder = 6;
+    this._pulsePoints.renderOrder = 4;
     this._pulsePoints.frustumCulled = false;
-    this._synapseGroup.add(this._pulsePoints);
+    this._galaxyGroup.add(this._pulsePoints);
   }
 
   _clearFilaments() {
     for (const fil of this._filaments) {
-      this._synapseGroup.remove(fil.line);
+      this._galaxyGroup.remove(fil.line);
       fil.geom.dispose();
       fil.mat.dispose();
     }
     this._filaments = [];
     if (this._pulsePoints) {
-      this._synapseGroup.remove(this._pulsePoints);
+      this._galaxyGroup.remove(this._pulsePoints);
       this._pulseGeom?.dispose();
       this._pulseMat?.dispose();
       this._pulsePoints = null;
@@ -761,21 +779,7 @@ export class CosmicNeuralScene {
     this._pulseParticles = [];
   }
 
-  _applyLayoutNorms(layoutNodes) {
-    for (const node of layoutNodes) {
-      const entry = this._nodeEntries.get(node.id);
-      if (!entry) continue;
-      entry.normX = node.x;
-      entry.normY = node.y;
-    }
-  }
-
-  /** layoutEngine 노드(정규화 좌표) 동기화 — 매 프레임 호출해도 할당 없음. */
-  syncPositions(layoutNodes) {
-    if (this._disposed || !layoutNodes) return;
-    this._applyLayoutNorms(layoutNodes);
-    this._recomputeWorlds();
-  }
+  /* --------------------------- 포커스/하이라이트 --------------------------- */
 
   setFocus({ activeId = null, selectedId = null, visibleIds = null } = {}) {
     this._focus = {
@@ -800,17 +804,105 @@ export class CosmicNeuralScene {
       if (!isVisible(fil.sourceId) || !isVisible(fil.targetId)) dim *= 0.14;
       fil.targetDim = dim;
     }
+    // 나선팔 하이라이트: 보이는 노드가 있는 팔 / 활성 노드 팔
+    const filtering = visibleIds && visibleIds.size > 0 && visibleIds.size < this._nodeEntries.size;
+    for (let arm = 0; arm < 3; arm++) {
+      let target = 0.55;
+      if (filtering) {
+        let hasVisible = false;
+        for (const entry of this._nodeEntries.values()) {
+          if (entry.arm === arm && visibleIds.has(entry.id)) { hasVisible = true; break; }
+        }
+        target = hasVisible ? 1.0 : 0.22;
+      }
+      const activeEntry = activeId ? this._nodeEntries.get(activeId) : null;
+      if (activeEntry && activeEntry.arm === arm) target = 1.25;
+      this._armBoostTargets[arm] = target;
+    }
+    this._bulgeBoostTarget = filtering ? 0.75 : 0.5;
   }
 
-  setFilamentsVisible(visible) {
-    this._filamentsVisible = !!visible;
-    this._synapseGroup.visible = this._filamentsVisible;
+  /* --------------------------- 인터랙션 API --------------------------- */
+
+  orbitStart() {
+    this._dragging = true;
+    this._velAz = 0;
+    this._velPol = 0;
+    this._dirty = true;
+  }
+
+  orbitBy(dxPx, dyPx) {
+    this._targetAzimuth -= (dxPx || 0) * 0.0052;
+    this._targetPolar = clamp(this._targetPolar + (dyPx || 0) * 0.0052, GALAXY_CONFIG.polarMin, GALAXY_CONFIG.polarMax);
+    this._dirty = true;
+  }
+
+  orbitEnd(velXpxPerSec = 0, velYpxPerSec = 0) {
+    this._dragging = false;
+    this._velAz = -(velXpxPerSec || 0) * 0.0052;
+    this._velPol = (velYpxPerSec || 0) * 0.0052;
+    this._dirty = true;
+  }
+
+  zoomBy(deltaY) {
+    const d = deltaY || 0;
+    this._targetRadius = clamp(this._targetRadius * Math.exp(d * 0.0011), GALAXY_CONFIG.zoomMin, GALAXY_CONFIG.zoomMax);
+    this._userZoomed = true;
+    this._dirty = true;
+  }
+
+  focusNode(id) {
+    const entry = this._nodeEntries.get(id);
+    if (!entry || this._disposed) return;
+    this._galaxyGroup.updateMatrixWorld(true);
+    const tmp = this._tmpV;
+    tmp.copy(entry.local);
+    this._galaxyGroup.localToWorld(tmp);
+    const angle = Math.atan2(tmp.x, tmp.z);
+    const delta = wrapPi(angle - this._targetAzimuth);
+    this._targetAzimuth += delta * 0.3;
+    this._targetPolar = clamp(
+      this._targetPolar + (THREE.MathUtils.degToRad(62) - this._targetPolar) * 0.25,
+      GALAXY_CONFIG.polarMin,
+      GALAXY_CONFIG.polarMax,
+    );
+    this._dirty = true;
+  }
+
+  setCursorWindow(clientX, clientY) {
+    this._cursorNDC.set(
+      (clientX / Math.max(this._winW, 1)) * 2 - 1,
+      -(clientY / Math.max(this._winH, 1)) * 2 + 1,
+    );
+    this._cursorActive = true;
+    this._dirty = true;
+  }
+
+  setCursorActive(active) {
+    this._cursorActive = !!active;
     this._dirty = true;
   }
 
   setParallaxTarget(nx, ny) {
-    this._targetParallaxX = clamp01(nx || 0);
-    this._targetParallaxY = clamp01(ny || 0);
+    this._targetParallaxX = this.reducedMotion ? 0 : clamp(nx || 0, -1, 1);
+    this._targetParallaxY = this.reducedMotion ? 0 : clamp(ny || 0, -1, 1);
+    this._dirty = true;
+  }
+
+  setGalaxyVisible(visible) {
+    this._galaxyVisible = !!visible;
+    this._galaxyGroup.visible = this._galaxyVisible;
+    if (this._coreGlow) this._coreGlow.visible = this._galaxyVisible;
+    this._dirty = true;
+  }
+
+  // 하위 호환: 그리드 뷰에서 은하 전체를 숨긴다
+  setFilamentsVisible(visible) {
+    this.setGalaxyVisible(visible);
+  }
+
+  pulseCore() {
+    this._corePulse = 1;
     this._dirty = true;
   }
 
@@ -819,6 +911,8 @@ export class CosmicNeuralScene {
     if (this.reducedMotion) {
       this._targetParallaxX = 0;
       this._targetParallaxY = 0;
+      this._velAz = 0;
+      this._velPol = 0;
     }
     this._dirty = true;
   }
@@ -828,91 +922,78 @@ export class CosmicNeuralScene {
     if (!this._paused) this._lastTs = performance.now();
   }
 
-  pulseCore() {
-    this._corePulse = 1;
-    this._dirty = true;
+  getProjected(id) {
+    return this.projectedNodes.get(id) ?? null;
   }
 
-  /* --------------------------- 필라멘트 곡선 --------------------------- */
+  /* --------------------------- 투영 동기화 --------------------------- */
 
-  _updateFilamentGeometry() {
+  _projectToStage(worldVec, out) {
+    const v = this._tmpV2.copy(worldVec).project(this.camera);
+    const rect = this._stageRect;
+    const left = rect ? rect.left : 0;
+    const top = rect ? rect.top : 0;
+    out.x = (v.x * 0.5 + 0.5) * this._winW - left;
+    out.y = (-v.y * 0.5 + 0.5) * this._winH - top;
+    return v.z;
+  }
+
+  _updateProjections() {
+    if (this._disposed) return;
+    const camPos = this.camera.position;
     const tmp = this._tmpV;
-    for (const fil of this._filaments) {
-      const a = this._nodeEntries.get(fil.sourceId)?.world;
-      const b = this._nodeEntries.get(fil.targetId)?.world;
-      if (!a || !b) continue;
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const len = Math.hypot(dx, dy) || 0.001;
-      const px = (-dy / len) * fil.bendSign;
-      const py = (dx / len) * fil.bendSign;
-      const bendAmt = len * fil.bend * fil.bendSign * 0.35;
-      const { v0, v1, v2, v3 } = fil.curve;
-      v0.copy(a);
-      v3.copy(b);
-      v1.set(a.x + dx * 0.33 + px * bendAmt, a.y + dy * 0.33 + py * bendAmt, fil.lift);
-      v2.set(a.x + dx * 0.66 - px * bendAmt * 0.55, a.y + dy * 0.66 - py * bendAmt * 0.55, fil.lift * 0.62);
-      const arr = fil.posAttr.array;
-      for (let i = 0; i <= FILAMENT_SEGMENTS; i++) {
-        fil.curve.getPoint(i / FILAMENT_SEGMENTS, tmp);
-        arr[i * 3] = tmp.x;
-        arr[i * 3 + 1] = tmp.y;
-        arr[i * 3 + 2] = tmp.z;
-      }
-      fil.posAttr.needsUpdate = true;
+    for (const entry of this._nodeEntries.values()) {
+      tmp.copy(entry.local);
+      this._galaxyGroup.localToWorld(tmp);
+      const dist = camPos.distanceTo(tmp);
+      const z = this._projectToStage(tmp, entry.projected);
+      const scale = clamp(this._radius / Math.max(dist, 0.001), 0.55, 1.5);
+      entry.projected.scale = scale;
+      entry.projected.alpha = clamp((this._radius * 1.4) / Math.max(dist, 0.001), 0.45, 1);
+      entry.projected.behind = z > 1;
     }
-  }
-
-  _updatePulses(dt) {
-    if (!this._pulsePoints || this._pulseParticles.length === 0) return;
-    const tmp = this._tmpV;
-    const posArr = this._pulsePosAttr.array;
-    const colArr = this._pulseColorAttr.array;
-    this._pulseParticles.forEach((particle, i) => {
-      const fil = this._filaments[particle.edgeIdx];
-      if (!fil) return;
-      if (!this.reducedMotion) {
-        const speed = particle.speed * (1 + fil.boost * 1.7);
-        particle.t += particle.dir * speed * dt;
-        if (particle.t > 1) particle.t -= 1;
-        if (particle.t < 0) particle.t += 1;
-      }
-      fil.curve.getPoint(particle.t, tmp);
-      posArr[i * 3] = tmp.x;
-      posArr[i * 3 + 1] = tmp.y;
-      posArr[i * 3 + 2] = tmp.z;
-      const fade = Math.sin(Math.min(1, Math.max(0, particle.t)) * Math.PI);
-      const gain = (0.55 + fil.boost * 2.1) * fil.dim * (0.35 + fade * 0.65);
-      colArr[i * 3] = fil.baseColor.r * gain * 1.6;
-      colArr[i * 3 + 1] = fil.baseColor.g * gain * 1.6;
-      colArr[i * 3 + 2] = fil.baseColor.b * gain * 1.6;
-    });
-    this._pulsePosAttr.needsUpdate = true;
-    this._pulseColorAttr.needsUpdate = true;
+    // 코어 (원점) 투영
+    tmp.set(0, 0, 0);
+    const coreDist = camPos.distanceTo(tmp);
+    this._projectToStage(tmp, this.coreScreen);
+    this.coreScreen.scale = clamp(this._radius / Math.max(coreDist, 0.001), 0.7, 1.3);
+    this.coreScreen.alpha = 1;
   }
 
   /* --------------------------- 리사이즈/루프 --------------------------- */
+
+  _defaultRadius(aspect) {
+    const a = Math.max(aspect, 0.3);
+    return clamp(Math.max(16.5, 19 / a) * (a >= 1.4 ? 1.08 : 1), 16.5, 50);
+  }
 
   resize(winW, winH, stageRect) {
     if (this._disposed || !(winW > 0) || !(winH > 0)) return;
     this._winW = winW;
     this._winH = winH;
-    this._stageRect = stageRect
-      ? { left: stageRect.left || 0, top: stageRect.top || 0, width: stageRect.width || 0, height: stageRect.height || 0 }
+    this._stageRect = stageRect && stageRect.width > 0
+      ? { left: stageRect.left || 0, top: stageRect.top || 0, width: stageRect.width, height: stageRect.height }
       : null;
     this.camera.aspect = winW / winH;
+    // 은하 중심(원점)이 스테이지 중앙에 오도록 뷰 오프셋 적용
+    if (this._stageRect) {
+      const dy = (this._stageRect.top + this._stageRect.height / 2) - winH / 2;
+      const dx = (this._stageRect.left + this._stageRect.width / 2) - winW / 2;
+      this.camera.setViewOffset(winW, winH, dx, -dy, winW, winH);
+    } else {
+      this.camera.clearViewOffset();
+    }
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(winW, winH, false);
     this.composer.setSize(winW, winH);
     this._sharedPixelRatio.value = this.renderer.getPixelRatio();
-    this._nebulaUniforms.uResolution.value.set(winW, winH);
-
-    // 성운 평면이 해당 깊이에서 화면을 덮도록 스케일
-    const nebDist = CAMERA_Z + 20;
-    const nebH = 2 * nebDist * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    this._nebulaMesh.scale.set(nebH * this.camera.aspect * 1.18, nebH * 1.18, 1);
-    this._recomputeWorlds();
-    this._updateFilamentGeometry();
+    if (!this._userZoomed) {
+      const d = this._defaultRadius(winW / winH);
+      this._targetRadius = d;
+      this._radius = d;
+    }
+    this._galaxyGroup.updateMatrixWorld(true);
+    this._updateProjections();
     this._dirty = true;
     if (!this._running) this.render();
   }
@@ -950,54 +1031,111 @@ export class CosmicNeuralScene {
     if (!this.reducedMotion) {
       this._time += dt;
       this._sharedTime.value = this._time;
-    }
-
-    // 패럴랙스: damped lerp. 카메라와 시냅스 그룹을 함께 이동해 정렬은 유지하고,
-    // 배경 레이어는 깊이별로 다르게 이동시켜 시차를 만든다.
-    const k = Math.min(1, dt * 3.2);
-    this._parallaxX += (this._targetParallaxX - this._parallaxX) * k;
-    this._parallaxY += (this._targetParallaxY - this._parallaxY) * k;
-    const camX = this._parallaxX * 0.22;
-    const camY = -this._parallaxY * 0.15;
-    this.camera.position.set(camX, camY, CAMERA_Z);
-    this._synapseGroup.position.set(camX, camY, 0);
-    for (const layer of this._starLayers) {
-      const f = layer.userData.parallaxFactor ?? 0.15;
-      layer.position.set(-this._parallaxX * f, this._parallaxY * f * 0.8, layer.userData.baseZ ?? 0);
-    }
-    this._nebulaMesh.position.set(this._parallaxX * 0.08, -this._parallaxY * 0.06, -20);
-    this._nebulaUniforms.uParallax.value.set(this._parallaxX, this._parallaxY);
-
-    // 코어 링 회전 + 맥동
-    if (!this.reducedMotion) {
-      for (const ring of this._coreRings) {
-        ring.rotation.z += ring.userData.speed * dt;
-        ring.rotation.x = ring.userData.baseTiltX + Math.sin(this._time * 0.3 + ring.userData.baseTiltZ) * 0.08;
+      if (!this._dragging) {
+        // 아주 느린 자전
+        this._galaxyGroup.rotation.y += dt * 0.02;
+        // 관성 감쇠
+        if (Math.abs(this._velAz) > 0.0001 || Math.abs(this._velPol) > 0.0001) {
+          this._targetAzimuth += this._velAz * dt;
+          this._targetPolar = clamp(this._targetPolar + this._velPol * dt, GALAXY_CONFIG.polarMin, GALAXY_CONFIG.polarMax);
+          const decay = Math.exp(-dt * 2.4);
+          this._velAz *= decay;
+          this._velPol *= decay;
+        }
       }
     }
-    if (this._corePulse > 0.001) {
-      this._corePulse *= Math.exp(-dt * 2.4);
-    } else {
-      this._corePulse = 0;
-    }
-    const pulseScale = 1 + (this.reducedMotion ? 0 : 0.03 * Math.sin(this._time * 1.6)) + this._corePulse * 0.1;
-    this._coreGroup.scale.set(pulseScale, pulseScale, 1);
-    this._glowMat.uniforms.uIntensity.value = 0.34 + this._corePulse * 1.6
-      + (this.reducedMotion ? 0 : 0.05 * Math.sin(this._time * 1.6));
-    if (this._einsteinRing) {
-      this._einsteinRing.material.opacity = 0.07 + this._corePulse * 0.2;
+
+    // 궤도 카메라 damped lerp + 미세 패럴랙스
+    const k = Math.min(1, dt * 5.5);
+    this._parallaxX += (this._targetParallaxX - this._parallaxX) * Math.min(1, dt * 3.2);
+    this._parallaxY += (this._targetParallaxY - this._parallaxY) * Math.min(1, dt * 3.2);
+    this._azimuth += (this._targetAzimuth - this._azimuth) * k;
+    this._polar += (this._targetPolar - this._polar) * k;
+    this._radius += (this._targetRadius - this._radius) * k;
+    const az = this._azimuth + this._parallaxX * 0.06;
+    const pol = clamp(this._polar - this._parallaxY * 0.03, GALAXY_CONFIG.polarMin, GALAXY_CONFIG.polarMax);
+    const sp = Math.sin(pol);
+    this.camera.position.set(
+      this._radius * sp * Math.sin(az),
+      this._radius * Math.cos(pol),
+      this._radius * sp * Math.cos(az),
+    );
+    this.camera.lookAt(0, 0, 0);
+
+    // 빌보드 배경/글로우
+    this._bgMesh.lookAt(this.camera.position);
+    this._coreGlow.lookAt(this.camera.position);
+
+    // 커서 레이캐스트 → 은하 평면 로컬 좌표
+    const cursorTarget = (!this.reducedMotion && this._cursorActive) ? 1 : 0;
+    this._cursorStrength += (cursorTarget - this._cursorStrength) * Math.min(1, dt * 6);
+    this._galaxyUniforms.uCursorStrength.value = this._cursorStrength;
+    if (this._cursorStrength > 0.01) {
+      this._galaxyGroup.updateMatrixWorld(true);
+      this._raycaster.setFromCamera(this._cursorNDC, this.camera);
+      const hit = this._raycaster.ray.intersectPlane(this._galaxyPlane, this._tmpV);
+      if (hit) {
+        this._galaxyGroup.worldToLocal(this._tmpV);
+        this._galaxyUniforms.uCursorPos.value.copy(this._tmpV);
+      }
     }
 
-    // 필라멘트 부스트/디밍 보간
-    const boostK = Math.min(1, dt * 5.5);
+    // 팔 하이라이트 보간
+    const boostK = Math.min(1, dt * 4.5);
+    for (let i = 0; i < 3; i++) {
+      this._armBoosts[i] += (this._armBoostTargets[i] - this._armBoosts[i]) * boostK;
+    }
+    this._bulgeBoost += (this._bulgeBoostTarget - this._bulgeBoost) * boostK;
+    this._galaxyUniforms.uArmBoost0.value = this._armBoosts[0];
+    this._galaxyUniforms.uArmBoost1.value = this._armBoosts[1];
+    this._galaxyUniforms.uArmBoost2.value = this._armBoosts[2];
+    this._galaxyUniforms.uArmBoostBulge.value = this._bulgeBoost;
+
+    // 코어 글로우 맥동 (링 없음)
+    if (this._corePulse > 0.001) this._corePulse *= Math.exp(-dt * 2.4);
+    else this._corePulse = 0;
+    this._coreGlowMat.uniforms.uIntensity.value = 0.26
+      + (this.reducedMotion ? 0 : 0.04 * Math.sin(this._time * 1.4))
+      + this._corePulse * 1.1;
+
+    // 필라멘트 부스트/디밍
     for (const fil of this._filaments) {
       fil.boost += (fil.targetBoost - fil.boost) * boostK;
       fil.dim += (fil.targetDim - fil.dim) * boostK;
       fil.mat.uniforms.uBoost.value = fil.boost;
       fil.mat.uniforms.uDim.value = fil.dim;
     }
-    this._updateFilamentGeometry();
     this._updatePulses(dt);
+    this._galaxyGroup.updateMatrixWorld(true);
+    this._updateProjections();
+  }
+
+  _updatePulses(dt) {
+    if (!this._pulsePoints || this._pulseParticles.length === 0) return;
+    const tmp = this._tmpV;
+    const posArr = this._pulsePosAttr.array;
+    const colArr = this._pulseColorAttr.array;
+    this._pulseParticles.forEach((particle, i) => {
+      const fil = this._filaments[particle.edgeIdx];
+      if (!fil) return;
+      if (!this.reducedMotion) {
+        const speed = particle.speed * (1 + fil.boost * 1.9);
+        particle.t += particle.dir * speed * dt;
+        if (particle.t > 1) particle.t -= 1;
+        if (particle.t < 0) particle.t += 1;
+      }
+      fil.curve.getPoint(particle.t, tmp);
+      posArr[i * 3] = tmp.x;
+      posArr[i * 3 + 1] = tmp.y;
+      posArr[i * 3 + 2] = tmp.z;
+      const fade = Math.sin(Math.min(1, Math.max(0, particle.t)) * Math.PI);
+      const gain = (0.5 + fil.boost * 1.9) * fil.dim * (0.35 + fade * 0.65);
+      colArr[i * 3] = fil.baseColor.r * gain * 1.5;
+      colArr[i * 3 + 1] = fil.baseColor.g * gain * 1.5;
+      colArr[i * 3 + 2] = fil.baseColor.b * gain * 1.5;
+    });
+    this._pulsePosAttr.needsUpdate = true;
+    this._pulseColorAttr.needsUpdate = true;
   }
 
   render() {

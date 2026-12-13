@@ -226,7 +226,7 @@ const bizData = {
   description="윤윤이 직접 만들고 운영하는 웹 서비스와 앱을 우주적 뉴럴 허브 yunyun.page에서 한눈에 확인하고 실행하세요."
   chrome={false}
   themeInit={false}
-  themeColor="#040611"
+  themeColor="#020308"
   bodyClass="cosmic-hub font-sans antialiased min-h-screen overflow-hidden transition-colors duration-500 selection:bg-blue-500/25"
 >
   <Fragment slot="head">
@@ -343,12 +343,11 @@ const bizData = {
       </section>
 
       <!-- 뉴럴 은하수 서비스 허브: 뷰 토글·캔버스·인스펙터·그리드 폴백 -->
-      <section id="neural-hub-section" class="my-3 flex-1 min-h-0 flex flex-col" aria-label="서비스 뉴럴 맵">
+      <section id="neural-hub-section" class="my-3 flex-1 min-h-0 flex flex-col" aria-label="서비스 뉴럴 은하">
         <div class="hub-toolbar hero-readable shrink-0">
           <div class="inline-flex items-center gap-1 shrink-0" role="group" aria-label="보기 모드" id="hub-view-toggle">
-            <button type="button" data-view-mode="neural" aria-pressed="true" class="hub-view-btn hub-view-on">뉴럴 시냅스</button>
-            <button type="button" data-view-mode="galaxy" aria-pressed="false" class="hub-view-btn">은하수 나선</button>
-            <button type="button" data-view-mode="grid" aria-pressed="false" class="hub-view-btn">전체 그리드</button>
+            <button type="button" data-view-mode="galaxy" aria-pressed="true" class="hub-view-btn hub-view-on">뉴럴 은하</button>
+            <button type="button" data-view-mode="grid" aria-pressed="false" class="hub-view-btn">관계 그리드</button>
           </div>
           <span class="hub-divider" aria-hidden="true"></span>
           <div id="hub-category-chips" class="flex flex-wrap items-center gap-1.5 min-w-0" role="group" aria-label="카테고리 필터"></div>
@@ -368,9 +367,9 @@ const bizData = {
               class="neural-canvas"
               tabindex="0"
               role="application"
-              aria-label="서비스 뉴럴 맵. 방향키로 서비스를 선택하고 Enter로 열 수 있습니다. 중앙 로고는 최신 데이터를 다시 불러옵니다."
+              aria-label="서비스 뉴럴 은하. 빈 공간을 드래그해 은하를 회전하고 휠로 확대할 수 있습니다. 방향키로 서비스를 선택하고 Enter로 열 수 있습니다. 중앙 로고는 최신 데이터를 다시 불러옵니다."
             ></canvas>
-            <p id="neural-hint" class="sr-only">노드 드래그 · 클릭 또는 ← → 키로 탐색 · 중앙 로고 = 최신 데이터 조회</p>
+            <p id="neural-hint" class="sr-only">빈 공간 드래그로 은하 회전 · 휠 줌 · 노드 클릭 또는 ← → 키로 탐색 · 중앙 로고 = 최신 데이터 조회</p>
             <aside id="service-inspector" class="ui-surface-strong svc-inspector" aria-label="선택한 서비스 정보" hidden></aside>
           </div>
         </div>

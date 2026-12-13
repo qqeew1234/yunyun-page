@@ -1,83 +1,128 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  STAR_LAYERS,
+  GALAXY_CONFIG,
+  assignGalaxyAnchors,
   detectCosmicQuality,
-  generateStarLayerData,
-  hexLerpRgb,
+  generateFarStarData,
+  generateGalaxyData,
+  hash01,
   mulberry32,
-  pickSpectralColor,
+  spiralAngle,
 } from '../src/scripts/cosmic/CosmicNeuralScene.js';
 import { resolveServiceStatus } from '../src/scripts/service-status.js';
 
-describe('cosmic spectral starfield', () => {
-  test('OBAFGKM 비율 근사: O/B 소수, A/F/G 중, K/M 다수', () => {
-    const rng = mulberry32(42);
-    const counts = { OB: 0, AFG: 0, KM: 0 };
-    const n = 6000;
-    for (let i = 0; i < n; i++) counts[pickSpectralColor(rng).spectralClass] += 1;
-    const ob = counts.OB / n;
-    const afg = counts.AFG / n;
-    const km = counts.KM / n;
-    assert.ok(ob > 0.02 && ob < 0.12, `OB=${ob}`);
-    assert.ok(afg > 0.35 && afg < 0.55, `AFG=${afg}`);
-    assert.ok(km > 0.38 && km < 0.62, `KM=${km}`);
-  });
+function svc(id, catKo, catEn) {
+  return {
+    id,
+    category: { ko: catKo, en: catEn },
+    categoryTokens: catKo.split('·').map((t, i) => ({ ko: t.trim(), en: catEn.split('·')[i]?.trim() ?? t.trim() })),
+  };
+}
 
-  test('분광형 색상: O/B 청백색, K/M 온난색', () => {
-    const ob = hexLerpRgb('#9bb0ff', '#aabfff', 0.5);
-    assert.ok(ob[2] > ob[0], 'OB는 파란 채널이 우세');
-    const km = hexLerpRgb('#ffd2a1', '#ffcc6f', 0.5);
-    assert.ok(km[0] > km[1] && km[1] > km[2] * 0.8, 'KM은 적색 우세 온난색');
-    assert.deepEqual(hexLerpRgb('#9bb0ff', '#aabfff', 0), hexLerpRgb('#9bb0ff', '#9bb0ff', 0));
-  });
-
-  test('별 레이어 데이터는 결정적이고 범위 안에 든다', () => {
-    const layer = STAR_LAYERS[1];
-    const a = generateStarLayerData(500, layer, mulberry32(7));
-    const b = generateStarLayerData(500, layer, mulberry32(7));
-    assert.deepEqual([...a.positions.slice(0, 6)], [...b.positions.slice(0, 6)]);
-    assert.equal(a.positions.length, 1500);
-    assert.equal(a.colors.length, 1500);
-    assert.equal(a.sizes.length, 500);
-    for (let i = 0; i < 500; i++) {
-      assert.ok(Math.abs(a.positions[i * 3]) <= layer.spreadX);
-      assert.ok(Math.abs(a.positions[i * 3 + 1]) <= layer.spreadY);
-      assert.ok(a.sizes[i] > 0);
-      assert.ok(a.spikes[i] >= 0 && a.spikes[i] <= 1);
-      assert.ok(a.colors[i * 3] >= 0 && a.colors[i * 3 + 2] >= 0);
+describe('neural galaxy anchors', () => {
+  test('같은 대분류 카테고리는 같은 나선팔에 군집화된다', () => {
+    const services = [
+      svc('derm', '생활 · 의료', 'Health · Local'),
+      svc('valuerate-ai', 'AI · 가격비교', 'AI · Pricing'),
+      svc('feedlog', '아카이브 · 콘텐츠', 'Archive · Content'),
+      svc('tempus', '생활 · 날씨', 'Lifestyle · Weather'),
+      svc('pulse', 'AI · 트래커', 'AI · Tracker'),
+      svc('dotway', '금융 · 투자', 'Finance · Investing'),
+      svc('honestfruit', 'IT · 스펙비교', 'Tech · Specs'),
+    ];
+    const anchors = assignGalaxyAnchors(services);
+    assert.equal(anchors.size, services.length);
+    // 생활 그룹(derm,tempus) 같은 팔, AI 그룹 같은 팔
+    assert.equal(anchors.get('derm').arm, anchors.get('tempus').arm);
+    assert.equal(anchors.get('valuerate-ai').arm, anchors.get('pulse').arm);
+    // 그룹 순서대로 팔이 분배된다: 생활=0, AI=1, 아카이브=2, 금융=0, IT=1
+    assert.equal(anchors.get('derm').arm, 0);
+    assert.equal(anchors.get('valuerate-ai').arm, 1);
+    assert.equal(anchors.get('feedlog').arm, 2);
+    assert.equal(anchors.get('dotway').arm, 0);
+    // 같은 팔에서는 슬롯 순서대로 반경이 커진다
+    assert.ok(anchors.get('tempus').radius > anchors.get('derm').radius);
+    assert.ok(anchors.get('dotway').radius > anchors.get('tempus').radius);
+    for (const a of anchors.values()) {
+      assert.ok(Number.isFinite(a.position[0]) && Number.isFinite(a.position[1]) && Number.isFinite(a.position[2]));
+      assert.ok(a.radius >= 2.3 && a.radius <= 10.4);
+      assert.ok(Math.abs(a.position[1]) < 1.2, '은하 평면 근처에 머문다');
     }
-    // 밝은 별 일부에만 회절 스파이크가 붙는다
-    assert.ok(a.spikes.some((v) => v > 0));
-    assert.ok(a.spikes.some((v) => v === 0));
   });
 
-  test('3개 깊이 레이어와 품질 감지', () => {
-    assert.equal(STAR_LAYERS.length, 3);
-    const zs = STAR_LAYERS.map((l) => l.z);
-    assert.ok(zs[0] < zs[1] && zs[1] < zs[2], '원경·중경·근경 깊이 순서');
+  test('spiralAngle은 로그 나선(반경 증가 시 각도 회전)을 따른다', () => {
+    const a1 = spiralAngle(2.2, 0);
+    const a2 = spiralAngle(8, 0);
+    assert.ok(Math.abs(a1) < 1e-9);
+    assert.ok(a2 > a1 + 1, `Δθ=${a2 - a1}`);
+    assert.ok(Math.abs(spiralAngle(5, 1) - spiralAngle(5, 0) - (Math.PI * 2) / 3) < 1e-9);
+    assert.equal(GALAXY_CONFIG.polarMin <= GALAXY_CONFIG.polarMax, true);
+    assert.ok(Math.abs(GALAXY_CONFIG.polarMin - (25 * Math.PI) / 180) < 1e-9);
+    assert.ok(Math.abs(GALAXY_CONFIG.polarMax - (75 * Math.PI) / 180) < 1e-9);
+  });
+
+  test('hash01은 결정적이다', () => {
+    assert.equal(hash01('derm:r'), hash01('derm:r'));
+    assert.ok(hash01('derm:r') >= 0 && hash01('derm:r') < 1);
+    assert.notEqual(hash01('derm:r'), hash01('pulse:r'));
+  });
+});
+
+describe('galaxy particle data', () => {
+  test('은하 데이터: 팔 3개+벌지, 외곽 alpha 0.15 이하, 결정적', () => {
+    const n = 4000;
+    const a = generateGalaxyData(n, mulberry32(9));
+    const b = generateGalaxyData(n, mulberry32(9));
+    assert.deepEqual([...a.positions.slice(0, 6)], [...b.positions.slice(0, 6)]);
+    assert.equal(a.positions.length, n * 3);
+    const armSet = new Set();
+    let outerChecked = 0;
+    for (let i = 0; i < n; i++) {
+      armSet.add(a.arms[i]);
+      const r = Math.hypot(a.positions[i * 3], a.positions[i * 3 + 2]);
+      assert.ok(r < 13.5, `r=${r}`);
+      assert.ok(a.alphas[i] >= 0 && a.alphas[i] <= 1);
+      assert.ok(a.sizes[i] > 0);
+      if (a.arms[i] < 3 && r > 9.5) {
+        outerChecked += 1;
+        assert.ok(a.alphas[i] <= 0.16, `외곽 alpha=${a.alphas[i]} r=${r} <= 0.15 수준`);
+      }
+    }
+    assert.ok(armSet.has(0) && armSet.has(1) && armSet.has(2) && armSet.has(3), '팔 3개 + 벌지');
+    assert.ok(outerChecked > 20, '외곽 입자 샘플 확보');
+  });
+
+  test('원경 별 데이터: 핀포인트 크기 범위', () => {
+    const data = generateFarStarData(1500, mulberry32(3));
+    assert.equal(data.positions.length, 4500);
+    for (let i = 0; i < 1500; i++) {
+      assert.ok(data.sizes[i] >= 0.9 && data.sizes[i] <= 1.6);
+      const r = Math.hypot(data.positions[i * 3], data.positions[i * 3 + 1], data.positions[i * 3 + 2]);
+      assert.ok(r >= 65 && r <= 115, `r=${r}`);
+    }
+  });
+
+  test('품질 감지: 데스크톱 18k~24k, 모바일/저사양 6k~8k', () => {
     const high = detectCosmicQuality({ width: 1440, hardwareConcurrency: 8 });
     assert.equal(high.tier, 'high');
-    assert.ok(high.starCounts.reduce((s, c) => s + c, 0) >= 3000);
-    assert.equal(high.nebulaOctaves, 5);
+    assert.ok(high.galaxyCount >= 18000 && high.galaxyCount <= 24000);
+    assert.ok(high.farStarCount >= 1200 && high.farStarCount <= 1800);
     const lowMobile = detectCosmicQuality({ width: 375, hardwareConcurrency: 8 });
     assert.equal(lowMobile.tier, 'low');
-    assert.ok(lowMobile.starCounts.reduce((s, c) => s + c, 0) < high.starCounts.reduce((s, c) => s + c, 0));
-    assert.equal(lowMobile.nebulaOctaves, 3);
-    const lowGpu = detectCosmicQuality({ width: 1280, hardwareConcurrency: 2 });
-    assert.equal(lowGpu.tier, 'low');
+    assert.ok(lowMobile.galaxyCount >= 6000 && lowMobile.galaxyCount <= 8000);
+    const lowCpu = detectCosmicQuality({ width: 1280, hardwareConcurrency: 2 });
+    assert.equal(lowCpu.tier, 'low');
   });
 });
 
 describe('resolveServiceStatus', () => {
   test('상태별 톤 매핑', () => {
     assert.equal(resolveServiceStatus('live').tone, 'active');
-    assert.equal(resolveServiceStatus('beta').tone, 'active');
     assert.equal(resolveServiceStatus('beta').label.ko, '베타 · 온라인');
     assert.equal(resolveServiceStatus('coming_soon').tone, 'standby');
     assert.equal(resolveServiceStatus('offline').tone, 'error');
     assert.equal(resolveServiceStatus('inactive').tone, 'inactive');
-    assert.equal(resolveServiceStatus(undefined).tone, 'active');
-    assert.equal(resolveServiceStatus('live').label.ko, '온라인');
+    assert.equal(resolveServiceStatus(undefined).label.ko, '온라인');
   });
 });

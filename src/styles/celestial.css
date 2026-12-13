@@ -1,6 +1,6 @@
 /* Cosmic Neural Hub — 고정 심우주 다크 글라스 UI 토큰 */
 html:has(body.cosmic-hub) {
-  background-color: #040611;
+  background-color: #020308;
 }
 
 body.cosmic-hub {
@@ -288,10 +288,8 @@ body.cosmic-hub {
 /* Three.js 심우주 배경 폴백 (WebGL 실패/미실행 시에도 심우주 베이스 유지) */
 .cosmic-bg {
   background:
-    radial-gradient(80% 60% at 50% 42%, rgba(30, 27, 75, 0.5), transparent 70%),
-    radial-gradient(55% 45% at 22% 68%, rgba(139, 45, 92, 0.16), transparent 70%),
-    radial-gradient(50% 40% at 80% 25%, rgba(18, 78, 120, 0.18), transparent 70%),
-    #040611;
+    radial-gradient(75% 62% at 50% 46%, rgba(6, 11, 24, 0.85), rgba(2, 3, 8, 0) 72%),
+    #020308;
 }
 #cosmic-canvas {
   display: block;

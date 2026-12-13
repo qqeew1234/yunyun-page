@@ -49,14 +49,13 @@ const I18N = {
     observedCount: (n) => `${n}개 서비스`,
     orbitAria: '서비스 행성 공전 궤도',
     orbitHint: '드래그 또는 ← → 키로 궤도 탐색',
-    viewNeural: '뉴럴 시냅스',
-    viewGalaxy: '은하수 나선',
-    viewGrid: '전체 그리드',
+    viewGalaxy: '뉴럴 은하',
+    viewGrid: '관계 그리드',
     categoryAll: '전체',
     hubSearchPlaceholder: '이름·도메인·태그로 검색...',
     hubAria: '서비스 뉴럴 맵',
-    hubHint: '노드 드래그 · 클릭 또는 ← → 키로 탐색 · 중앙 로고 = 최신 데이터 조회',
-    canvasAria: '서비스 뉴럴 맵. 방향키로 서비스를 선택하고 Enter로 열 수 있습니다. 중앙 로고는 최신 데이터를 다시 불러옵니다.',
+    hubHint: '빈 공간 드래그로 은하 회전 · 휠 줌 · 노드 클릭 또는 ← → 키로 탐색 · 중앙 로고 = 최신 데이터 조회',
+    canvasAria: '서비스 뉴럴 은하. 빈 공간을 드래그해 은하를 회전하고 휠로 확대할 수 있습니다. 방향키로 서비스를 선택하고 Enter로 열 수 있습니다. 중앙 로고는 최신 데이터를 다시 불러옵니다.',
     emptyHint: '노드를 선택하면 서비스 정보가 여기에 표시됩니다.',
     openBtn: '열기',
     detailBtn: '자세히',
@@ -100,14 +99,13 @@ const I18N = {
     observedCount: (n) => `${n} services`,
     orbitAria: 'Service planet orbit stage',
     orbitHint: 'Drag or press ← → keys to explore orbit',
-    viewNeural: 'Neural Synapse',
-    viewGalaxy: 'Milky Way Spiral',
-    viewGrid: 'All Services',
+    viewGalaxy: 'Neural Galaxy',
+    viewGrid: 'Relation Grid',
     categoryAll: 'All',
     hubSearchPlaceholder: 'Search by name, domain, or tag...',
     hubAria: 'Service neural map',
-    hubHint: 'Drag nodes · click or ← → to explore · center logo = refresh',
-    canvasAria: 'Service neural map. Use arrow keys to select a service and Enter to open it. The center logo refreshes the latest services.',
+    hubHint: 'Drag empty space to orbit · scroll to zoom · click a node or ← → to explore · center logo = refresh',
+    canvasAria: 'Service neural galaxy. Drag empty space to orbit the galaxy and scroll to zoom. Use arrow keys to select a service and Enter to open it. The center logo refreshes the latest services.',
     emptyHint: 'Select a node to see service details here.',
     openBtn: 'Open',
     detailBtn: 'Details',
@@ -141,13 +139,13 @@ const I18N = {
 const state = {
   lang: 'ko',
   searchOpen: false,
-  viewMode: 'neural',
+  viewMode: 'galaxy',
   categoryFilter: 'all',
   hubQuery: '',
   selectedId: null
 };
 
-const VIEW_MODES = ['neural', 'galaxy', 'grid'];
+const VIEW_MODES = ['galaxy', 'grid'];
 
 const runtime = {
   lastTs: 0,
@@ -189,7 +187,7 @@ function loadPreferences() {
 
   if (saved && typeof saved === 'object') {
     if (saved.lang === 'ko' || saved.lang === 'en') state.lang = saved.lang;
-    // 기본 뷰는 뉴럴 시냅스로 고정 (저장된 viewMode는 읽지 않는다)
+    // 기본 뷰는 뉴럴 은하로 고정 (저장된 viewMode는 읽지 않는다)
   } else {
     try {
       const browserLang = (navigator.language || '').toLowerCase();
@@ -307,7 +305,7 @@ function applyLanguageUI() {
 
   setText('neural-hint', pack.hubHint);
 
-  const viewLabels = { neural: pack.viewNeural, galaxy: pack.viewGalaxy, grid: pack.viewGrid };
+  const viewLabels = { galaxy: pack.viewGalaxy, grid: pack.viewGrid };
   document.querySelectorAll('[data-view-mode]').forEach((btn) => {
     btn.textContent = viewLabels[btn.dataset.viewMode] || btn.textContent;
   });
@@ -383,6 +381,16 @@ function getNeuralRenderer() {
     onJumpEdge: (edge) => jumpSelection(edge),
     onActivateSelected: () => activateSelectedService(),
     onCoreActivate: () => { handleCoreActivate(); },
+    onOrbitStart: () => { if (runtime.cosmicScene) runtime.cosmicScene.orbitStart(); },
+    onOrbit: (dx, dy) => { if (runtime.cosmicScene) runtime.cosmicScene.orbitBy(dx, dy); },
+    onOrbitEnd: (vx, vy) => { if (runtime.cosmicScene) runtime.cosmicScene.orbitEnd(vx, vy); },
+    onZoom: (deltaY) => { if (runtime.cosmicScene) runtime.cosmicScene.zoomBy(deltaY); },
+    onCursorMove: (clientX, clientY) => {
+      if (runtime.cosmicScene) runtime.cosmicScene.setCursorWindow(clientX, clientY);
+    },
+    onCursorLeave: () => {
+      if (runtime.cosmicScene) runtime.cosmicScene.setCursorActive(false);
+    },
   });
   renderer.attach();
   runtime.neuralRenderer = renderer;
@@ -444,6 +452,8 @@ function syncCanvasView() {
     reducedMotion: runtime.reducedMotion,
     coreImage: runtime.coreImage,
     legacyEdges: !runtime.cosmicScene,
+    projectedNodes: (runtime.cosmicScene && state.viewMode === 'galaxy') ? runtime.cosmicScene.projectedNodes : null,
+    coreScreen: (runtime.cosmicScene && state.viewMode === 'galaxy') ? runtime.cosmicScene.coreScreen : null,
   });
   if (runtime.cosmicScene) {
     runtime.cosmicScene.setFocus({
@@ -464,7 +474,8 @@ function resizeNeuralCanvas(forceSeparation = false) {
   if (w <= 0 || h <= 0) return false;
   const changed = renderer.resize(w, h);
   graph.layout.setAspect(w / h);
-  if (changed || forceSeparation) {
+  const projectedMode = !!runtime.cosmicScene && state.viewMode === 'galaxy';
+  if (!projectedMode && (changed || forceSeparation)) {
     graph.layout.applyPixelSeparation(renderer.labelRects(), w, h, {
       obstacleRect: renderer.coreRect(),
     });
@@ -519,9 +530,10 @@ function renderInspector(anchor = null) {
     }
   }
   const stage = cacheElements().neuralStageWrap;
+  const projected = runtime.cosmicScene?.getProjected?.(id) ?? null;
   const node = graph.layout.nodeById(id);
-  const x = anchor?.x ?? (node ? node.x * stage.clientWidth : stage.clientWidth / 2);
-  const y = anchor?.y ?? (node ? node.y * stage.clientHeight : stage.clientHeight / 2);
+  const x = anchor?.x ?? projected?.x ?? (node ? node.x * stage.clientWidth : stage.clientWidth / 2);
+  const y = anchor?.y ?? projected?.y ?? (node ? node.y * stage.clientHeight : stage.clientHeight / 2);
   const pad = 16;
   const gap = 22;
   const width = el.offsetWidth;
@@ -550,7 +562,7 @@ function renderServiceGrid() {
 }
 
 function applyViewVisibility() {
-  const mode = state.viewMode || 'neural';
+  const mode = state.viewMode || 'galaxy';
   const els = cacheElements();
   if (els.neuralLayout) els.neuralLayout.hidden = mode === 'grid';
   if (els.serviceGrid) els.serviceGrid.hidden = mode !== 'grid';
@@ -578,9 +590,7 @@ function renderNeuralHub() {
     runtime.cosmicScene.setGraph({
       services: runtime.neuralGraph.services,
       edges: runtime.neuralGraph.edges,
-      layout: runtime.neuralGraph.layout,
     });
-    runtime.cosmicScene.syncPositions(runtime.neuralGraph.layout.nodes);
   }
   renderCategoryChips();
   renderInspector();
@@ -630,6 +640,7 @@ function handleNodeActivate(id, pointerType) {
   runtime.hoveredServiceId = id;
   runtime.inspectorPinned = isTouch;
   if (!isTouch || wasPreviewing) openServiceById(id);
+  if (runtime.cosmicScene) runtime.cosmicScene.focusNode(id);
   renderInspector();
   syncCanvasView();
   if (runtime.neuralRenderer) runtime.neuralRenderer.draw(runtime.simTime);
@@ -668,7 +679,6 @@ function setViewMode(mode) {
   if (!VIEW_MODES.includes(mode)) return;
   state.viewMode = mode;
   savePreferences();
-  if (mode === 'neural' && runtime.neuralGraph) runtime.neuralGraph.layout.reheat(0.5);
   applyViewVisibility();
 }
 
@@ -678,21 +688,28 @@ function updateNeural(dt) {
   if (!graph || !renderer || !renderer.view) return;
   if (state.viewMode === 'grid') return;
   const reduced = runtime.reducedMotion;
-  const draggedIdx = renderer.getDraggedIndex();
-  if (state.viewMode === 'galaxy') {
-    if (!reduced) runtime.galaxyTime += dt;
-    graph.layout.stepGalaxy(dt, runtime.galaxyTime, draggedIdx);
-  } else {
-    graph.layout.stepNeural(dt, draggedIdx);
-  }
-  if (runtime.cosmicScene) {
-    runtime.cosmicScene.syncPositions(graph.layout.nodes);
-  }
-  graph.pulses.update(dt, graph.edges, !reduced);
-  renderer.view.pulses = graph.pulses.pulses;
   renderer.view.reducedMotion = reduced;
   renderer.view.selectedId = state.selectedId;
   renderer.view.visibleIds = new Set(filteredHubServices().map((s) => s.id));
+
+  if (runtime.cosmicScene && state.viewMode === 'galaxy') {
+    // 3D 은하 앵커를 투영해 2D 노드 위치로 사용 (cosmic 루프가 매 프레임 갱신)
+    renderer.view.projectedNodes = runtime.cosmicScene.projectedNodes;
+    renderer.view.coreScreen = runtime.cosmicScene.coreScreen;
+    renderer.view.legacyEdges = false;
+    renderer.draw(runtime.simTime);
+    return;
+  }
+
+  // WebGL 폴백: 2D 나선 레이아웃으로 그린다
+  const draggedIdx = renderer.getDraggedIndex();
+  if (!reduced) runtime.galaxyTime += dt;
+  graph.layout.stepGalaxy(dt, runtime.galaxyTime, draggedIdx);
+  graph.pulses.update(dt, graph.edges, !reduced);
+  renderer.view.pulses = graph.pulses.pulses;
+  renderer.view.projectedNodes = null;
+  renderer.view.coreScreen = null;
+  renderer.view.legacyEdges = true;
   renderer.draw(runtime.simTime);
 }
 
@@ -935,7 +952,7 @@ async function handleCoreActivate() {
       const graph = runtime.neuralGraph;
       if (graph) {
         graph.pulses.fireAll(graph.edges);
-        if (state.viewMode === 'neural') graph.layout.reheat(0.3);
+        if (state.viewMode === 'galaxy') graph.layout.reheat(0.3);
       }
       if (runtime.cosmicScene) runtime.cosmicScene.pulseCore();
       showToast(pack.coreSyncDone(info.label, info.count));
@@ -1105,10 +1122,8 @@ async function initCosmicScene() {
       scene.setGraph({
         services: runtime.neuralGraph.services,
         edges: runtime.neuralGraph.edges,
-        layout: runtime.neuralGraph.layout,
       });
-      scene.syncPositions(runtime.neuralGraph.layout.nodes);
-      scene.setFilamentsVisible(state.viewMode !== 'grid');
+      scene.setGalaxyVisible(state.viewMode !== 'grid');
     }
     syncCanvasView();
     scene.start();
@@ -1130,9 +1145,6 @@ function syncCosmicSize() {
   scene.resize(window.innerWidth, window.innerHeight, rect
     ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
     : null);
-  if (runtime.neuralGraph) {
-    scene.syncPositions(runtime.neuralGraph.layout.nodes);
-  }
 }
 
 function startLoop() {
@@ -1162,8 +1174,8 @@ function startLoop() {
 function init() {
   cacheElements();
   loadPreferences();
-  // 기본 뷰는 뉴럴 시냅스로 고정한다 (모바일 포함). 그리드/은하수는 탭으로 전환 가능.
-  state.viewMode = 'neural';
+  // 기본 뷰는 뉴럴 은하로 고정한다 (모바일 포함). 관계 그리드는 탭으로 전환 가능.
+  state.viewMode = 'galaxy';
   try {
     runtime.reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   } catch (e) { /* noop */ }

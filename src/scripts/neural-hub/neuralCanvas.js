@@ -42,11 +42,19 @@ export class NeuralCanvasRenderer {
     this._onPointerLeave = () => {
       this.hoverId = null;
       this.canvas.style.cursor = 'grab';
+      if (this.cb.onCursorLeave) this.cb.onCursorLeave();
       if (this.cb.onHover) this.cb.onHover(null);
     };
     this._onPointerUp = (e) => this.handlePointerUp(e);
     this._onPointerCancel = (e) => this.handlePointerUp(e);
+    this._onWheel = (e) => this.handleWheel(e);
     this._onKeyDown = (e) => this.handleKeyDown(e);
+    this._orbiting = false;
+    this._orbitLastX = 0;
+    this._orbitLastY = 0;
+    this._orbitVelX = 0;
+    this._orbitVelY = 0;
+    this._clickNodeId = null;
     this._onFocus = () => {
       const id = this.view?.selectedId;
       const node = this.view?.layout.nodeById(id);
@@ -68,6 +76,7 @@ export class NeuralCanvasRenderer {
     this.canvas.addEventListener('pointerleave', this._onPointerLeave);
     this.canvas.addEventListener('pointerup', this._onPointerUp);
     this.canvas.addEventListener('pointercancel', this._onPointerCancel);
+    this.canvas.addEventListener('wheel', this._onWheel, { passive: false });
     this.canvas.addEventListener('keydown', this._onKeyDown);
     this.canvas.addEventListener('focus', this._onFocus);
     this.canvas.addEventListener('blur', this._onBlur);
@@ -81,6 +90,7 @@ export class NeuralCanvasRenderer {
     this.canvas.removeEventListener('pointerleave', this._onPointerLeave);
     this.canvas.removeEventListener('pointerup', this._onPointerUp);
     this.canvas.removeEventListener('pointercancel', this._onPointerCancel);
+    this.canvas.removeEventListener('wheel', this._onWheel);
     this.canvas.removeEventListener('keydown', this._onKeyDown);
     this.canvas.removeEventListener('focus', this._onFocus);
     this.canvas.removeEventListener('blur', this._onBlur);
@@ -161,22 +171,30 @@ export class NeuralCanvasRenderer {
   }
 
   toPx(node) {
+    const projected = this.view?.projectedNodes?.get(node.id);
+    if (projected) return { x: projected.x, y: projected.y };
     this._tmpPx = this._tmpPx || {};
     return { x: node.x * this.cssW, y: node.y * this.cssH };
   }
 
+  coreCenterPx() {
+    const cs = this.view?.coreScreen;
+    if (cs) return { x: cs.x, y: cs.y, scale: cs.scale || 1 };
+    return { x: CORE_POINT.x * this.cssW, y: CORE_POINT.y * this.cssH, scale: 1 };
+  }
+
   hitTest(px, py) {
     if (!this.view || this.cssW <= 0) return null;
-    const cx = CORE_POINT.x * this.cssW;
-    const cy = CORE_POINT.y * this.cssH;
-    if (Math.hypot(px - cx, py - cy) <= CORE_HIT_RADIUS) return { type: 'core' };
+    const core = this.coreCenterPx();
+    if (Math.hypot(px - core.x, py - core.y) <= CORE_HIT_RADIUS * core.scale) return { type: 'core' };
     let best = null;
-    const { layout, visibleIds } = this.view;
+    const { layout, visibleIds, projectedNodes } = this.view;
     layout.nodes.forEach((node, idx) => {
       if (visibleIds && !visibleIds.has(node.id)) return;
       const p = this.toPx(node);
+      const scale = projectedNodes?.get(node.id)?.scale || 1;
       const d = Math.hypot(px - p.x, py - p.y);
-      if (d <= NODE_HIT_RADIUS && (!best || d < best.d)) best = { type: 'node', id: node.id, idx, d };
+      if (d <= NODE_HIT_RADIUS * scale && (!best || d < best.d)) best = { type: 'node', id: node.id, idx, d };
     });
     return best;
   }
@@ -192,19 +210,55 @@ export class NeuralCanvasRenderer {
     const hit = this.hitTest(pos.x, pos.y);
     this.pointerStart = pos;
     this.dragMoved = false;
-    if (hit?.type === 'node') {
+    this._clickNodeId = null;
+    const projectedMode = !!this.view.projectedNodes;
+    if (hit?.type === 'node' && !projectedMode) {
       this.dragIdx = hit.idx;
       try { this.canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
       this.canvas.style.cursor = 'grabbing';
-    } else if (hit?.type === 'core') {
-      this.corePressStart = pos;
-      try { this.canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+      return;
     }
+    // 투영(3D 은하) 모드 또는 빈 공간: 드래그 = 궤도 회전, 무이동 클릭 = 노드/코어 활성화
+    this._orbiting = true;
+    this._orbitLastX = e.clientX;
+    this._orbitLastY = e.clientY;
+    this._orbitVelX = 0;
+    this._orbitVelY = 0;
+    if (hit?.type === 'node') this._clickNodeId = hit.id;
+    if (hit?.type === 'core') this.corePressStart = pos;
+    try { this.canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+    this.canvas.style.cursor = 'grabbing';
+    if (this.cb.onOrbitStart) this.cb.onOrbitStart();
+  }
+
+  handleWheel(e) {
+    if (!this.view?.projectedNodes) return;
+    e.preventDefault();
+    if (this.cb.onZoom) this.cb.onZoom(e.deltaY);
   }
 
   handlePointerMove(e) {
     if (!this.view) return;
     const pos = this.eventPos(e);
+    if (e.pointerType === 'mouse' && this.cb.onCursorMove) {
+      this.cb.onCursorMove(e.clientX, e.clientY);
+    }
+    if (this._orbiting) {
+      const dx = e.clientX - this._orbitLastX;
+      const dy = e.clientY - this._orbitLastY;
+      this._orbitLastX = e.clientX;
+      this._orbitLastY = e.clientY;
+      this._orbitVelX = this._orbitVelX * 0.65 + dx * 60 * 0.35;
+      this._orbitVelY = this._orbitVelY * 0.65 + dy * 60 * 0.35;
+      const start = this.pointerStart;
+      if (start && Math.hypot(pos.x - start.x, pos.y - start.y) > DRAG_THRESHOLD_PX) {
+        this.dragMoved = true;
+      }
+      if (dx !== 0 || dy !== 0) {
+        if (this.cb.onOrbit) this.cb.onOrbit(dx, dy);
+      }
+      return;
+    }
     if (this.dragIdx >= 0) {
       const start = this.pointerStart;
       if (start && Math.hypot(pos.x - start.x, pos.y - start.y) > DRAG_THRESHOLD_PX) {
@@ -242,8 +296,19 @@ export class NeuralCanvasRenderer {
     const pos = this.eventPos(e);
     const wasDragIdx = this.dragIdx;
     const moved = this.dragMoved;
+    const wasOrbiting = this._orbiting;
     this.canvas.style.cursor = 'grab';
     this.dragIdx = -1;
+    this._orbiting = false;
+
+    if (wasOrbiting && moved) {
+      if (this.cb.onOrbitEnd) this.cb.onOrbitEnd(this._orbitVelX, this._orbitVelY);
+      this.corePressStart = null;
+      this._clickNodeId = null;
+      this.pointerStart = null;
+      this.dragMoved = false;
+      return;
+    }
 
     if (this.corePressStart && !moved) {
       const hit = this.hitTest(pos.x, pos.y);
@@ -259,9 +324,12 @@ export class NeuralCanvasRenderer {
     if (!moved && wasDragIdx >= 0) {
       const hitNode = this.view?.layout.nodes[wasDragIdx];
       if (hitNode && this.cb.onSelect) this.cb.onSelect(hitNode.id, e.pointerType);
+    } else if (!moved && this._clickNodeId && this.cb.onSelect) {
+      this.cb.onSelect(this._clickNodeId, e.pointerType);
     } else if (!moved && wasDragIdx < 0 && this.cb.onDismiss) {
       this.cb.onDismiss();
     }
+    this._clickNodeId = null;
     this.pointerStart = null;
     this.dragMoved = false;
   }
@@ -296,9 +364,16 @@ export class NeuralCanvasRenderer {
     const H = this.cssH;
     ctx.clearRect(0, 0, W, H);
 
+    const projectedNodes = view.projectedNodes || null;
     const posById = new Map();
-    for (const node of layout.nodes) posById.set(node.id, { x: node.x * W, y: node.y * H });
-    posById.set(CORE_NODE_ID, { x: CORE_POINT.x * W, y: CORE_POINT.y * H });
+    for (const node of layout.nodes) {
+      const projected = projectedNodes?.get(node.id);
+      posById.set(node.id, projected
+        ? { x: projected.x, y: projected.y }
+        : { x: node.x * W, y: node.y * H });
+    }
+    const corePos = this.coreCenterPx();
+    posById.set(CORE_NODE_ID, { x: corePos.x, y: corePos.y });
 
     const isVisible = (id) => id === CORE_NODE_ID || !visibleIds || visibleIds.has(id);
     const connectedToSelected = new Set();
@@ -352,33 +427,30 @@ export class NeuralCanvasRenderer {
       ctx.globalAlpha = 1;
     }
 
-    // 3) 중앙 코어 (yunyun.page) — 동기화 진입점
-    const coreX = CORE_POINT.x * W;
-    const coreY = CORE_POINT.y * H;
-    const halo = ctx.createRadialGradient(coreX, coreY, 0, coreX, coreY, CORE_RADIUS * 2.1);
+    // 3) 중앙 코어 (yunyun.page) — 동기화 진입점 (3D 은하 중심 투영 위치)
+    const coreX = corePos.x;
+    const coreY = corePos.y;
+    const coreScale = corePos.scale || 1;
+    const halo = ctx.createRadialGradient(coreX, coreY, 0, coreX, coreY, CORE_RADIUS * 2.1 * coreScale);
     halo.addColorStop(0, 'rgba(125, 211, 252, 0.20)');
     halo.addColorStop(0.55, 'rgba(56, 189, 248, 0.07)');
     halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(coreX, coreY, CORE_RADIUS * 2.1, 0, Math.PI * 2);
+    ctx.arc(coreX, coreY, CORE_RADIUS * 2.1 * coreScale, 0, Math.PI * 2);
     ctx.fill();
+    const coreR2 = CORE_RADIUS * coreScale;
     ctx.save();
     ctx.beginPath();
-    ctx.arc(coreX, coreY, CORE_RADIUS, 0, Math.PI * 2);
+    ctx.arc(coreX, coreY, coreR2, 0, Math.PI * 2);
     ctx.clip();
     if (coreImage && coreImage.complete && coreImage.naturalWidth > 0) {
-      ctx.drawImage(coreImage, coreX - CORE_RADIUS, coreY - CORE_RADIUS, CORE_RADIUS * 2, CORE_RADIUS * 2);
+      ctx.drawImage(coreImage, coreX - coreR2, coreY - coreR2, coreR2 * 2, coreR2 * 2);
     } else {
       ctx.fillStyle = 'rgba(14, 24, 42, 0.9)';
-      ctx.fillRect(coreX - CORE_RADIUS, coreY - CORE_RADIUS, CORE_RADIUS * 2, CORE_RADIUS * 2);
+      ctx.fillRect(coreX - coreR2, coreY - coreR2, coreR2 * 2, coreR2 * 2);
     }
     ctx.restore();
-    ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.arc(coreX, coreY, CORE_RADIUS, 0, Math.PI * 2);
-    ctx.stroke();
 
     // 4) 서비스 별 노드 (발광 원형 별 + 하단 플레인 텍스트 라벨, 박스 없음)
     ctx.font = LABEL_FONT;
@@ -395,13 +467,16 @@ export class NeuralCanvasRenderer {
       const tone = svc.statusTone || 'active';
       const offTone = tone === 'error' || tone === 'inactive';
       const color = offTone ? '#64748b' : (svc.nodeColor || '#60a5fa');
-      const coreR = selected ? 19 : hovered ? 17 : 15;
+      const projected = projectedNodes?.get(node.id);
+      const pScale = projected?.scale || 1;
+      const pAlpha = projected?.alpha || 1;
+      const coreR = (selected ? 19 : hovered ? 17 : 15) * pScale;
 
       ctx.save();
-      ctx.globalAlpha = dimmed ? 0.22 : 1;
+      ctx.globalAlpha = (dimmed ? 0.22 : 1) * pAlpha;
 
       // 바깥 글로우
-      const glowR = emphasized ? 38 : 30;
+      const glowR = (emphasized ? 38 : 30) * pScale;
       const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glowR);
       glow.addColorStop(0, hexToRgba(color, emphasized ? 0.55 : 0.38));
       glow.addColorStop(1, hexToRgba(color, 0));
@@ -446,8 +521,8 @@ export class NeuralCanvasRenderer {
 
       // 라벨: 활성 링과 닿지 않도록 충분히 아래에 배치 (얇은 어두운 halo로 대비 확보)
       const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
-      const labelY = p.y + 34;
-      ctx.font = LABEL_FONT;
+      const labelY = p.y + 34 * pScale;
+      ctx.font = pScale !== 1 ? `600 ${Math.round(12 * pScale)}px "Pretendard Variable", Pretendard, sans-serif` : LABEL_FONT;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.lineJoin = 'round';

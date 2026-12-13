@@ -5,7 +5,7 @@ Cloudflare Workers + Static Assets + KV + GitHub Actions 기반으로 운영되�
 
 ## 주요 구성
 
-- **메인 허브 런처 (`/`)**: `projects.json` 기반 뉴럴 시냅스 맵/은하수 나선/전체 그리드 3뷰, 카테고리·검색 필터, 선택 서비스 인스펙터, Three.js 심우주 뉴럴 배경(항성 분광형 성단·방출 성운·암흑 분자운·중력 렌즈 코어·시냅스 필라멘트), 공식 사업자 요약
+- **메인 허브 런처 (`/`)**: `projects.json` 기반 뉴럴 은하/관계 그리드 2뷰, 카테고리·검색 필터, 선택 서비스 인스펙터, Three.js 뉴럴 은하(로그 나선 은하 입자·나선팔 위 서비스 노드·궤도 카메라·커서 중력 파동), 공식 사업자 요약
 - **레거시 임베드 스텁 (`/nav.js`)**: 플로팅 허브 위젯은 헤더 브랜드 링크로 전환됨. 기존 `<script src="https://yunyun.page/nav.js">` 태그가 남은 하위 사이트에서 404가 나지 않도록 빈 no-op 스크립트를 유지 (아무 DOM도 그리지 않음)
 - **중앙 데이터 (`/projects.json`)**: 동기화는 GitHub Actions가 단독 담당 — 매일 KST 00:00(`0 15 * * *`) 스케줄(`.github/workflows/sync-projects.yml`)로 Cloudflare DNS 레코드를 조회해 KV(`PROJECTS_KV`)를 자동 갱신. Worker는 KV의 `projects.json` 읽기/서빙과 번들 폴백만 담당하고 동기화 쓰기는 하지 않음 (KV가 비어 있으면 빌드 시 번들본으로 폴백). 허브 중앙 코어 클릭 시 최신 `projects.json`을 즉시 재조회해 반영
 - **자동 배포 (`.github/workflows/deploy.yml`)**: `master` 브랜치 푸시 시 Astro/Worker 타입 검사·단위 테스트·데이터/빌드 검증 후 Cloudflare Workers로 자동 배포
