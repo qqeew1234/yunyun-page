@@ -12,6 +12,8 @@ import {
   hash01,
   initialPolarForAspect,
   mulberry32,
+  orbitPolarAfterDrag,
+  orbitPolarVelocity,
   shouldAdvanceNodeFlow,
   spiralAngle,
 } from '../src/scripts/cosmic/CosmicNeuralScene.js';
@@ -122,6 +124,25 @@ describe('differential rotation', () => {
     assert.equal(shouldAdvanceNodeFlow({ reducedMotion: true }), false);
     assert.equal(shouldAdvanceNodeFlow({ dragging: true }), false);
     assert.equal(shouldAdvanceNodeFlow({ flowPaused: true }), false);
+  });
+});
+
+describe('orbit drag (grab style)', () => {
+  const D2R = Math.PI / 180;
+  test('아래로 끌면(dy>0) polar 감소, 위로 끌면(dy<0) polar 증가', () => {
+    const cur = 65 * D2R;
+    assert.ok(orbitPolarAfterDrag(cur, 100) < cur, 'dy>0 → polar 감소 (위에서 내려다봄)');
+    assert.ok(Math.abs(orbitPolarAfterDrag(cur, 100) - (cur - 100 * 0.0052)) < 1e-9);
+    assert.ok(orbitPolarAfterDrag(cur, -40) > cur, 'dy<0 → polar 증가 (납작하게 봄)');
+    assert.equal(orbitPolarVelocity(600), -600 * 0.0052);
+    assert.ok(orbitPolarVelocity(600) < 0 && orbitPolarVelocity(-600) > 0, '관성도 드래그 방향과 같은 부호 규칙');
+  });
+
+  test('극각 클램프: minPolar~maxPolar 밖으로 나가지 않는다', () => {
+    assert.equal(orbitPolarAfterDrag(65 * D2R, 100000), GALAXY_CONFIG.polarMin);
+    assert.equal(orbitPolarAfterDrag(65 * D2R, -100000), GALAXY_CONFIG.polarMax);
+    assert.equal(orbitPolarAfterDrag(GALAXY_CONFIG.polarMin, 500), GALAXY_CONFIG.polarMin);
+    assert.equal(orbitPolarAfterDrag(GALAXY_CONFIG.polarMax, -500), GALAXY_CONFIG.polarMax);
   });
 });
 

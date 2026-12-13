@@ -35,6 +35,23 @@ export function differentialAngularSpeed(radius) {
 export function shouldAdvanceNodeFlow({ reducedMotion = false, dragging = false, flowPaused = false } = {}) {
   return !reducedMotion && !dragging && !flowPaused;
 }
+
+export const ORBIT_SENSITIVITY = 0.0052;
+
+/**
+ * 그랩 방식(OrbitControls 정방향) 상하 드래그 → 목표 polar.
+ * 아래로 끌면(dy > 0) polar 감소(위에서 내려다보는 각), 위로 끌면(dy < 0) polar 증가(납작한 각).
+ * 극각 클램프(minPolar~maxPolar) 적용.
+ */
+export function orbitPolarAfterDrag(currentPolar, dyPx = 0) {
+  const next = currentPolar - (dyPx || 0) * ORBIT_SENSITIVITY;
+  return Math.min(GALAXY_CONFIG.polarMax, Math.max(GALAXY_CONFIG.polarMin, next));
+}
+
+/** 드래그 릴리스 관성 속도 → polar 속도 (드래그 방향과 동일 부호 규칙) */
+export function orbitPolarVelocity(velYPxPerSec = 0) {
+  return -(velYPxPerSec || 0) * ORBIT_SENSITIVITY;
+}
 const PULSES_PER_EDGE = 3;
 const FILAMENT_SEGMENTS = 40;
 
@@ -851,15 +868,16 @@ export class CosmicNeuralScene {
   }
 
   orbitBy(dxPx, dyPx) {
-    this._targetAzimuth -= (dxPx || 0) * 0.0052;
-    this._targetPolar = clamp(this._targetPolar + (dyPx || 0) * 0.0052, GALAXY_CONFIG.polarMin, GALAXY_CONFIG.polarMax);
+    // 그랩 방식: 오른쪽으로 끌면 앞면이 오른쪽으로, 아래로 끌면 앞면이 아래로 따라온다
+    this._targetAzimuth -= (dxPx || 0) * ORBIT_SENSITIVITY;
+    this._targetPolar = orbitPolarAfterDrag(this._targetPolar, dyPx || 0);
     this._dirty = true;
   }
 
   orbitEnd(velXpxPerSec = 0, velYpxPerSec = 0) {
     this._dragging = false;
-    this._velAz = -(velXpxPerSec || 0) * 0.0052;
-    this._velPol = (velYpxPerSec || 0) * 0.0052;
+    this._velAz = -(velXpxPerSec || 0) * ORBIT_SENSITIVITY;
+    this._velPol = orbitPolarVelocity(velYpxPerSec || 0);
     this._dirty = true;
   }
 
