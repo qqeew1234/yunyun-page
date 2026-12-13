@@ -300,8 +300,6 @@ attribute float aArm;
 attribute float aPhase;
 uniform float uTime;
 uniform float uPixelRatio;
-uniform vec3 uCursorPos;
-uniform float uCursorStrength;
 uniform float uArmBoost0;
 uniform float uArmBoost1;
 uniform float uArmBoost2;
@@ -310,18 +308,13 @@ varying vec3 vColor;
 varying float vAlpha;
 void main() {
   vec3 pos = position;
-  // 커서 중력 파동: 은하 평면 위 커서 주변 입자들이 일렁이며 밝아진다
-  vec3 delta = pos - uCursorPos;
-  float dist = length(delta);
-  float wave = exp(-dist * dist * 0.45) * (0.65 + 0.35 * sin(dist * 4.5 - uTime * 5.0));
-  pos += (delta / max(dist, 0.001)) * wave * 0.16 * uCursorStrength;
   float armBoost = uArmBoostBulge;
   if (aArm < 0.5) armBoost = uArmBoost0;
   else if (aArm < 1.5) armBoost = uArmBoost1;
   else if (aArm < 2.5) armBoost = uArmBoost2;
   float tw = 0.88 + 0.12 * sin(uTime * 0.9 + aPhase);
-  vColor = aColor * (0.55 + armBoost * 0.7 + wave * uCursorStrength * 0.8) * tw;
-  vAlpha = aAlpha * (0.6 + armBoost * 0.45) * (1.0 + wave * uCursorStrength * 0.6);
+  vColor = aColor * (0.55 + armBoost * 0.7) * tw;
+  vAlpha = aAlpha * (0.6 + armBoost * 0.45);
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
   gl_PointSize = clamp(aSize * uPixelRatio * (150.0 / -mv.z), 1.0, 2.6 * uPixelRatio);
   gl_Position = projectionMatrix * mv;
@@ -430,11 +423,6 @@ export class CosmicNeuralScene {
     this._tmpV2 = new THREE.Vector3();
     this._sharedTime = { value: 0 };
     this._sharedPixelRatio = { value: renderer.getPixelRatio() };
-    this._raycaster = new THREE.Raycaster();
-    this._galaxyPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    this._cursorNDC = new THREE.Vector2(0, 0);
-    this._cursorActive = false;
-    this._cursorStrength = 0;
 
     this._winW = Math.max(window.innerWidth || 1, 1);
     this._winH = Math.max(window.innerHeight || 1, 1);
@@ -454,10 +442,6 @@ export class CosmicNeuralScene {
     this._dragging = false;
     this._velAz = 0;
     this._velPol = 0;
-    this._parallaxX = 0;
-    this._parallaxY = 0;
-    this._targetParallaxX = 0;
-    this._targetParallaxY = 0;
 
     this._armBoosts = [0.55, 0.55, 0.55];
     this._armBoostTargets = [0.55, 0.55, 0.55];
@@ -571,8 +555,6 @@ export class CosmicNeuralScene {
     this._galaxyUniforms = {
       uTime: this._sharedTime,
       uPixelRatio: this._sharedPixelRatio,
-      uCursorPos: { value: new THREE.Vector3(0, -100, 0) },
-      uCursorStrength: { value: 0 },
       uArmBoost0: { value: 0.55 },
       uArmBoost1: { value: 0.55 },
       uArmBoost2: { value: 0.55 },
@@ -844,26 +826,6 @@ export class CosmicNeuralScene {
     this._dirty = true;
   }
 
-  setCursorWindow(clientX, clientY) {
-    this._cursorNDC.set(
-      (clientX / Math.max(this._winW, 1)) * 2 - 1,
-      -(clientY / Math.max(this._winH, 1)) * 2 + 1,
-    );
-    this._cursorActive = true;
-    this._dirty = true;
-  }
-
-  setCursorActive(active) {
-    this._cursorActive = !!active;
-    this._dirty = true;
-  }
-
-  setParallaxTarget(nx, ny) {
-    this._targetParallaxX = this.reducedMotion ? 0 : clamp(nx || 0, -1, 1);
-    this._targetParallaxY = this.reducedMotion ? 0 : clamp(ny || 0, -1, 1);
-    this._dirty = true;
-  }
-
   setGalaxyVisible(visible) {
     this._galaxyVisible = !!visible;
     this._galaxyGroup.visible = this._galaxyVisible;
@@ -883,8 +845,6 @@ export class CosmicNeuralScene {
   setReducedMotion(reduced) {
     this.reducedMotion = !!reduced;
     if (this.reducedMotion) {
-      this._targetParallaxX = 0;
-      this._targetParallaxY = 0;
       this._velAz = 0;
       this._velPol = 0;
     }
@@ -1018,15 +978,13 @@ export class CosmicNeuralScene {
       }
     }
 
-    // 궤도 카메라 damped lerp + 미세 패럴랙스
+    // 궤도 카메라 damped lerp (마우스 패럴랙스 없음 — 드래그로만 회전)
     const k = Math.min(1, dt * 5.5);
-    this._parallaxX += (this._targetParallaxX - this._parallaxX) * Math.min(1, dt * 3.2);
-    this._parallaxY += (this._targetParallaxY - this._parallaxY) * Math.min(1, dt * 3.2);
     this._azimuth += (this._targetAzimuth - this._azimuth) * k;
     this._polar += (this._targetPolar - this._polar) * k;
     this._radius += (this._targetRadius - this._radius) * k;
-    const az = this._azimuth + this._parallaxX * 0.06;
-    const pol = clamp(this._polar - this._parallaxY * 0.03, GALAXY_CONFIG.polarMin, GALAXY_CONFIG.polarMax);
+    const az = this._azimuth;
+    const pol = clamp(this._polar, GALAXY_CONFIG.polarMin, GALAXY_CONFIG.polarMax);
     const sp = Math.sin(pol);
     this.camera.position.set(
       this._radius * sp * Math.sin(az),
@@ -1037,20 +995,6 @@ export class CosmicNeuralScene {
 
     // 빌보드 배경/글로우
     this._bgMesh.lookAt(this.camera.position);
-
-    // 커서 레이캐스트 → 은하 평면 로컬 좌표
-    const cursorTarget = (!this.reducedMotion && this._cursorActive) ? 1 : 0;
-    this._cursorStrength += (cursorTarget - this._cursorStrength) * Math.min(1, dt * 6);
-    this._galaxyUniforms.uCursorStrength.value = this._cursorStrength;
-    if (this._cursorStrength > 0.01) {
-      this._galaxyGroup.updateMatrixWorld(true);
-      this._raycaster.setFromCamera(this._cursorNDC, this.camera);
-      const hit = this._raycaster.ray.intersectPlane(this._galaxyPlane, this._tmpV);
-      if (hit) {
-        this._galaxyGroup.worldToLocal(this._tmpV);
-        this._galaxyUniforms.uCursorPos.value.copy(this._tmpV);
-      }
-    }
 
     // 팔 하이라이트 보간
     const boostK = Math.min(1, dt * 4.5);

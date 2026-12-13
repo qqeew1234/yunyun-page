@@ -389,12 +389,6 @@ function getNeuralRenderer() {
     onOrbit: (dx, dy) => { if (runtime.cosmicScene) runtime.cosmicScene.orbitBy(dx, dy); },
     onOrbitEnd: (vx, vy) => { if (runtime.cosmicScene) runtime.cosmicScene.orbitEnd(vx, vy); },
     onZoom: (deltaY) => { if (runtime.cosmicScene) runtime.cosmicScene.zoomBy(deltaY); },
-    onCursorMove: (clientX, clientY) => {
-      if (runtime.cosmicScene) runtime.cosmicScene.setCursorWindow(clientX, clientY);
-    },
-    onCursorLeave: () => {
-      if (runtime.cosmicScene) runtime.cosmicScene.setCursorActive(false);
-    },
   });
   renderer.attach();
   runtime.neuralRenderer = renderer;
@@ -1057,15 +1051,6 @@ function bindEvents() {
       refreshSelectionForFilters();
     });
   }
-
-  window.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse') return;
-    if (runtime.cosmicScene) {
-      const nx = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
-      const ny = (e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1;
-      runtime.cosmicScene.setParallaxTarget(nx, ny);
-    }
-  }, { passive: true });
 
   const stageWrap = cacheElements().neuralStageWrap;
   if (stageWrap && typeof ResizeObserver === 'function') {

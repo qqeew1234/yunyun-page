@@ -35,7 +35,6 @@ export class NeuralCanvasRenderer {
     this._onPointerLeave = () => {
       this.hoverId = null;
       this.canvas.style.cursor = 'grab';
-      if (this.cb.onCursorLeave) this.cb.onCursorLeave();
       if (this.cb.onHover) this.cb.onHover(null);
     };
     this._onPointerUp = (e) => this.handlePointerUp(e);
@@ -265,9 +264,6 @@ export class NeuralCanvasRenderer {
   handlePointerMove(e) {
     if (!this.view) return;
     const pos = this.eventPos(e);
-    if (e.pointerType === 'mouse' && this.cb.onCursorMove) {
-      this.cb.onCursorMove(e.clientX, e.clientY);
-    }
     if (this._orbiting) {
       const dx = e.clientX - this._orbitLastX;
       const dy = e.clientY - this._orbitLastY;
