@@ -54,6 +54,17 @@ describe('neural galaxy anchors', () => {
       assert.ok(a.radius >= 2.4 && a.radius <= 7.6, `축소된 앵커 반경 상한 보장: ${a.radius}`);
       assert.ok(Math.abs(a.position[1]) < 1.2, '은하 평면 근처에 머문다');
     }
+    // 인접 앵커 최소 이격 보장 (카드가 닿지 않음)
+    const list = [...anchors.values()];
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const d = Math.hypot(
+          list[i].position[0] - list[j].position[0],
+          list[i].position[2] - list[j].position[2],
+        );
+        assert.ok(d >= 3.55, `최소 이격 ${list[i].id}~${list[j].id}: ${d}`);
+      }
+    }
   });
 
   test('spiralAngle은 로그 나선(반경 증가 시 각도 회전)을 따른다', () => {
@@ -115,7 +126,7 @@ describe('differential rotation', () => {
 });
 
 describe('galaxy particle data', () => {
-  test('은하 데이터: 팔 3개만(벌지 없음), 최대 alpha 0.30, 결정적', () => {
+  test('은하 데이터: 팔 3개만(벌지 없음), 최대 alpha 0.62, 결정적', () => {
     const n = 4000;
     const a = generateGalaxyData(n, mulberry32(9));
     const b = generateGalaxyData(n, mulberry32(9));
@@ -127,7 +138,7 @@ describe('galaxy particle data', () => {
       armSet.add(a.arms[i]);
       const r = Math.hypot(a.positions[i * 3], a.positions[i * 3 + 2]);
       assert.ok(r < 13.5, `r=${r}`);
-      assert.ok(a.alphas[i] >= 0 && a.alphas[i] <= 0.3, `alpha 상한: ${a.alphas[i]}`);
+      assert.ok(a.alphas[i] >= 0 && a.alphas[i] <= 0.65, `alpha 상한: ${a.alphas[i]}`);
       assert.ok(a.sizes[i] > 0);
       if (r > 9.5) {
         outerChecked += 1;
@@ -149,14 +160,14 @@ describe('galaxy particle data', () => {
     }
   });
 
-  test('품질 감지: 데스크톱 4,000~5,000개, 모바일/저사양 2,000개', () => {
+  test('품질 감지: 데스크톱 9,000~12,000개, 모바일/저사양 4,000개', () => {
     const high = detectCosmicQuality({ width: 1440, hardwareConcurrency: 8 });
     assert.equal(high.tier, 'high');
-    assert.ok(high.galaxyCount >= 4000 && high.galaxyCount <= 5000);
+    assert.ok(high.galaxyCount >= 9000 && high.galaxyCount <= 12000);
     assert.ok(high.farStarCount >= 1200 && high.farStarCount <= 1800);
     const lowMobile = detectCosmicQuality({ width: 375, hardwareConcurrency: 8 });
     assert.equal(lowMobile.tier, 'low');
-    assert.ok(lowMobile.galaxyCount >= 1800 && lowMobile.galaxyCount <= 2200);
+    assert.ok(lowMobile.galaxyCount >= 3800 && lowMobile.galaxyCount <= 4200);
     const lowCpu = detectCosmicQuality({ width: 1280, hardwareConcurrency: 2 });
     assert.equal(lowCpu.tier, 'low');
   });

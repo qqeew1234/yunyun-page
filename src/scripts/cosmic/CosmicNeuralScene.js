@@ -127,20 +127,54 @@ export function assignGalaxyAnchors(services = []) {
       position: [Math.cos(angle) * radius, y, Math.sin(angle) * radius],
     });
   }
+  // 인접 노드 카드가 닿지 않도록 최소 이격(월드 XZ 거리)을 보장한다 (결정적 완화 반복)
+  const MIN_SEP = 3.6;
+  const list = [...anchors.values()];
+  for (let pass = 0; pass < 4; pass++) {
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i];
+        const b = list[j];
+        let dx = b.position[0] - a.position[0];
+        let dz = b.position[2] - a.position[2];
+        let dist = Math.hypot(dx, dz);
+        if (dist >= MIN_SEP) continue;
+        if (dist < 1e-4) {
+          const t = hash01(`${a.id}:${b.id}:sep`) * Math.PI * 2;
+          dx = Math.cos(t);
+          dz = Math.sin(t);
+          dist = 1;
+        }
+        const push = ((MIN_SEP - dist) / 2) / dist;
+        a.position[0] -= dx * push;
+        a.position[2] -= dz * push;
+        b.position[0] += dx * push;
+        b.position[2] += dz * push;
+        for (const e of [a, b]) {
+          const r = Math.min(10.4, Math.max(2.6, Math.hypot(e.position[0], e.position[2])));
+          const cur = Math.hypot(e.position[0], e.position[2]) || 1;
+          e.position[0] = (e.position[0] / cur) * r;
+          e.position[2] = (e.position[2] / cur) * r;
+          e.radius = r;
+          e.angle = Math.atan2(e.position[2], e.position[0]);
+        }
+      }
+    }
+  }
   return anchors;
 }
 
 /** 모바일/저사양 GPU 감지 시 입자 수를 낮춘다. */
 export function detectCosmicQuality({ width = 1024, hardwareConcurrency = 8 } = {}) {
   const low = width < 768 || hardwareConcurrency <= 4;
-  if (low) return { tier: 'low', galaxyCount: 2000, farStarCount: 900 };
-  return { tier: 'high', galaxyCount: 4500, farStarCount: 1500 };
+  if (low) return { tier: 'low', galaxyCount: 4000, farStarCount: 900 };
+  return { tier: 'high', galaxyCount: 10000, farStarCount: 1500 };
 }
 
-// Signal Coral 단색 팔레트 (#FF6363 → #B83B3B → #451418)
-const INNER_COLOR = '#FF6363';
-const MID_COLOR = '#B83B3B';
-const OUTER_COLOR = '#451418';
+// Signal Coral 밝은 팔레트 (피치 화이트 → 메인 코랄 → 딥 로즈)
+const INNER_COLOR = '#FFD6D6';
+const MID_COLOR = '#FF6B6B';
+const OUTER_COLOR = '#9E2A35';
 
 /** sRGB 0~1 값을 셰이더 선형 작업 공간 값으로 변환 (탁함 방지) */
 function toLinear(rgb) {
@@ -184,7 +218,7 @@ function galaxyColor(radius01) {
   ]);
 }
 
-/** 나선 은하 입자 데이터 (팔 3개만, 중심 벌지 없음). 최대 alpha 0.30으로 억제. */
+/** 나선 은하 입자 데이터 (팔 3개만, 중심 벌지 없음). 최대 alpha 0.62. */
 export function generateGalaxyData(count, rng = mulberry32(2026)) {
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
@@ -201,10 +235,10 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
     const x = Math.cos(th) * rr;
     const z = Math.sin(th) * rr;
     const y = (rng() + rng() - 1) * (0.16 + radius * 0.035);
-    // 외곽으로 갈수록 얇게 사라진다 (상한 0.30)
+    // 외곽으로 갈수록 얇게 사라진다 (상한 0.62)
     const r01 = Math.min(1, radius / GALAXY_CONFIG.maxRadius);
-    alphas[i] = Math.min(0.3, (0.03 + Math.pow(1 - r01, 1.2) * 0.24) * (0.7 + rng() * 0.3));
-    sizes[i] = (0.22 + Math.pow(rng(), 2) * 0.38) * (1.1 - r01 * 0.4);
+    alphas[i] = Math.min(0.62, (0.08 + Math.pow(1 - r01, 1.2) * 0.55) * (0.7 + rng() * 0.3));
+    sizes[i] = (0.3 + Math.pow(rng(), 2) * 0.52) * (1.15 - r01 * 0.4);
     positions[i * 3] = x;
     positions[i * 3 + 1] = y;
     positions[i * 3 + 2] = z;
@@ -339,7 +373,7 @@ void main() {
   vColor = aColor * (0.55 + armBoost * 0.7) * tw;
   vAlpha = aAlpha * (0.6 + armBoost * 0.45);
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-  gl_PointSize = clamp(aSize * uPixelRatio * (150.0 / -mv.z), 1.0, 2.6 * uPixelRatio);
+  gl_PointSize = clamp(aSize * uPixelRatio * (150.0 / -mv.z), 1.0, 3.4 * uPixelRatio);
   gl_Position = projectionMatrix * mv;
 }
 `;
@@ -376,9 +410,9 @@ void main() {
   float w1 = pow(0.5 + 0.5 * sin(vT * 25.13 - uTime * speed * 3.0), 3.0);
   float w2 = pow(0.5 + 0.5 * sin(vT * 25.13 + uTime * speed * 2.4 + 1.7), 3.0);
   float wave = max(w1, w2 * 0.7);
-  // 비호버: 극세사 opacity ~0.16 / 호버·선택: 최대 ~0.80
+  // 비호버: opacity ~0.32 / 호버·선택: 최대 ~0.80
   vec3 col = uColor * (1.2 + wave * 0.3 + uBoost * 1.8);
-  float alpha = (0.16 + wave * 0.02) * (1.0 + uBoost * 3.5) * uDim;
+  float alpha = (0.32 + wave * 0.03) * (1.0 + uBoost * 1.5) * uDim;
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -657,7 +691,7 @@ export class CosmicNeuralScene {
       geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       geom.setAttribute('aT', new THREE.BufferAttribute(ts, 1));
       // Signal Coral 단색 통일
-      const baseColor = new THREE.Color('#FF6363');
+      const baseColor = new THREE.Color('#FF7A7A');
       const mat = new THREE.ShaderMaterial({
         uniforms: {
           uTime: this._sharedTime,
@@ -1068,10 +1102,10 @@ export class CosmicNeuralScene {
       posArr[i * 3 + 1] = tmp.y;
       posArr[i * 3 + 2] = tmp.z;
       const fade = Math.sin(Math.min(1, Math.max(0, particle.t)) * Math.PI);
-      const gain = (0.3 + fil.boost * 2.0) * fil.dim * (0.35 + fade * 0.65);
-      colArr[i * 3] = fil.baseColor.r * gain * 1.5;
-      colArr[i * 3 + 1] = fil.baseColor.g * gain * 1.5;
-      colArr[i * 3 + 2] = fil.baseColor.b * gain * 1.5;
+      const gain = (0.55 + fil.boost * 2.0) * fil.dim * (0.35 + fade * 0.65);
+      colArr[i * 3] = fil.baseColor.r * gain * 1.9;
+      colArr[i * 3 + 1] = fil.baseColor.g * gain * 1.9;
+      colArr[i * 3 + 2] = fil.baseColor.b * gain * 1.9;
     });
     this._pulsePosAttr.needsUpdate = true;
     this._pulseColorAttr.needsUpdate = true;

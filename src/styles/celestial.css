@@ -210,7 +210,7 @@ body.cosmic-hub ::selection {
   background: transparent;
   border: none;
   padding: 4px 2px;
-  color: #9499a6;
+  color: #adb5c7;
   transition: color 0.18s ease, text-shadow 0.2s ease, transform 0.15s ease;
 }
 .footer-ghost-btn::after {
@@ -331,6 +331,15 @@ body.cosmic-hub ::selection {
   cursor: pointer;
   will-change: transform;
 }
+/* 코어 배지 뒤 은은한 코랄 방사형 글로우 (은하 중심축 강조) */
+.core-badge::before {
+  content: '';
+  position: absolute;
+  inset: -30px;
+  background: radial-gradient(circle, rgba(255, 99, 99, 0.22), rgba(255, 99, 99, 0) 70%);
+  pointer-events: none;
+  z-index: -1;
+}
 .core-badge img {
   width: 26px;
   height: 26px;
@@ -405,7 +414,7 @@ body.cosmic-hub ::selection {
   margin-bottom: 16px;
   padding: 2px 0 0;
   border: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   background: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -430,7 +439,7 @@ body.cosmic-hub ::selection {
   padding: 6px 12px 10px 0;
   border: none;
   background: transparent;
-  color: #9499a6;
+  color: #adb5c7;
   font-size: 13.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -477,7 +486,7 @@ body.cosmic-hub ::selection {
   padding: 4px 8px 7px;
   border: none;
   background: transparent;
-  color: #5a606e;
+  color: #9ca3b4;
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -499,7 +508,7 @@ body.cosmic-hub ::selection {
 }
 .hub-chip:hover,
 .hub-chip:focus-visible {
-  color: var(--ink-secondary);
+  color: #f4f4f6;
 }
 .hub-chip:hover::after {
   opacity: 0.35;
@@ -531,7 +540,10 @@ body.cosmic-hub ::selection {
   box-shadow: 0 0 6px rgba(255, 99, 99, 0.85);
 }
 #hero-sync {
-  color: #5a606e;
+  color: #9ca3b4;
+}
+#footer-line .ui-ink-muted {
+  color: #9ca3b4;
 }
 /* 보더리스 언더라인형 검색창 */
 .hub-search-input {
@@ -540,7 +552,7 @@ body.cosmic-hub ::selection {
   width: min(220px, 100%);
   padding: 6px 2px 8px;
   border: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.26);
   background: transparent;
   color: var(--ink-primary);
   font-size: 12.5px;
@@ -548,7 +560,7 @@ body.cosmic-hub ::selection {
   transition: border-bottom-color 0.15s ease;
 }
 .hub-search-input::placeholder {
-  color: var(--ink-muted);
+  color: #9ca3b4;
 }
 .hub-search-input:focus,
 .hub-search-input:focus-visible {

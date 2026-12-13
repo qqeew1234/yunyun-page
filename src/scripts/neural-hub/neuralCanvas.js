@@ -419,7 +419,7 @@ export class NeuralCanvasRenderer {
       ctx.moveTo(a.x, a.y);
       ctx.quadraticCurveTo(cp.cx, cp.cy, b.x, b.y);
       const isCoreEdge = edge.source === CORE_NODE_ID || edge.target === CORE_NODE_ID;
-      let alpha = dimmed ? 0.05 : touchesSelected ? 0.8 : 0.16 + (edge.weight ?? 0) * 0.06;
+      let alpha = dimmed ? 0.05 : touchesSelected ? 0.8 : 0.32 + (edge.weight ?? 0) * 0.08;
       if (isCoreEdge && !touchesSelected) alpha *= 0.62;
       ctx.strokeStyle = `rgba(255, 99, 99, ${alpha.toFixed(3)})`;
       ctx.lineWidth = (0.8 + (edge.weight ?? 0) * 1.7) * (touchesSelected ? 1.25 : 1);
@@ -519,7 +519,7 @@ export class NeuralCanvasRenderer {
       const px0 = p.x - cardW / 2;
       const py0 = p.y - cardH / 2;
       this.roundRectPath(px0, py0, cardW, cardH, 6 * ts);
-      ctx.fillStyle = 'rgba(10, 12, 18, 0.90)';
+      ctx.fillStyle = 'rgba(18, 21, 31, 0.92)';
       ctx.fill();
       // 테두리 (비호버 코랄 틴트, 호버/선택 시 Signal Coral 점등)
       if (emphasized) {
@@ -533,10 +533,18 @@ export class NeuralCanvasRenderer {
         ctx.restore();
       } else {
         this.roundRectPath(px0, py0, cardW, cardH, 6 * ts);
-        ctx.strokeStyle = 'rgba(255, 99, 99, 0.20)';
+        ctx.strokeStyle = 'rgba(255, 115, 115, 0.36)';
         ctx.lineWidth = 1;
         ctx.stroke();
       }
+
+      // 상단 하이라이트: 카드 상단 모서리 안에 1px 광택선
+      ctx.save();
+      this.roundRectPath(px0, py0, cardW, cardH, 6 * ts);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+      ctx.fillRect(px0, py0, cardW, Math.max(1, ts));
+      ctx.restore();
 
       // 좌측 아이콘 (22px 고정 슬롯, 과한 글로우 없음)
       const iconSize = 22 * ts;
