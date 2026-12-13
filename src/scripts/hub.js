@@ -828,9 +828,9 @@ function renderCommandResults(query) {
          rel="noopener noreferrer"
          data-service-link
          data-svc-id="${escapeHtml(svc.id)}"
-         class="cmd-result-item w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left cursor-pointer">
+         class="cmd-result-item w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[6px] text-left cursor-pointer">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-8 h-8 rounded-xl svc-icon ${escapeHtml(svc.iconClass)} flex items-center justify-center shrink-0">
+          <div class="w-8 h-8 rounded-[6px] svc-icon ${escapeHtml(svc.iconClass)} flex items-center justify-center shrink-0">
             ${svc.iconSvg}
           </div>
           <div class="min-w-0">

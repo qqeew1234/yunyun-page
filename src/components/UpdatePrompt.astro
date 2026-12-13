@@ -11,10 +11,10 @@ const enabled = !import.meta.env.DEV && Boolean(buildId);
         role="status"
         aria-live="polite"
         data-build-id={buildId}
-        class="app-update-popup hidden fixed bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 sm:w-[340px] rounded-[22px] p-4 opacity-0 translate-y-3 transition-all duration-200"
+        class="app-update-popup hidden fixed bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 sm:w-[340px] rounded-[8px] p-4 opacity-0 translate-y-3 transition-all duration-200"
       >
         <div class="flex items-start gap-3">
-          <div class="app-update-icon mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl" aria-hidden="true">
+          <div class="app-update-icon mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px]" aria-hidden="true">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
               <path d="M3 3v5h5" />
@@ -33,14 +33,14 @@ const enabled = !import.meta.env.DEV && Boolean(buildId);
               <button
                 id="app-update-reload"
                 type="button"
-                class="app-update-btn-primary inline-flex min-h-[34px] items-center justify-center rounded-xl px-3.5 text-xs font-semibold transition-opacity hover:opacity-90 cursor-pointer"
+                class="app-update-btn-primary inline-flex min-h-[34px] items-center justify-center rounded-[6px] px-3.5 text-xs font-semibold transition-opacity hover:opacity-90 cursor-pointer"
               >
                 새로고침
               </button>
               <button
                 id="app-update-dismiss"
                 type="button"
-                class="app-update-btn-secondary inline-flex min-h-[34px] items-center justify-center rounded-xl px-3 text-xs font-medium transition-colors cursor-pointer"
+                class="app-update-btn-secondary inline-flex min-h-[34px] items-center justify-center rounded-[6px] px-3 text-xs font-medium transition-colors cursor-pointer"
               >
                 나중에
               </button>
@@ -183,11 +183,11 @@ const enabled = !import.meta.env.DEV && Boolean(buildId);
     background: var(--bg-surface);
     border: 1px solid var(--border-default);
     color: var(--text-primary);
-    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
   }
   .app-update-icon {
-    background: var(--accent-soft, #ecf2ff);
-    color: var(--accent, #2563eb);
+    background: var(--accent-soft, rgba(255, 99, 99, 0.12));
+    color: var(--accent, #FF6363);
   }
   .app-update-title {
     color: var(--text-primary);
@@ -196,11 +196,11 @@ const enabled = !import.meta.env.DEV && Boolean(buildId);
     color: var(--text-secondary);
   }
   .app-update-btn-primary {
-    background: var(--accent-solid, #2563eb);
+    background: var(--accent-solid, #FF6363);
     color: #ffffff;
   }
   .app-update-btn-secondary {
-    background: var(--bg-inset, #f1f3f6);
+    background: var(--bg-inset, #10131a);
     color: var(--text-secondary);
   }
   .app-update-btn-secondary:hover {
@@ -213,12 +213,12 @@ const enabled = !import.meta.env.DEV && Boolean(buildId);
     color: var(--ink-primary);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    box-shadow: 0 20px 48px rgba(3, 6, 18, 0.55);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
   }
   body.cosmic-hub .app-update-icon {
-    background: rgba(125, 211, 252, 0.14);
-    border: 1px solid rgba(125, 211, 252, 0.3);
-    color: #7dd3fc;
+    background: rgba(255, 99, 99, 0.12);
+    border: 1px solid rgba(255, 99, 99, 0.24);
+    color: #FF8080;
   }
   body.cosmic-hub .app-update-title {
     color: var(--ink-primary);
@@ -227,17 +227,17 @@ const enabled = !import.meta.env.DEV && Boolean(buildId);
     color: var(--ink-secondary);
   }
   body.cosmic-hub .app-update-btn-primary {
-    background: var(--pill-active-bg);
-    border: 1px solid rgba(125, 211, 252, 0.35);
-    color: var(--pill-active-ink);
+    background: var(--ctrl-active-bg, #FF6363);
+    border: 1px solid rgba(255, 99, 99, 0.24);
+    color: var(--ctrl-active-ink, #ffffff);
   }
   body.cosmic-hub .app-update-btn-secondary {
-    background: var(--pill-bg);
+    background: var(--ctrl-bg, #10131a);
     border: 1px solid var(--line);
     color: var(--ink-secondary);
   }
   body.cosmic-hub .app-update-btn-secondary:hover {
-    background: var(--pill-hover);
+    background: var(--ctrl-hover, rgba(255, 99, 99, 0.12));
     border-color: var(--line-strong);
     color: var(--ink-primary);
   }

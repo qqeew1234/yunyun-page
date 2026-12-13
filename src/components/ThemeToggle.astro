@@ -71,7 +71,7 @@ const modes = [
     const isDark = mode === 'dark' || (mode === 'auto' && prefersDark);
     document.documentElement.classList.toggle('dark', isDark);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', isDark ? '#18191b' : '#f6f7f9');
+    if (meta) meta.setAttribute('content', isDark ? '#05070c' : '#05070c');
   }
 
   function syncButtons(mode: ThemeMode) {

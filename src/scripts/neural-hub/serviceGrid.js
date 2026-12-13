@@ -19,7 +19,7 @@ export function renderServiceGridHTML(services, { lang = 'ko', categoryKey = 'al
          class="svc-grid-card group">
         <div class="flex items-start justify-between gap-2.5">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-xl svc-icon ${escapeHtml(svc.iconClass || 'svc-icon--default')} flex items-center justify-center shrink-0">${svc.iconSvg || ''}</div>
+            <div class="w-10 h-10 rounded-[6px] svc-icon ${escapeHtml(svc.iconClass || 'svc-icon--default')} flex items-center justify-center shrink-0">${svc.iconSvg || ''}</div>
             <div class="min-w-0">
               <div class="text-[11px] ui-ink-muted truncate">${escapeHtml(category)}</div>
               <h3 class="text-base font-bold ui-ink tracking-tight truncate">${escapeHtml(name)}</h3>

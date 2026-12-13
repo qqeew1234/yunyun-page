@@ -148,8 +148,8 @@ export class NeuralCanvasRenderer {
     return Math.max(this.measureLabel(svc, lang) + 51, 62);
   }
 
-  /** Node Pill 크기: 좌측 아이콘 22 + 간격 7 + 텍스트 + 패딩 (기준 폰트 13px) */
-  pillMetrics(svc, lang, ts = 1) {
+  /** Node Card 크기: 좌측 아이콘 22 + 간격 7 + 텍스트 + 패딩 (기준 폰트 13px) */
+  nodeCardMetrics(svc, lang, ts = 1) {
     const textW = this.measureLabel(svc, lang);
     return { w: (10 + 22 + 7 + textW + 12) * ts, h: 34 * ts };
   }
@@ -212,7 +212,7 @@ export class NeuralCanvasRenderer {
       if (projectedNodes) {
         const svc = this._svcById.get(node.id);
         if (!svc) return;
-        const m = this.pillMetrics(svc, this.view.lang || 'ko', scale);
+        const m = this.nodeCardMetrics(svc, this.view.lang || 'ko', scale);
         if (Math.abs(px - p.x) <= m.w / 2 + 4 && Math.abs(py - p.y) <= m.h / 2 + 6 && (!best || d < best.d)) {
           best = { type: 'node', id: node.id, idx, d };
         }
@@ -419,9 +419,9 @@ export class NeuralCanvasRenderer {
       ctx.moveTo(a.x, a.y);
       ctx.quadraticCurveTo(cp.cx, cp.cy, b.x, b.y);
       const isCoreEdge = edge.source === CORE_NODE_ID || edge.target === CORE_NODE_ID;
-      let alpha = dimmed ? 0.05 : touchesSelected ? 0.5 : 0.19 + (edge.weight ?? 0) * 0.25;
+      let alpha = dimmed ? 0.05 : touchesSelected ? 0.8 : 0.16 + (edge.weight ?? 0) * 0.06;
       if (isCoreEdge && !touchesSelected) alpha *= 0.62;
-      ctx.strokeStyle = `rgba(147, 197, 253, ${alpha.toFixed(3)})`;
+      ctx.strokeStyle = `rgba(255, 99, 99, ${alpha.toFixed(3)})`;
       ctx.lineWidth = (0.8 + (edge.weight ?? 0) * 1.7) * (touchesSelected ? 1.25 : 1);
       ctx.stroke();
     }
@@ -432,14 +432,14 @@ export class NeuralCanvasRenderer {
       const pxById = new Map([...posById.entries()].map(([id, p]) => [id, { x: p.x / W, y: p.y / H }]));
       ctx.save();
       ctx.shadowBlur = 7;
-      ctx.shadowColor = 'rgba(125, 211, 252, 0.9)';
+      ctx.shadowColor = 'rgba(255, 99, 99, 0.9)';
       for (const pulse of pulses) {
         if (!isVisible(pulse.from) || !isVisible(pulse.to)) continue;
         const norm = pulsePosition(pulse, pxById);
         if (!norm) continue;
         const fade = Math.sin(Math.min(1, Math.max(0, pulse.t)) * Math.PI);
         ctx.globalAlpha = 0.35 + fade * 0.65;
-        ctx.fillStyle = '#bae6fd';
+        ctx.fillStyle = '#FF8080';
         ctx.beginPath();
         ctx.arc(norm.x * W, norm.y * H, 1.6 + (pulse.weight ?? 0) * 1.2, 0, Math.PI * 2);
         ctx.fill();
@@ -454,28 +454,31 @@ export class NeuralCanvasRenderer {
       const coreY = corePos.y;
       const coreScale = corePos.scale || 1;
       const halo = ctx.createRadialGradient(coreX, coreY, 0, coreX, coreY, CORE_RADIUS * 2.1 * coreScale);
-      halo.addColorStop(0, 'rgba(125, 211, 252, 0.20)');
-      halo.addColorStop(0.55, 'rgba(56, 189, 248, 0.07)');
-      halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      halo.addColorStop(0, 'rgba(255, 99, 99, 0.20)');
+      halo.addColorStop(0.55, 'rgba(255, 99, 99, 0.07)');
+      halo.addColorStop(1, 'rgba(255, 99, 99, 0)');
       ctx.fillStyle = halo;
       ctx.beginPath();
       ctx.arc(coreX, coreY, CORE_RADIUS * 2.1 * coreScale, 0, Math.PI * 2);
       ctx.fill();
       const coreR2 = CORE_RADIUS * coreScale;
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(coreX, coreY, coreR2, 0, Math.PI * 2);
+      this.roundRectPath(coreX - coreR2, coreY - coreR2, coreR2 * 2, coreR2 * 2, 8 * coreScale);
       ctx.clip();
+      ctx.fillStyle = 'rgba(11, 13, 18, 0.92)';
+      ctx.fillRect(coreX - coreR2, coreY - coreR2, coreR2 * 2, coreR2 * 2);
       if (coreImage && coreImage.complete && coreImage.naturalWidth > 0) {
-        ctx.drawImage(coreImage, coreX - coreR2, coreY - coreR2, coreR2 * 2, coreR2 * 2);
-      } else {
-        ctx.fillStyle = 'rgba(14, 24, 42, 0.9)';
-        ctx.fillRect(coreX - coreR2, coreY - coreR2, coreR2 * 2, coreR2 * 2);
+        const inset = coreR2 * 0.42;
+        ctx.drawImage(coreImage, coreX - inset, coreY - inset, inset * 2, inset * 2);
       }
       ctx.restore();
+      this.roundRectPath(coreX - coreR2, coreY - coreR2, coreR2 * 2, coreR2 * 2, 8 * coreScale);
+      ctx.strokeStyle = 'rgba(255, 99, 99, 0.30)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
     }
 
-    // 4) 서비스 Node Pill (다크 글래스 캡슐: 좌측 아이콘 + 우측 서비스명)
+    // 4) 서비스 Node Card (다크 직사각 카드: 좌측 아이콘 + 우측 서비스명)
     for (const node of layout.nodes) {
       const svc = this._svcById.get(node.id);
       if (!svc) continue;
@@ -486,7 +489,7 @@ export class NeuralCanvasRenderer {
       const dimmed = !isVisible(node.id);
       const tone = svc.statusTone || 'active';
       const offTone = tone === 'error' || tone === 'inactive';
-      const color = offTone ? '#64748b' : (svc.nodeColor || '#60a5fa');
+      const color = offTone ? '#5a606e' : (svc.nodeColor || '#FF6363');
       const projected = projectedNodes?.get(node.id);
       const pScale = projected?.scale || 1;
       const pAlpha = projected?.alpha || 1;
@@ -494,43 +497,43 @@ export class NeuralCanvasRenderer {
       const ts = pScale * stageScale;
       const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
       const focusAlpha = !activeId ? 1 : node.id === activeId ? 1 : connectedToSelected.has(node.id) ? 0.75 : 0.45;
-      const metrics = this.pillMetrics(svc, lang, ts);
-      const pillW = metrics.w;
-      const pillH = metrics.h;
+      const metrics = this.nodeCardMetrics(svc, lang, ts);
+      const cardW = metrics.w;
+      const cardH = metrics.h;
 
       ctx.save();
       ctx.globalAlpha = (dimmed ? 0.22 : 1) * pAlpha * focusAlpha;
 
-      // 다크 스크림: 캡슐 뒤 은하 입자를 차단해 시인성 확보
-      const scrimR = pillW * 0.62;
+      // 다크 스크림: 카드 뒤 은하 입자를 차단해 시인성 확보
+      const scrimR = cardW * 0.62;
       const scrim = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, scrimR);
-      scrim.addColorStop(0, 'rgba(3, 5, 12, 0.78)');
-      scrim.addColorStop(0.7, 'rgba(3, 5, 12, 0.35)');
-      scrim.addColorStop(1, 'rgba(3, 5, 12, 0)');
+      scrim.addColorStop(0, 'rgba(5, 7, 12, 0.78)');
+      scrim.addColorStop(0.7, 'rgba(5, 7, 12, 0.35)');
+      scrim.addColorStop(1, 'rgba(5, 7, 12, 0)');
       ctx.fillStyle = scrim;
       ctx.beginPath();
       ctx.arc(p.x, p.y, scrimR, 0, Math.PI * 2);
       ctx.fill();
 
-      // 캡슐 배경
-      const px0 = p.x - pillW / 2;
-      const py0 = p.y - pillH / 2;
-      this.roundRectPath(px0, py0, pillW, pillH, pillH / 2);
-      ctx.fillStyle = 'rgba(8, 11, 18, 0.88)';
+      // 직사각 카드 배경 (6px 마이크로 라운드)
+      const px0 = p.x - cardW / 2;
+      const py0 = p.y - cardH / 2;
+      this.roundRectPath(px0, py0, cardW, cardH, 6 * ts);
+      ctx.fillStyle = 'rgba(10, 12, 18, 0.90)';
       ctx.fill();
-      // 테두리 (호버/선택 시 아이시 블루 강조 + 미세 그림자)
+      // 테두리 (비호버 코랄 틴트, 호버/선택 시 Signal Coral 점등)
       if (emphasized) {
         ctx.save();
-        ctx.shadowColor = 'rgba(125, 211, 252, 0.45)';
+        ctx.shadowColor = 'rgba(255, 99, 99, 0.45)';
         ctx.shadowBlur = 12;
-        this.roundRectPath(px0, py0, pillW, pillH, pillH / 2);
-        ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
+        this.roundRectPath(px0, py0, cardW, cardH, 6 * ts);
+        ctx.strokeStyle = '#FF6363';
         ctx.lineWidth = 1.2;
         ctx.stroke();
         ctx.restore();
       } else {
-        this.roundRectPath(px0, py0, pillW, pillH, pillH / 2);
-        ctx.strokeStyle = 'rgba(214, 235, 253, 0.16)';
+        this.roundRectPath(px0, py0, cardW, cardH, 6 * ts);
+        ctx.strokeStyle = 'rgba(255, 99, 99, 0.20)';
         ctx.lineWidth = 1;
         ctx.stroke();
       }
@@ -546,8 +549,7 @@ export class NeuralCanvasRenderer {
         ctx.drawImage(icon.img, iconCx - dw / 2, p.y - dh / 2, dw, dh);
       } else {
         ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(iconCx, p.y, iconSize / 2, 0, Math.PI * 2);
+        this.roundRectPath(iconCx - iconSize / 2, p.y - iconSize / 2, iconSize, iconSize, 4 * ts);
         ctx.fill();
         ctx.fillStyle = 'rgba(255,255,255,0.95)';
         ctx.font = `700 ${Math.round(10 * ts)}px sans-serif`;
@@ -560,7 +562,7 @@ export class NeuralCanvasRenderer {
       ctx.font = `500 ${Math.round(13 * ts)}px "Pretendard Variable", Pretendard, sans-serif`;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = emphasized ? '#ffffff' : '#f0f4f8';
+      ctx.fillStyle = '#f4f4f6';
       ctx.fillText(label, px0 + (10 + 22 + 7) * ts, p.y + 0.5);
       ctx.restore();
     }

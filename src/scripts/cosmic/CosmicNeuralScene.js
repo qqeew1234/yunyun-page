@@ -52,7 +52,7 @@ export function hash01(str) {
 
 export function hexToRgb01(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex ?? ''));
-  if (!m) return [0.49, 0.83, 0.99];
+  if (!m) return [1, 0.39, 0.39];
   const n = parseInt(m[1], 16);
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
@@ -123,9 +123,10 @@ export function detectCosmicQuality({ width = 1024, hardwareConcurrency = 8 } = 
   return { tier: 'high', galaxyCount: 4500, farStarCount: 1500 };
 }
 
-// 2-color 스틸블루 단색 팔레트 (내부 밝은 블루 → 외곽 딥 스틸블루)
-const INNER_COLOR = '#60a5fa';
-const OUTER_COLOR = '#2779a7';
+// Signal Coral 단색 팔레트 (#FF6363 → #B83B3B → #451418)
+const INNER_COLOR = '#FF6363';
+const MID_COLOR = '#B83B3B';
+const OUTER_COLOR = '#451418';
 
 /** sRGB 0~1 값을 셰이더 선형 작업 공간 값으로 변환 (탁함 방지) */
 function toLinear(rgb) {
@@ -158,16 +159,18 @@ export function galaxyFitRadius(winW, winH, stageRect) {
 
 function galaxyColor(radius01) {
   const inner = hexToRgb01(INNER_COLOR);
+  const mid = hexToRgb01(MID_COLOR);
   const outer = hexToRgb01(OUTER_COLOR);
   const t = Math.min(1, Math.max(0, radius01));
+  const [a, b, k] = t < 0.5 ? [inner, mid, t * 2] : [mid, outer, (t - 0.5) * 2];
   return toLinear([
-    inner[0] + (outer[0] - inner[0]) * t,
-    inner[1] + (outer[1] - inner[1]) * t,
-    inner[2] + (outer[2] - inner[2]) * t,
+    a[0] + (b[0] - a[0]) * k,
+    a[1] + (b[1] - a[1]) * k,
+    a[2] + (b[2] - a[2]) * k,
   ]);
 }
 
-/** 나선 은하 입자 데이터 (팔 3개만, 중심 벌지 없음). 최대 alpha 0.32로 억제. */
+/** 나선 은하 입자 데이터 (팔 3개만, 중심 벌지 없음). 최대 alpha 0.30으로 억제. */
 export function generateGalaxyData(count, rng = mulberry32(2026)) {
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
@@ -184,9 +187,9 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
     const x = Math.cos(th) * rr;
     const z = Math.sin(th) * rr;
     const y = (rng() + rng() - 1) * (0.16 + radius * 0.035);
-    // 외곽으로 갈수록 얇게 사라진다 (상한 0.32)
+    // 외곽으로 갈수록 얇게 사라진다 (상한 0.30)
     const r01 = Math.min(1, radius / GALAXY_CONFIG.maxRadius);
-    alphas[i] = Math.min(0.32, (0.04 + Math.pow(1 - r01, 1.2) * 0.28) * (0.7 + rng() * 0.3));
+    alphas[i] = Math.min(0.3, (0.03 + Math.pow(1 - r01, 1.2) * 0.24) * (0.7 + rng() * 0.3));
     sizes[i] = (0.22 + Math.pow(rng(), 2) * 0.38) * (1.1 - r01 * 0.4);
     positions[i * 3] = x;
     positions[i * 3 + 1] = y;
@@ -207,7 +210,7 @@ export function generateFarStarData(count, rng = mulberry32(77)) {
   const colors = new Float32Array(count * 3);
   const sizes = new Float32Array(count);
   const phases = new Float32Array(count);
-  const palette = ['#ffffff', '#dbeafe', '#bae6fd', '#fde68a'];
+  const palette = ['#ffffff', '#f4f4f6', '#FF8080', '#FF6363'];
   for (let i = 0; i < count; i++) {
     const u = rng() * 2 - 1;
     const th = rng() * Math.PI * 2;
@@ -253,13 +256,13 @@ void main() {
 `;
 
 const BG_FRAGMENT = /* glsl */ `
-// 칠흑 비네팅: 중앙 #060b18 → 가장자리 #020308
+// 딥 옵시디언 비네팅: 중앙 #05070c → 가장자리 더 깊은 블랙
 varying vec2 vUv;
 void main() {
   float d = length(vUv - 0.5) * 1.45;
-  // 선형 작업 공간 값 → 화면 표시 기준 중심 #060a16 / 가장자리 #03050c 수준
-  vec3 center = vec3(0.0012, 0.0028, 0.0085);
-  vec3 edge = vec3(0.0004, 0.0007, 0.0022);
+  // 선형 작업 공간 값 (옵시디언 톤)
+  vec3 center = vec3(0.0004, 0.0006, 0.0011);
+  vec3 edge = vec3(0.0001, 0.0002, 0.0004);
   vec3 col = mix(center, edge, smoothstep(0.0, 0.95, d));
   gl_FragColor = vec4(col, 1.0);
 }
@@ -353,9 +356,9 @@ void main() {
   float w1 = pow(0.5 + 0.5 * sin(vT * 25.13 - uTime * speed * 3.0), 3.0);
   float w2 = pow(0.5 + 0.5 * sin(vT * 25.13 + uTime * speed * 2.4 + 1.7), 3.0);
   float wave = max(w1, w2 * 0.7);
-  // 비호버: 극세사 opacity ~0.14 / 호버·선택: 최대 ~0.85
+  // 비호버: 극세사 opacity ~0.16 / 호버·선택: 최대 ~0.80
   vec3 col = uColor * (1.2 + wave * 0.3 + uBoost * 1.8);
-  float alpha = (0.14 + wave * 0.03) * (1.0 + uBoost * 4.0) * uDim;
+  float alpha = (0.16 + wave * 0.02) * (1.0 + uBoost * 3.5) * uDim;
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -412,10 +415,10 @@ export class CosmicNeuralScene {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
-    renderer.setClearColor(new THREE.Color('#020308'), 1);
+    renderer.setClearColor(new THREE.Color('#05070c'), 1);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#020308');
+    this.scene.background = new THREE.Color('#05070c');
     this.camera = new THREE.PerspectiveCamera(52, 1, 0.1, 400);
     this.camera.position.set(0, 8, 24);
 
@@ -591,7 +594,7 @@ export class CosmicNeuralScene {
         radius: anchor.radius,
         local: new THREE.Vector3(anchor.position[0], anchor.position[1], anchor.position[2]),
         projected: { x: 0, y: 0, scale: 1, alpha: 1 },
-        colorHex: typeof svc?.nodeColor === 'string' ? svc.nodeColor : '#60a5fa',
+        colorHex: typeof svc?.nodeColor === 'string' ? svc.nodeColor : '#FF6363',
       };
       this._nodeEntries.set(id, entry);
       this.projectedNodes.set(id, entry.projected);
@@ -631,8 +634,8 @@ export class CosmicNeuralScene {
       const geom = new THREE.BufferGeometry();
       geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       geom.setAttribute('aT', new THREE.BufferAttribute(ts, 1));
-      // 단색 스틸블루 통일 (서비스 색상은 노드 캡슐 아이콘이 담당)
-      const baseColor = new THREE.Color('#94c5ff');
+      // Signal Coral 단색 통일
+      const baseColor = new THREE.Color('#FF6363');
       const mat = new THREE.ShaderMaterial({
         uniforms: {
           uTime: this._sharedTime,

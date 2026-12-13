@@ -63,7 +63,7 @@ const SERVICE_META: Record<
     descriptionEn:
       'Map and location search for board-certified dermatology clinics powered by HIRA public data.',
     tags: ['의료', '지도', '공공데이터', 'pwa'],
-    nodeColor: '#f97316',
+    nodeColor: '#FF6363',
     iconClass: 'svc-icon--derm',
     icon: ICONS.derm,
   },
@@ -72,7 +72,7 @@ const SERVICE_META: Record<
     descriptionEn:
       'Public knowledge archive collecting technical notes and industry news along a timeline.',
     tags: ['콘텐츠', '아카이브', '기술노트', 'rss'],
-    nodeColor: '#d97706',
+    nodeColor: '#FF6363',
     iconClass: 'svc-icon--feedlog',
     icon: ICONS.feedlog,
   },
@@ -80,7 +80,7 @@ const SERVICE_META: Record<
     categoryEn: 'Gaming · Alerts',
     descriptionEn: 'Weekly alert hub for Sunday Maple events and push notifications at a glance.',
     tags: ['게임', '알림', '메이플', 'pwa'],
-    nodeColor: '#f59e0b',
+    nodeColor: '#FF6363',
     iconClass: 'svc-icon--sunday',
     icon: ICONS.sunday,
   },
@@ -89,7 +89,7 @@ const SERVICE_META: Record<
     descriptionEn:
       'Directory comparing verified low-cost AI routers and value AI models against primary official sources.',
     tags: ['ai', '가격비교', '가성비', '라우터', '모델'],
-    nodeColor: '#38bdf8',
+    nodeColor: '#FF6363',
     iconClass: 'svc-icon--default',
     icon: ICONS.ai,
   },
@@ -97,7 +97,7 @@ const SERVICE_META: Record<
     categoryEn: 'Gaming · Patch Notes',
     descriptionEn: 'Summaries of key changes and rewards from MapleStory update patch notes.',
     tags: ['게임', '메이플스토리', '패치노트', '업데이트'],
-    nodeColor: '#a78bfa',
+    nodeColor: '#FF6363',
     iconClass: 'svc-icon--default',
     icon: ICONS.feedlog,
   },
@@ -106,7 +106,7 @@ const SERVICE_META: Record<
     descriptionEn:
       'Instant USD ETF allocation and bond hold-vs-switch calculator grounded in the latest FOMC Dot Plot and US Treasury yields.',
     tags: ['금융', 'etf', '채권', '포트폴리오'],
-    nodeColor: '#34d399',
+    nodeColor: '#FF6363',
     iconClass: 'svc-icon--default',
     icon: ICONS.ai,
   },
@@ -115,7 +115,7 @@ const SERVICE_META: Record<
     descriptionEn:
       'Compares official Apple device specifications with verified measured values — never filling unconfirmed values with zeros or guesses.',
     tags: ['it', '기기', '스펙', 'apple', '공식사양'],
-    nodeColor: '#fbbf24',
+    nodeColor: '#FF6363',
     iconClass: 'svc-icon--default',
     icon: ICONS.ai,
   },
@@ -124,7 +124,7 @@ const SERVICE_META: Record<
     descriptionEn:
       'Signal-first tracker for official AI releases, SDK updates, and industry signals from OpenAI, Anthropic, Google, Cursor, Ollama, and more.',
     tags: ['ai', '릴리즈', 'sdk', '트래커'],
-    nodeColor: '#22d3ee',
+    nodeColor: '#FF6363',
     iconClass: 'svc-icon--default',
     icon: ICONS.ai,
   },
@@ -133,7 +133,7 @@ const SERVICE_META: Record<
     descriptionEn:
       'Interactive web experience where the sky and atmosphere move with your local time, sun altitude, and weather.',
     tags: ['생활', '날씨', '하늘', '실시간'],
-    nodeColor: '#60a5fa',
+    nodeColor: '#FF6363',
     iconClass: 'svc-icon--default',
     icon: ICONS.ai,
   },
@@ -142,7 +142,7 @@ const SERVICE_META: Record<
     descriptionEn:
       'Tracks 7 global developed-market value ETFs across 23 MSCI World markets with prices, filings, news, and AI research.',
     tags: ['금융', 'etf', '밸류', '투자', 'msci'],
-    nodeColor: '#f472b6',
+    nodeColor: '#FF6363',
     iconClass: 'svc-icon--default',
     icon: ICONS.ai,
   },
@@ -226,8 +226,8 @@ const bizData = {
   description="윤윤이 직접 만들고 운영하는 웹 서비스와 앱을 우주적 뉴럴 허브 yunyun.page에서 한눈에 확인하고 실행하세요."
   chrome={false}
   themeInit={false}
-  themeColor="#020308"
-  bodyClass="cosmic-hub font-sans antialiased min-h-screen overflow-hidden transition-colors duration-500 selection:bg-blue-500/25"
+  themeColor="#05070c"
+  bodyClass="cosmic-hub font-sans antialiased min-h-screen overflow-hidden transition-colors duration-500 selection:bg-[#FF6363]/30"
 >
   <Fragment slot="head">
     <!-- 첫 페인트 전에 저장된 언어로 탭 제목/문서 언어를 맞춰 한국어 제목이 깜빡이지 않게 함 -->
@@ -278,11 +278,7 @@ const bizData = {
 
           <!-- 우주 뉴럴 상태 배지 -->
           <div id="neural-status-badge" class="neural-status-badge inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-            <span id="neural-status-pulse" class="pulse-bars" data-tone="live" aria-hidden="true">
-              <span class="pulse-bar"></span>
-              <span class="pulse-bar"></span>
-              <span class="pulse-bar"></span>
-            </span>
+            <span id="neural-status-pulse" class="live-dot" data-tone="live" aria-hidden="true"></span>
             <span id="neural-status-text" class="font-mono text-[9px] sm:text-[11px] tracking-[0.03em] sm:tracking-[0.08em]">{services.length} NODES ONLINE</span><span class="hidden sm:inline font-mono text-[11px] tracking-[0.08em]"> · NEURAL SYNC</span>
           </div>
 
@@ -392,7 +388,7 @@ const bizData = {
               >
                 <div class="flex items-start justify-between gap-2.5">
                   <div class="flex items-center gap-3 min-w-0">
-                    <div class:list={['w-10 h-10 rounded-xl svc-icon flex items-center justify-center shrink-0', svc.iconClass]} set:html={svc.iconSvg} />
+                    <div class:list={['w-10 h-10 rounded-[6px] svc-icon flex items-center justify-center shrink-0', svc.iconClass]} set:html={svc.iconSvg} />
                     <div class="min-w-0">
                       <div class="text-[11px] ui-ink-muted truncate">{svc.category.ko}</div>
                       <h3 class="text-base font-bold ui-ink tracking-tight truncate">{svc.name.ko}</h3>
@@ -447,7 +443,7 @@ const bizData = {
       >
         <div class="w-full max-w-2xl mx-auto flex flex-col">
           <div class="cmd-input-row flex items-center gap-3.5 pb-3.5">
-            <svg class="w-5 h-5 text-[#7dd3fc] shrink-0 opacity-90" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+            <svg class="w-5 h-5 text-[#FF6363] shrink-0 opacity-90" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
             </svg>
             <input
@@ -490,8 +486,8 @@ const bizData = {
 
   <!-- 알림 토스트 -->
   <div id="toast" role="status" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
-    <div class="ui-surface-strong px-4 py-2 rounded-full text-xs font-medium ui-ink flex items-center gap-2 whitespace-nowrap">
-      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+    <div class="ui-surface-strong px-4 py-2 rounded-[6px] text-xs font-medium ui-ink flex items-center gap-2 whitespace-nowrap">
+      <span class="live-dot" aria-hidden="true"></span>
       <span id="toast-message">알림</span>
     </div>
   </div>

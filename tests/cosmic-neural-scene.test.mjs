@@ -89,7 +89,7 @@ describe('neural galaxy anchors', () => {
 });
 
 describe('galaxy particle data', () => {
-  test('은하 데이터: 팔 3개만(벌지 없음), 최대 alpha 0.32, 결정적', () => {
+  test('은하 데이터: 팔 3개만(벌지 없음), 최대 alpha 0.30, 결정적', () => {
     const n = 4000;
     const a = generateGalaxyData(n, mulberry32(9));
     const b = generateGalaxyData(n, mulberry32(9));
@@ -101,7 +101,7 @@ describe('galaxy particle data', () => {
       armSet.add(a.arms[i]);
       const r = Math.hypot(a.positions[i * 3], a.positions[i * 3 + 2]);
       assert.ok(r < 13.5, `r=${r}`);
-      assert.ok(a.alphas[i] >= 0 && a.alphas[i] <= 0.32, `alpha 상한: ${a.alphas[i]}`);
+      assert.ok(a.alphas[i] >= 0 && a.alphas[i] <= 0.3, `alpha 상한: ${a.alphas[i]}`);
       assert.ok(a.sizes[i] > 0);
       if (r > 9.5) {
         outerChecked += 1;
