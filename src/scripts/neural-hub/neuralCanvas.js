@@ -192,7 +192,8 @@ export class NeuralCanvasRenderer {
     layout.nodes.forEach((node, idx) => {
       if (visibleIds && !visibleIds.has(node.id)) return;
       const p = this.toPx(node);
-      const scale = projectedNodes?.get(node.id)?.scale || 1;
+      const stageScale = projectedNodes ? Math.min(1, Math.max(0.72, this.cssW / 1100)) : 1;
+      const scale = (projectedNodes?.get(node.id)?.scale || 1) * stageScale;
       const d = Math.hypot(px - p.x, py - p.y);
       if (d <= NODE_HIT_RADIUS * scale && (!best || d < best.d)) best = { type: 'node', id: node.id, idx, d };
     });
@@ -470,13 +471,14 @@ export class NeuralCanvasRenderer {
       const projected = projectedNodes?.get(node.id);
       const pScale = projected?.scale || 1;
       const pAlpha = projected?.alpha || 1;
-      const coreR = (selected ? 19 : hovered ? 17 : 15) * pScale;
+      const stageScale = projectedNodes ? Math.min(1, Math.max(0.72, W / 1100)) : 1;
+      const coreR = (selected ? 19 : hovered ? 17 : 15) * pScale * stageScale;
 
       ctx.save();
       ctx.globalAlpha = (dimmed ? 0.22 : 1) * pAlpha;
 
       // 바깥 글로우
-      const glowR = (emphasized ? 38 : 30) * pScale;
+      const glowR = (emphasized ? 38 : 30) * pScale * stageScale;
       const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glowR);
       glow.addColorStop(0, hexToRgba(color, emphasized ? 0.55 : 0.38));
       glow.addColorStop(1, hexToRgba(color, 0));
@@ -521,8 +523,8 @@ export class NeuralCanvasRenderer {
 
       // 라벨: 활성 링과 닿지 않도록 충분히 아래에 배치 (얇은 어두운 halo로 대비 확보)
       const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
-      const labelY = p.y + 34 * pScale;
-      ctx.font = pScale !== 1 ? `600 ${Math.round(12 * pScale)}px "Pretendard Variable", Pretendard, sans-serif` : LABEL_FONT;
+      const labelY = p.y + 34 * pScale * stageScale;
+      ctx.font = (pScale * stageScale) !== 1 ? `600 ${Math.round(12 * pScale * stageScale)}px "Pretendard Variable", Pretendard, sans-serif` : LABEL_FONT;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.lineJoin = 'round';

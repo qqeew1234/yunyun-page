@@ -132,6 +132,11 @@ function toLinear(rgb) {
   return [Math.pow(rgb[0], 2.2), Math.pow(rgb[1], 2.2), Math.pow(rgb[2], 2.2)];
 }
 
+/** 종횡비별 초기 극각: 세로 화면에서는 원반을 더 열어 노드 겹침을 줄인다 */
+export function initialPolarForAspect(aspect) {
+  return aspect < 0.7 ? THREE.MathUtils.degToRad(52) : GALAXY_CONFIG.initialPolar;
+}
+
 /**
  * 기본 카메라 거리: 노드 성단(최대 반경 ~7.4)+라벨이 스테이지 안전 영역에
  * 항상 들어가도록 스테이지 높이/너비 기준으로 핏 거리를 구한다.
@@ -143,7 +148,7 @@ export function galaxyFitRadius(winW, winH, stageRect) {
     return clamp(Math.max(17, 20 / aspect), 17, 52);
   }
   const nodeR = 7.4;
-  const cosPol = Math.cos(GALAXY_CONFIG.initialPolar);
+  const cosPol = Math.cos(initialPolarForAspect(aspect));
   const stageHFrac = stageRect.height / winH;
   const stageWFrac = stageRect.width / winW;
   const fitH = (2 * nodeR * cosPol) / (0.72 * stageHFrac * 2 * tanV);
@@ -472,7 +477,9 @@ export class CosmicNeuralScene {
 
     // 궤도 카메라 상태
     this._azimuth = -0.7;
-    this._polar = GALAXY_CONFIG.initialPolar;
+    this._polar = initialPolarForAspect(
+      (typeof window !== 'undefined' ? window.innerWidth : 1024) / Math.max(typeof window !== 'undefined' ? window.innerHeight : 768, 1),
+    );
     this._targetAzimuth = this._azimuth;
     this._targetPolar = this._polar;
     this._radius = 26;

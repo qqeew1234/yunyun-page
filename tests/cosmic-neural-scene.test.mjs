@@ -8,6 +8,7 @@ import {
   generateFarStarData,
   generateGalaxyData,
   hash01,
+  initialPolarForAspect,
   mulberry32,
   spiralAngle,
 } from '../src/scripts/cosmic/CosmicNeuralScene.js';
@@ -64,6 +65,9 @@ describe('neural galaxy anchors', () => {
     // 첫 화면 극각은 62~68° (뚜렷한 3D 타원 원근감)
     const initDeg = (GALAXY_CONFIG.initialPolar * 180) / Math.PI;
     assert.ok(initDeg >= 62 && initDeg <= 68, `initialPolar=${initDeg}`);
+    // 세로 화면에서는 원반을 더 열어 노드 겹침을 줄인다
+    assert.ok(Math.abs((initialPolarForAspect(0.46) * 180) / Math.PI - 52) < 1);
+    assert.ok(Math.abs((initialPolarForAspect(1.6) * 180) / Math.PI - initDeg) < 1);
   });
 
   test('galaxyFitRadius: 스테이지 안전 영역에 노드가 들어가도록 거리를 잡는다', () => {
