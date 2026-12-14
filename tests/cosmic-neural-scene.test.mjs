@@ -89,7 +89,7 @@ describe('neural galaxy anchors', () => {
 
   test('galaxyFitRadius: 스테이지 안전 영역에 노드가 들어가도록 거리를 잡는다', () => {
     const desktop = galaxyFitRadius(1000, 700, { left: 24, top: 270, width: 952, height: 386 });
-    assert.ok(desktop >= 14 && desktop <= 25, `desktop=${desktop}`);
+    assert.ok(desktop >= 19.5 && desktop <= 29, `desktop=${desktop}`);
     const mobile = galaxyFitRadius(390, 844, { left: 16, top: 424, width: 358, height: 327 });
     assert.ok(mobile > desktop, `mobile(${mobile}) > desktop(${desktop})`);
     assert.ok(mobile >= 32 && mobile <= 55);

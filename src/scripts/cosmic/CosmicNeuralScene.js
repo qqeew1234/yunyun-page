@@ -226,9 +226,9 @@ export function galaxyFitRadius(winW, winH, stageRect) {
   const cosPol = Math.cos(initialPolarForAspect(aspect));
   const stageHFrac = stageRect.height / winH;
   const stageWFrac = stageRect.width / winW;
-  const fitH = (2 * nodeR * cosPol) / (0.72 * stageHFrac * 2 * tanV);
-  const fitW = (2 * nodeR) / (0.86 * stageWFrac * 2 * tanV * aspect);
-  return clamp(Math.max(fitH, fitW), 14, 55);
+  const fitH = (2 * nodeR * cosPol) / (0.62 * stageHFrac * 2 * tanV);
+  const fitW = (2 * nodeR) / (0.84 * stageWFrac * 2 * tanV * aspect);
+  return clamp(Math.max(fitH, fitW), 19.5, 55);
 }
 
 function nebulaColor(radius01) {
@@ -1252,9 +1252,9 @@ export class CosmicNeuralScene {
       ? { left: stageRect.left || 0, top: stageRect.top || 0, width: stageRect.width, height: stageRect.height }
       : null;
     this.camera.aspect = winW / winH;
-    // 은하 중심(원점)이 스테이지 중앙보다 약간 위에 오도록 뷰 오프셋 적용 (하단 라벨 여유 확보)
+    // 은하 중심(원점)이 스테이지 중앙보다 약간 위에 오도록 뷰 오프셋 적용 (전경 하단 노드 잘림 방지)
     if (this._stageRect) {
-      const dy = (this._stageRect.top + this._stageRect.height / 2 - this._stageRect.height * 0.055) - winH / 2;
+      const dy = (this._stageRect.top + this._stageRect.height / 2 - this._stageRect.height * 0.085) - winH / 2;
       const dx = (this._stageRect.left + this._stageRect.width / 2) - winW / 2;
       this.camera.setViewOffset(winW, winH, dx, -dy, winW, winH);
     } else {

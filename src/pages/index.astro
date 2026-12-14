@@ -319,27 +319,12 @@ const bizData = {
     <!-- 중앙 메인 프레임 (상단·하단 독 사이 전체 영역) -->
     <div id="main-frame" class="relative z-10 w-full flex-1 min-h-0 flex flex-col">
       <!-- 중앙 콘텐츠 영역 -->
-      <div id="main-stage-content" data-blurred="false" class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-6 sm:pb-8 flex-1 min-h-0 flex flex-col justify-between">
-      <!-- 히어로 섹션 -->
-      <section class="hero-readable flex flex-col sm:flex-row sm:items-end justify-between gap-4 shrink-0">
-        <div class="max-w-xl">
-          <p id="hero-eyebrow" class="font-mono text-[11px] uppercase tracking-[0.16em] ui-ink-muted">SERVICE HUB</p>
-          <h1 id="hero-title" class="mt-2 text-[clamp(1.75rem,3.6vw,2.35rem)] font-bold tracking-tight ui-ink leading-tight">윤윤의 웹 서비스와 앱</h1>
-          <p id="hero-desc" class="mt-2.5 text-sm sm:text-base ui-ink-sub leading-relaxed">
-            윤윤이 직접 만들고 운영하는 서비스를 <span class="font-mono ui-ink font-medium">yunyun.page</span>에서 한눈에 확인하고 실행하세요.
-          </p>
-        </div>
-
-        <div class="flex flex-col items-start sm:items-end gap-1 whitespace-nowrap shrink-0 pb-1">
-          <div id="hero-status-line" class="inline-flex items-center gap-1.5 text-xs">
-            <span id="hero-count" class="ui-ink-sub"><span>{services.length}개 서비스</span></span>
-          </div>
-          <div id="hero-sync" class="text-[11px] ui-ink-sub">동기화 {syncShortLabel} · 매일 00:00</div>
-        </div>
-      </section>
+      <div id="main-stage-content" data-blurred="false" class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 pt-1 sm:pt-2 pb-2.5 sm:pb-3 flex-1 min-h-0 flex flex-col">
+      <!-- SEO·접근성용 숨김 제목 -->
+      <h1 id="hero-title" class="sr-only">윤윤의 웹 서비스와 앱</h1>
 
       <!-- 뉴럴 은하수 서비스 허브: 뷰 토글·캔버스·인스펙터·그리드 폴백 -->
-      <section id="neural-hub-section" class="my-3 flex-1 min-h-0 flex flex-col" aria-label="서비스 뉴럴 은하">
+      <section id="neural-hub-section" class="mt-0 mb-1.5 flex-1 min-h-0 flex flex-col" aria-label="서비스 뉴럴 은하">
         <div class="hub-toolbar hero-readable shrink-0">
           <div class="inline-flex items-center gap-1 shrink-0" role="group" aria-label="보기 모드" id="hub-view-toggle">
             <button type="button" data-view-mode="galaxy" aria-pressed="true" class="hub-view-btn hub-view-on">뉴럴 은하</button>
@@ -431,6 +416,13 @@ const bizData = {
           )
         }
       </section>
+
+      <!-- 은하 스테이지 우측 하단 1줄 메타 정보 (서비스 수 · 동기화 시각) -->
+      <div id="hero-status-line" class="hub-bottom-meta shrink-0 flex items-center justify-end gap-2 whitespace-nowrap text-[11px] font-mono">
+        <span id="hero-count"><span>{services.length}개 서비스</span></span>
+        <span aria-hidden="true" class="opacity-40">·</span>
+        <span id="hero-sync">동기화 {syncShortLabel} · 매일 00:00</span>
+      </div>
       </div>
 
       <!-- 메인 프레임 전체 보더리스 검색 오버레이 (상단·하단 바 제외) -->

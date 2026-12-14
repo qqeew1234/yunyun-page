@@ -549,20 +549,16 @@ body.cosmic-hub ::selection {
   opacity: 1;
   transform: translateX(-50%) scaleX(1);
 }
-#hero-count {
-  color: var(--ink-primary);
-  font-weight: 600;
-}
 #hero-status-line {
-  color: #9499a6;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+  color: #7b8394;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
 }
-#hero-status-line .pulse-bar {
-  background: #FF8080;
-  box-shadow: 0 0 6px rgba(255, 99, 99, 0.85);
+#hero-count {
+  color: #a8b0c0;
+  font-weight: 500;
 }
 #hero-sync {
-  color: #9ca3b4;
+  color: #7b8394;
 }
 #footer-line .ui-ink-muted {
   color: #9ca3b4;
@@ -740,43 +736,25 @@ html:has(.hub-shell) {
 }
 @media (max-height: 720px) {
   #main-stage-content {
-    padding-top: 16px;
-    padding-bottom: 16px;
-  }
-  #neural-hub-section {
-    margin-top: 12px;
-    margin-bottom: 12px;
+    padding-top: 4px;
+    padding-bottom: 8px;
   }
   .hub-toolbar {
-    margin-bottom: 12px;
-  }
-  #hero-title {
-    font-size: clamp(1.4rem, 3vw, 1.9rem);
+    margin-bottom: 10px;
   }
 }
 @media (max-height: 640px) {
-  #hero-desc {
-    display: none;
-  }
-  #hero-eyebrow {
-    display: none;
-  }
   #top-nav-header > div {
     padding-top: 8px;
     padding-bottom: 8px;
   }
   #top-nav-header .hub-ghost-btn {
-    height: 40px;
-    min-height: 40px;
+    height: 36px;
+    min-height: 36px;
   }
   footer > div {
     padding-top: 8px;
     padding-bottom: 8px;
-  }
-}
-@media (max-height: 480px) {
-  #main-stage-content > .hero-readable > div:first-child {
-    display: none;
   }
 }
 
