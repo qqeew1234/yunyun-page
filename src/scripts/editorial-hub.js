@@ -317,6 +317,17 @@ function renderAll() {
   renderServiceList();
 }
 
+function cacheBustIconUrl(url, bustToken) {
+  if (!url || !bustToken) return url;
+  try {
+    const parsed = new URL(url, window.location.origin);
+    parsed.searchParams.set('_v', String(bustToken));
+    return parsed.href;
+  } catch {
+    return url;
+  }
+}
+
 /* --- Live Sync --- */
 async function refreshServices() {
   if (state.syncing) return;
@@ -327,7 +338,8 @@ async function refreshServices() {
   showToast(t.syncing);
 
   try {
-    const res = await fetch('/projects.json', { cache: 'no-store' });
+    const bust = Date.now();
+    const res = await fetch(`/projects.json?_v=${bust}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (!Array.isArray(data.projects)) throw new Error('Invalid payload');
@@ -339,6 +351,7 @@ async function refreshServices() {
       const resolved = resolveServiceStatus(p.status);
       const name = resolveLocalizedPair(p.name, id);
       const category = { ko: p.category, en: prev?.category?.en ?? p.category };
+      const rawIcon = typeof p.icon === 'string' ? p.icon : prev?.iconUrl || '';
       return ensureNeuralFields({
         id,
         name,
@@ -352,7 +365,7 @@ async function refreshServices() {
         url: p.url,
         platforms: Array.isArray(p.platforms) ? p.platforms : ['Web'],
         iconSvg: prev?.iconSvg || '',
-        iconUrl: typeof p.icon === 'string' ? p.icon : prev?.iconUrl || '',
+        iconUrl: cacheBustIconUrl(rawIcon, bust),
       });
     });
 

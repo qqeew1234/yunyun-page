@@ -4,8 +4,8 @@
     "name": "윤윤",
     "url": "https://yunyun.page"
   },
-  "updatedAt": "2026-12-12T15:54:52.139Z",
-  "source": "registry-offline",
+  "updatedAt": "2026-12-14T11:30:41.130Z",
+  "source": "registry-fallback",
   "projects": [
     {
       "id": "derm",
@@ -22,7 +22,7 @@
         "PWA"
       ],
       "status": "live",
-      "icon": "https://derm.yunyun.page/app-icon.png",
+      "icon": "https://derm.yunyun.page/app-icon-light.png",
       "order": 1,
       "tags": [
         "의료",
@@ -78,7 +78,7 @@
         "PWA"
       ],
       "status": "live",
-      "icon": "https://sundaynotification.yunyun.page/favicon.png",
+      "icon": "https://sundaynotification.yunyun.page/favicon.svg",
       "order": 3,
       "tags": [
         "게임",
@@ -215,7 +215,7 @@
         "Web"
       ],
       "status": "live",
-      "icon": "https://pulse.yunyun.page/pulse.svg?v=6",
+      "icon": "https://pulse.yunyun.page/pulse.svg?v=7",
       "order": 9,
       "tags": [
         "ai",
@@ -242,7 +242,7 @@
         "Web"
       ],
       "status": "live",
-      "icon": "https://tempus.yunyun.page/tempus-logo.png",
+      "icon": "https://tempus.yunyun.page/favicon.svg",
       "order": 10,
       "tags": [
         "생활",

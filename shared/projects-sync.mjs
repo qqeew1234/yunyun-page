@@ -176,10 +176,15 @@ export async function buildProjectsPayload(options) {
   const projects = [];
   const seenIds = new Set();
 
-  // override가 있는 항목은 네트워크 조회 없이 즉시 확정하고, 나머지는 병렬로 조회한다.
-  const pendingMeta = [];
-  for (const [id, hostname] of discoveredSubdomains.entries()) {
+  // 모든 발견된 서브도메인의 메타(파비콘 등)를 병렬 조회해 최신 파비콘을 반영한다.
+  const discoveredEntries = [...discoveredSubdomains.entries()];
+  const liveMetas = await Promise.all(
+    discoveredEntries.map(([, hostname]) => fetchMeta?.(hostname) ?? {})
+  );
+
+  discoveredEntries.forEach(([id, hostname], index) => {
     const override = overrides[id];
+    const liveMeta = liveMetas[index] ?? {};
     if (override) {
       const shortName = normalizeLocalizedShortName(override.shortName);
       projects.push({
@@ -191,20 +196,15 @@ export async function buildProjectsPayload(options) {
         category: override.category ?? '웹 서비스',
         platforms: override.platforms && override.platforms.length > 0 ? override.platforms : ['Web'],
         status: override.status ?? 'live',
-        icon: override.icon ?? `https://${hostname}/favicon.ico`,
+        icon: liveMeta.icon || override.icon || `https://${hostname}/favicon.ico`,
         order: typeof override.order === 'number' ? override.order : 50,
         ...(Array.isArray(override.tags) ? { tags: override.tags } : {}),
         ...(shortName ? { shortName } : {}),
       });
       seenIds.add(id);
-      continue;
+      return;
     }
-    pendingMeta.push({ id, hostname });
-  }
 
-  const liveMetas = await Promise.all(pendingMeta.map((entry) => fetchMeta?.(entry.hostname) ?? {}));
-  pendingMeta.forEach(({ id, hostname }, index) => {
-    const liveMeta = liveMetas[index] ?? {};
     projects.push({
       id,
       name: normalizeLocalizedName(liveMeta.title, id),

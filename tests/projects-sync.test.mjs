@@ -106,6 +106,32 @@ describe('buildProjectsPayload', () => {
     assert.equal('shortName' in plain.projects[0], false);
   });
 
+  test('override가 있어도 liveMeta.icon이 있으면 최신 파비콘을 우선 사용한다', async () => {
+    const registry = {
+      ...baseRegistry,
+      overrides: {
+        svc: {
+          name: { ko: '공식 이름', en: 'Official Name' },
+          icon: 'https://svc.yunyun.page/old-icon.png',
+          order: 1,
+        },
+      },
+    };
+    const withLiveIcon = await buildProjectsPayload({
+      dnsRecords: [{ type: 'A', name: 'svc.yunyun.page', content: '1.1.1.1' }],
+      registry,
+      metaFetcher: async () => ({ icon: 'https://svc.yunyun.page/new-favicon.svg' }),
+    });
+    assert.equal(withLiveIcon.projects[0].icon, 'https://svc.yunyun.page/new-favicon.svg');
+
+    const fallbackIcon = await buildProjectsPayload({
+      dnsRecords: [{ type: 'A', name: 'svc.yunyun.page', content: '1.1.1.1' }],
+      registry,
+      metaFetcher: async () => ({}),
+    });
+    assert.equal(fallbackIcon.projects[0].icon, 'https://svc.yunyun.page/old-icon.png');
+  });
+
   test('override가 없으면 주입된 metaFetcher 결과를 사용한다', async () => {
     const payload = await buildProjectsPayload({
       dnsRecords: [{ type: 'A', name: 'svc.yunyun.page', content: '1.1.1.1' }],
