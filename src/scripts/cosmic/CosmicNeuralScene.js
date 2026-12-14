@@ -963,6 +963,7 @@ export class CosmicNeuralScene {
     this._targetPolar = this._polar;
     this._radius = 26;
     this._targetRadius = 26;
+    this._fitRadius = 26;
     this._lookTarget = new THREE.Vector3(0, 0, 0);
     this._targetLookTarget = new THREE.Vector3(0, 0, 0);
     this._preHoverLookTarget = new THREE.Vector3(0, 0, 0);
@@ -1693,7 +1694,8 @@ export class CosmicNeuralScene {
     tmp.set(0, 0, 0);
     const coreDist = camPos.distanceTo(tmp);
     this._projectToStage(tmp, this.coreScreen);
-    this.coreScreen.scale = clamp(this._radius / Math.max(coreDist, 0.001), 0.7, 1.3);
+    // 기준 핏 거리(_fitRadius) 대비 실제 카메라 거리로 투영 스케일 계산 → 휠 줌·호버 줌에 비례해 확대·축소
+    this.coreScreen.scale = clamp(this._fitRadius / Math.max(coreDist, 0.001), 0.45, 2.4);
     this.coreScreen.alpha = 1;
 
     for (const entry of this._nodeEntries.values()) {
@@ -1740,10 +1742,11 @@ export class CosmicNeuralScene {
     this.renderer.setSize(winW, winH, false);
     this.composer.setSize(winW, winH);
     this._sharedPixelRatio.value = this.renderer.getPixelRatio();
+    const fitD = this._defaultRadius(winW, winH);
+    this._fitRadius = fitD;
     if (!this._userZoomed) {
-      const d = this._defaultRadius(winW, winH);
-      this._targetRadius = d;
-      this._radius = d;
+      this._targetRadius = fitD;
+      this._radius = fitD;
     }
     this._galaxyGroup.updateMatrixWorld(true);
     this._updateProjections();

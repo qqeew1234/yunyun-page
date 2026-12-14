@@ -339,8 +339,8 @@ body.cosmic-hub ::selection {
   left: 0;
   top: 0;
   z-index: 2;
-  width: 48px;
-  height: 48px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   border: none;
   background: transparent;
@@ -357,18 +357,18 @@ body.cosmic-hub ::selection {
 .core-badge::before {
   content: '';
   position: absolute;
-  inset: -26px;
+  inset: -24px;
   border-radius: 50%;
   background:
-    radial-gradient(circle, rgba(5, 7, 12, 0.94) 0%, rgba(5, 7, 12, 0.88) 44%, rgba(255, 130, 120, 0.14) 60%, rgba(255, 99, 99, 0) 76%);
+    radial-gradient(circle, rgba(5, 7, 12, 0.94) 0%, rgba(5, 7, 12, 0.88) 46%, rgba(255, 130, 120, 0.14) 62%, rgba(255, 99, 99, 0) 78%);
   pointer-events: none;
   z-index: -1;
 }
 .core-badge img {
-  width: 34px;
-  height: 34px;
+  width: 46px;
+  height: 46px;
   pointer-events: none;
-  filter: drop-shadow(0 0 10px rgba(255, 99, 99, 0.45));
+  filter: drop-shadow(0 0 12px rgba(255, 99, 99, 0.45));
   transition: transform 0.2s ease, filter 0.2s ease;
 }
 .core-badge:hover img,
