@@ -264,13 +264,22 @@ async function copyEmail(email) {
 
 function updateNeuralStatusBadge() {
   const pack = t();
+  const badgeEl = document.getElementById('neural-status-badge');
   const statusText = document.getElementById('neural-status-text');
+  const statusSync = document.getElementById('neural-status-sync');
   const statusPulse = document.getElementById('neural-status-pulse');
   const count = typeof runtime.observedServiceCount === 'number'
     ? runtime.observedServiceCount
     : SERVICES.length;
   if (statusText) {
     statusText.textContent = pack.neuralStatus(count);
+  }
+  const syncShort = formatSyncShort(BIZ.updatedLabel);
+  if (statusSync) {
+    statusSync.textContent = syncShort ? ` · SYNC ${syncShort}` : ' · NEURAL SYNC';
+  }
+  if (badgeEl) {
+    badgeEl.title = typeof pack.syncInfo === 'function' ? pack.syncInfo() : String(pack.syncInfo || '');
   }
   if (statusPulse) {
     statusPulse.dataset.tone = 'live';

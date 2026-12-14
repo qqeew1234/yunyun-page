@@ -276,10 +276,10 @@ const bizData = {
 
         <div class="flex flex-wrap items-center justify-end min-w-0 flex-1 gap-4 sm:gap-6">
 
-          <!-- 우주 뉴럴 상태 배지 (완전 보더리스) -->
-          <div id="neural-status-badge" class="neural-status-badge inline-flex items-center gap-2 shrink-0 whitespace-nowrap">
+          <!-- 우주 뉴럴 상태 배지 (완전 보더리스 · 실제 동기화 시각 통합) -->
+          <div id="neural-status-badge" class="neural-status-badge inline-flex items-center gap-2 shrink-0 whitespace-nowrap" title={`매일 00:00 자동 동기화 · ${updatedLabel}`}>
             <span id="neural-status-pulse" class="live-dot" data-tone="live" aria-hidden="true"></span>
-            <span id="neural-status-text" class="font-mono text-[10px] sm:text-[11px] tracking-[0.04em] sm:tracking-[0.08em]">{services.length} NODES ONLINE</span><span class="hidden sm:inline font-mono text-[11px] tracking-[0.08em]"> · NEURAL SYNC</span>
+            <span id="neural-status-text" class="font-mono text-[10px] sm:text-[11px] tracking-[0.04em] sm:tracking-[0.08em]">{services.length} NODES ONLINE</span><span id="neural-status-sync" class="hidden sm:inline font-mono text-[11px] tracking-[0.08em]"> · SYNC {syncShortLabel}</span>
           </div>
 
           <!-- 한/EN 언어 선택 (완전 보더리스 텍스트 토글) -->
@@ -416,13 +416,6 @@ const bizData = {
           )
         }
       </section>
-
-      <!-- 은하 스테이지 우측 하단 1줄 메타 정보 (서비스 수 · 동기화 시각) -->
-      <div id="hero-status-line" class="hub-bottom-meta shrink-0 flex items-center justify-end gap-2 whitespace-nowrap text-[11px] font-mono">
-        <span id="hero-count"><span>{services.length}개 서비스</span></span>
-        <span aria-hidden="true" class="opacity-40">·</span>
-        <span id="hero-sync">동기화 {syncShortLabel} · 매일 00:00</span>
-      </div>
       </div>
 
       <!-- 메인 프레임 전체 보더리스 검색 오버레이 (상단·하단 바 제외) -->

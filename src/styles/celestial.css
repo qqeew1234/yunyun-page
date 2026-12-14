@@ -333,19 +333,19 @@ body.cosmic-hub ::selection {
   width: 100%;
   height: 100%;
 }
-/* 중앙 코어 다크 글래스 배지 (DOM 동기화, 클릭 시 최신 데이터 조회) */
+/* 중앙 코어 보더리스 로고 (은하 중심축, 클릭 시 최신 데이터 조회) */
 .core-badge {
   position: absolute;
   left: 0;
   top: 0;
   z-index: 2;
-  width: 46px;
-  height: 46px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 99, 99, 0.30);
-  background: rgba(11, 13, 18, 0.92);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -353,7 +353,7 @@ body.cosmic-hub ::selection {
   cursor: pointer;
   will-change: transform;
 }
-/* 코어 배지 뒤 2중 방사형 코어 광휘 (안쪽 피치 화이트 0.18 + 바깥쪽 코랄 헤일로 0.10) */
+/* 코어 로고 뒤 2중 방사형 코어 광휘 (안쪽 피치 화이트 0.18 + 바깥쪽 코랄 헤일로 0.10) */
 .core-badge::before {
   content: '';
   position: absolute;
@@ -364,17 +364,20 @@ body.cosmic-hub ::selection {
   z-index: -1;
 }
 .core-badge img {
-  width: 26px;
-  height: 26px;
+  width: 34px;
+  height: 34px;
   pointer-events: none;
+  filter: drop-shadow(0 0 10px rgba(255, 99, 99, 0.45));
+  transition: transform 0.2s ease, filter 0.2s ease;
 }
-.core-badge:hover,
-.core-badge:focus-visible {
-  border-color: rgba(255, 99, 99, 0.72);
+.core-badge:hover img,
+.core-badge:focus-visible img {
+  transform: scale(1.12);
+  filter: drop-shadow(0 0 16px rgba(255, 99, 99, 0.85));
 }
 .core-badge:focus-visible {
   outline: 2px solid #FF6363;
-  outline-offset: 2px;
+  outline-offset: 4px;
 }
 .core-badge-pulse img {
   animation: core-badge-pulse 0.55s ease-out;
@@ -631,13 +634,14 @@ html:has(.hub-shell) {
   width: min(320px, calc(100% - 32px));
   max-height: calc(100% - 32px);
   overflow-y: auto;
-  border-radius: 8px;
-  padding: 16px;
-  background: rgba(11, 13, 18, 0.90);
-  border: 1px solid rgba(255, 99, 99, 0.24);
+  border: none;
+  border-left: 2px solid #FF6363;
+  border-radius: 0 6px 6px 0;
+  padding: 14px 16px;
+  background: linear-gradient(90deg, rgba(11, 13, 18, 0.90) 0%, rgba(11, 13, 18, 0.76) 76%, rgba(11, 13, 18, 0.28) 100%);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.42);
+  box-shadow: -8px 0 24px -10px rgba(255, 99, 99, 0.35), 0 12px 36px rgba(0, 0, 0, 0.42);
 }
 @media (min-width: 1024px) {
   .svc-inspector {
@@ -679,17 +683,16 @@ html:has(.hub-shell) {
 .svc-tag-text {
   display: inline-flex;
   align-items: center;
-  padding: 2px 6px;
-  border-radius: 4px;
-  border: 1px solid rgba(255, 99, 99, 0.24);
-  background: #10131a;
-  color: #9499a6;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #a8b0c0;
   font-size: 11px;
   font-weight: 500;
   line-height: 1.6;
 }
 .svc-tag-text + .svc-tag-text {
-  margin-left: 6px;
+  margin-left: 8px;
 }
 .svc-grid {
   display: grid;

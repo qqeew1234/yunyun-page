@@ -212,8 +212,13 @@ export class NeuralCanvasRenderer {
       if (projectedNodes) {
         const svc = this._svcById.get(node.id);
         if (!svc) return;
-        const m = this.nodeCardMetrics(svc, this.view.lang || 'ko', scale);
-        if (Math.abs(px - p.x) <= m.w / 2 + 4 && Math.abs(py - p.y) <= m.h / 2 + 6 && (!best || d < best.d)) {
+        const orbR = 15 * scale;
+        const textW = this.measureLabel(svc, this.view.lang || 'ko') * scale;
+        const inOrb = d <= orbR + 7;
+        const inLabel = Math.abs(px - p.x) <= Math.max(textW / 2 + 8, orbR + 4)
+          && py >= p.y - orbR - 4
+          && py <= p.y + orbR + 24 * scale;
+        if ((inOrb || inLabel) && (!best || d < best.d)) {
           best = { type: 'node', id: node.id, idx, d };
         }
         return;
@@ -478,7 +483,7 @@ export class NeuralCanvasRenderer {
       ctx.stroke();
     }
 
-    // 4) 서비스 Node Card (다크 직사각 카드: 좌측 아이콘 + 우측 서비스명)
+    // 4) 서비스 노드 (원형 아이콘 오브 + 보더리스 플로팅 라벨)
     for (const node of layout.nodes) {
       const svc = this._svcById.get(node.id);
       if (!svc) continue;
@@ -496,82 +501,74 @@ export class NeuralCanvasRenderer {
       const stageScale = projectedNodes ? Math.min(1, Math.max(0.82, W / 1100)) : 1;
       const ts = pScale * stageScale;
       const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
-      const focusAlpha = !activeId ? 1 : node.id === activeId ? 1 : connectedToSelected.has(node.id) ? 0.75 : 0.45;
-      const metrics = this.nodeCardMetrics(svc, lang, ts);
-      const cardW = metrics.w;
-      const cardH = metrics.h;
+      const focusAlpha = !activeId ? 1 : node.id === activeId ? 1 : connectedToSelected.has(node.id) ? 0.78 : 0.38;
+      const orbR = (emphasized ? 16.5 : 15) * ts;
 
       ctx.save();
       ctx.globalAlpha = (dimmed ? 0.22 : 1) * pAlpha * focusAlpha;
 
-      // 다크 스크림: 카드 뒤 은하 입자를 차단해 시인성 확보
-      const scrimR = cardW * 0.62;
-      const scrim = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, scrimR);
-      scrim.addColorStop(0, 'rgba(5, 7, 12, 0.78)');
-      scrim.addColorStop(0.7, 'rgba(5, 7, 12, 0.35)');
-      scrim.addColorStop(1, 'rgba(5, 7, 12, 0)');
-      ctx.fillStyle = scrim;
+      // 은은한 코랄 광륜 (은하 성단 위에 자연스럽게 융합)
+      const haloR = orbR * (emphasized ? 2.6 : 1.95);
+      const halo = ctx.createRadialGradient(p.x, p.y, orbR * 0.4, p.x, p.y, haloR);
+      halo.addColorStop(0, emphasized ? 'rgba(255, 99, 99, 0.34)' : 'rgba(255, 99, 99, 0.14)');
+      halo.addColorStop(0.6, emphasized ? 'rgba(255, 99, 99, 0.10)' : 'rgba(255, 99, 99, 0.03)');
+      halo.addColorStop(1, 'rgba(255, 99, 99, 0)');
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, scrimR, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, haloR, 0, Math.PI * 2);
       ctx.fill();
 
-      // 직사각 카드 배경 (6px 마이크로 라운드)
-      const px0 = p.x - cardW / 2;
-      const py0 = p.y - cardH / 2;
-      this.roundRectPath(px0, py0, cardW, cardH, 6 * ts);
-      ctx.fillStyle = 'rgba(18, 21, 31, 0.92)';
+      // 원형 다크 글라스 오브
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, orbR, 0, Math.PI * 2);
+      ctx.fillStyle = emphasized ? 'rgba(16, 19, 28, 0.90)' : 'rgba(11, 13, 18, 0.80)';
       ctx.fill();
-      // 테두리 (비호버 코랄 틴트, 호버/선택 시 Signal Coral 점등)
-      if (emphasized) {
-        ctx.save();
-        ctx.shadowColor = 'rgba(255, 99, 99, 0.45)';
-        ctx.shadowBlur = 12;
-        this.roundRectPath(px0, py0, cardW, cardH, 6 * ts);
-        ctx.strokeStyle = '#FF6363';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        ctx.restore();
-      } else {
-        this.roundRectPath(px0, py0, cardW, cardH, 6 * ts);
-        ctx.strokeStyle = 'rgba(255, 115, 115, 0.36)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
 
-      // 상단 하이라이트: 카드 상단 모서리 안에 1px 광택선
+      // 원형 미세 링 (호버/선택 시 Signal Coral 점등)
       ctx.save();
-      this.roundRectPath(px0, py0, cardW, cardH, 6 * ts);
-      ctx.clip();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
-      ctx.fillRect(px0, py0, cardW, Math.max(1, ts));
+      if (emphasized) {
+        ctx.shadowColor = 'rgba(255, 99, 99, 0.65)';
+        ctx.shadowBlur = 12;
+      }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, orbR, 0, Math.PI * 2);
+      ctx.strokeStyle = emphasized ? '#FF6363' : 'rgba(255, 130, 130, 0.32)';
+      ctx.lineWidth = emphasized ? 1.4 : 1;
+      ctx.stroke();
       ctx.restore();
 
-      // 좌측 아이콘 (22px 고정 슬롯, 과한 글로우 없음)
-      const iconSize = 22 * ts;
-      const iconCx = px0 + 10 * ts + iconSize / 2;
+      // 중앙 아이콘 (원형 오브 내부)
+      const iconSize = 17 * ts;
       const icon = this.iconFor(svc);
       if (icon?.state === 'loaded' && icon.img.naturalWidth > 0 && icon.img.naturalHeight > 0) {
         const scale = Math.min(iconSize / icon.img.naturalWidth, iconSize / icon.img.naturalHeight);
         const dw = icon.img.naturalWidth * scale;
         const dh = icon.img.naturalHeight * scale;
-        ctx.drawImage(icon.img, iconCx - dw / 2, p.y - dh / 2, dw, dh);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, orbR - 2.5 * ts, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(icon.img, p.x - dw / 2, p.y - dh / 2, dw, dh);
+        ctx.restore();
       } else {
         ctx.fillStyle = color;
-        this.roundRectPath(iconCx - iconSize / 2, p.y - iconSize / 2, iconSize, iconSize, 4 * ts);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4.5 * ts, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.95)';
-        ctx.font = `700 ${Math.round(10 * ts)}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(label.slice(0, 1), iconCx, p.y + 0.5);
       }
 
-      // 우측 서비스명
-      ctx.font = `500 ${Math.round(13 * ts)}px "Pretendard Variable", Pretendard, sans-serif`;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#f4f4f6';
-      ctx.fillText(label, px0 + (10 + 22 + 7) * ts, p.y + 0.5);
+      // 보더리스 플로팅 서비스명 (오브 하단, 미세 드롭 섀도우로 가독성 확보)
+      ctx.save();
+      ctx.font = `${emphasized ? 600 : 500} ${Math.round(12.5 * ts)}px "Pretendard Variable", Pretendard, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.shadowColor = 'rgba(5, 7, 12, 0.96)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 1;
+      ctx.fillStyle = emphasized ? '#ffffff' : '#e6e8ee';
+      ctx.fillText(label, p.x, p.y + orbR + 7 * ts);
+      ctx.restore();
+
       ctx.restore();
     }
     ctx.globalAlpha = 1;
