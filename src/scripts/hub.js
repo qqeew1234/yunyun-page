@@ -860,6 +860,9 @@ function notifyServiceOpen(svcId) {
 
 function toggleSearchDrawer(forceState) {
   const next = typeof forceState === 'boolean' ? forceState : !state.searchOpen;
+  if (next && !state.searchOpen) {
+    runtime.prevFocusEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
   state.searchOpen = next;
   const modal = document.getElementById('cmd-modal');
   const stageContent = document.getElementById('main-stage-content');
@@ -884,12 +887,18 @@ function toggleSearchDrawer(forceState) {
     input.value = '';
     renderCommandResults('');
     setTimeout(() => input.focus(), 40);
-  } else if (!next && input && document.activeElement === input) {
-    input.blur();
-    if (cmdBtn) {
-      try { cmdBtn.focus({ preventScroll: true }); } catch (e) { cmdBtn.focus(); }
+  } else if (!next) {
+    if (input && document.activeElement === input) input.blur();
+    const returnTarget = cmdBtn || runtime.prevFocusEl;
+    runtime.prevFocusEl = null;
+    if (returnTarget && document.contains(returnTarget)) {
+      try { returnTarget.focus({ preventScroll: true }); } catch (e) { returnTarget.focus(); }
     }
   }
+}
+
+function closeCommandPalette() {
+  if (state.searchOpen) toggleSearchDrawer(false);
 }
 
 function renderCommandResults(query) {
@@ -1190,8 +1199,11 @@ function bindEvents() {
     if (e.key === 'Escape') {
       if (state.searchOpen) {
         closeCommandPalette();
-      } else if (state.selectedId !== null) {
+      } else if (state.selectedId !== null || runtime.hoveredServiceId !== null) {
         state.selectedId = null;
+        runtime.hoveredServiceId = null;
+        runtime.inspectorPinned = false;
+        clearHoverZoom({ restoreZoom: true });
         renderInspector();
         syncCanvasView();
       }

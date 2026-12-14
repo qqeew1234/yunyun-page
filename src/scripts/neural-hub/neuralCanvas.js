@@ -387,7 +387,7 @@ export class NeuralCanvasRenderer {
     }
   }
 
-  draw(timeSec = 0) {
+  draw() {
     const { ctx, view } = this;
     if (!ctx || !view || this.cssW <= 0 || this.cssH <= 0) return;
     const { layout, edges, pulses, previewId, visibleIds, lang, reducedMotion, coreImage, legacyEdges } = view;

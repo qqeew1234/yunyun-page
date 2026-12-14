@@ -5,8 +5,8 @@ html:has(body.cosmic-hub) {
 
 body.cosmic-hub {
   --ink-primary: #f4f4f6;
-  --ink-secondary: #9499a6;
-  --ink-muted: #5a606e;
+  --ink-secondary: #9ca3b4;
+  --ink-muted: #858c9e;
 
   --surface-bg: rgba(11, 13, 18, 0.72);
   --surface-strong: rgba(11, 13, 18, 0.90);
@@ -163,57 +163,6 @@ body.cosmic-hub ::selection {
 
 .ui-divider {
   border-color: var(--line-inner);
-}
-
-/* 뉴럴 상태 표시: 점 대신 2px 수직선 3개가 미세하게 오르내리는 미니 이퀄라이저 */
-.pulse-bars {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: 10px;
-  height: 12px;
-  flex-shrink: 0;
-}
-
-.pulse-bar {
-  width: 2px;
-  border-radius: 1px;
-  background: #FF6363;
-  transform-origin: center;
-  animation: pulse-bar 1.3s ease-in-out infinite;
-}
-
-.pulse-bar:nth-child(1) {
-  height: 6px;
-  animation-delay: -0.2s;
-}
-.pulse-bar:nth-child(2) {
-  height: 11px;
-  animation-delay: -0.55s;
-}
-.pulse-bar:nth-child(3) {
-  height: 8px;
-  animation-delay: -0.9s;
-}
-
-@keyframes pulse-bar {
-  0%,
-  100% {
-    transform: scaleY(0.45);
-    opacity: 0.72;
-  }
-  50% {
-    transform: scaleY(1);
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pulse-bar {
-    animation: none;
-    transform: scaleY(0.7);
-  }
 }
 
 /* 하단 푸터 고스트 버튼: 얇은 텍스트 링크 + 호버 발광 밑줄 */
@@ -553,17 +502,6 @@ body.cosmic-hub ::selection {
   opacity: 1;
   transform: translateX(-50%) scaleX(1);
 }
-#hero-status-line {
-  color: #7b8394;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
-}
-#hero-count {
-  color: #a8b0c0;
-  font-weight: 500;
-}
-#hero-sync {
-  color: #7b8394;
-}
 #footer-line .ui-ink-muted {
   color: #9ca3b4;
 }
@@ -580,6 +518,12 @@ body.cosmic-hub ::selection {
   font-size: 12.5px;
   outline: none;
   transition: border-bottom-color 0.15s ease;
+}
+@media (max-width: 639px) {
+  .hub-search-input {
+    width: 100%;
+    margin-left: 0;
+  }
 }
 .hub-search-input::placeholder {
   color: #9ca3b4;
@@ -788,14 +732,6 @@ html:has(.hub-shell) {
   }
   .neural-canvas {
     cursor: default;
-  }
-  .status-sonar[data-status="active"] .sonar-ring {
-    animation: none;
-    transform: scale(2.1);
-    opacity: 0.26;
-  }
-  .status-sonar[data-status="standby"] .sonar-ring-static {
-    animation: none;
   }
 }
 

@@ -35,7 +35,7 @@ export function renderInspectorHTML(svc, lang, strings = {}) {
 
   const iconUrl = typeof svc.iconUrl === 'string' ? svc.iconUrl.trim() : '';
   const iconImgHtml = iconUrl
-    ? `<img class="svc-inspector-icon-img" src="${escapeHtml(iconUrl)}" alt="" referrerpolicy="no-referrer" data-svc-icon-img />`
+    ? `<img class="svc-inspector-icon-img" src="${escapeHtml(iconUrl)}" alt="" width="40" height="40" referrerpolicy="no-referrer" data-svc-icon-img />`
     : '';
 
   return `

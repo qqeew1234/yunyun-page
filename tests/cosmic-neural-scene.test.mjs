@@ -9,7 +9,6 @@ import {
   galaxyFitRadius,
   generateFarStarData,
   generateGalaxyData,
-  generateNebulaData,
   hash01,
   initialPolarForAspect,
   mulberry32,
@@ -184,21 +183,7 @@ describe('orbit drag (grab style)', () => {
 });
 
 describe('galaxy particle data', () => {
-  test('Layer 1 성운 가스 데이터: 250~400개, 30~90px, opacity 0.03~0.07, 결정적', () => {
-    const n = 360;
-    const a = generateNebulaData(n, mulberry32(3037));
-    const b = generateNebulaData(n, mulberry32(3037));
-    assert.deepEqual([...a.positions.slice(0, 6)], [...b.positions.slice(0, 6)]);
-    assert.equal(a.positions.length, n * 3);
-    for (let i = 0; i < n; i++) {
-      assert.ok(a.sizes[i] >= 30 && a.sizes[i] <= 90, `nebula size=${a.sizes[i]}`);
-      assert.ok(a.alphas[i] >= 0.03 && a.alphas[i] <= 0.07, `nebula alpha=${a.alphas[i]}`);
-      const r = Math.hypot(a.positions[i * 3], a.positions[i * 3 + 2]);
-      assert.ok(r <= 12.2, `nebula r=${r}`);
-    }
-  });
-
-  test('Layer 2 은하 항성 데이터: 3단계 크기 강약(먼지·중간·핵심), 결정적', () => {
+  test('은하 마이크로 도트 항성 데이터: 3단계 크기 강약(먼지·중간·핵심), 결정적', () => {
     const n = 6000;
     const a = generateGalaxyData(n, mulberry32(9));
     const b = generateGalaxyData(n, mulberry32(9));
