@@ -225,11 +225,13 @@ const NEBULA_INNER_COLOR = '#FFB4A2';
 const NEBULA_MID_COLOR = '#FF6363';
 const NEBULA_OUTER_COLOR = '#6E1D2A';
 
-// Layer 2 항성 3단계 팔레트
+// Layer 2 항성 3단계 팔레트 (Signal Coral 메인 + 중심 백열 + 외곽 미세 청백색 대비)
+const CORE_BULGE_COLOR = '#FFF7F2';
 const DUST_INNER_COLOR = '#E05252';
 const DUST_OUTER_COLOR = '#9E2A35';
 const MID_STAR_COLOR = '#FF7A7A';
 const HERO_STAR_COLOR = '#FFF0ED';
+const YOUNG_STAR_COLOR = '#DCE6FF';
 
 /** sRGB 0~1 값을 셰이더 선형 작업 공간 값으로 변환 (탁함 방지) */
 function toLinear(rgb) {
@@ -353,42 +355,50 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
   const arms = new Float32Array(count);
   const phases = new Float32Array(count);
 
+  const coreBulgeRgb = toLinear(hexToRgb01(CORE_BULGE_COLOR));
   const midStarRgb = toLinear(hexToRgb01(MID_STAR_COLOR));
   const midCoreRgb = toLinear(hexToRgb01(NEBULA_INNER_COLOR));
   const heroStarRgb = toLinear(hexToRgb01(HERO_STAR_COLOR));
+  const youngStarRgb = toLinear(hexToRgb01(YOUNG_STAR_COLOR));
 
   for (let i = 0; i < count; i++) {
     const arm = Math.floor(rng() * GALAXY_CONFIG.arms);
-    const isSpurOrHalo = rng() < 0.20;
+    const regionRoll = rng();
+    const isBulge = regionRoll < 0.16;
+    const isSpurOrHalo = !isBulge && regionRoll < 0.34;
     let rr;
     let th;
-    if (!isSpurOrHalo) {
-      // 메인 나선팔 (80%): 멱법칙 산란(Math.pow(rng, 2.4) * spread)으로 팔 중심 고밀도 + 외곽 유기적 확산
-      const radius = 0.75 + (GALAXY_CONFIG.maxRadius - 0.75) * Math.pow(rng(), 1.08);
+    if (isBulge) {
+      // 3D 지수 중심핵 벌지 (16%): 중앙에 타원체로 밀집된 백열 항성
+      rr = 0.15 + 2.55 * Math.pow(rng(), 1.85);
+      th = rng() * Math.PI * 2;
+    } else if (!isSpurOrHalo) {
+      // 메인 나선팔 (66%): 멱법칙 산란(Math.pow(rng, 2.4) * spread)으로 팔 중심 고밀도 + 외곽 유기적 확산
+      const radius = 0.95 + (GALAXY_CONFIG.maxRadius - 0.95) * Math.pow(rng(), 1.06);
       const rNorm = radius / GALAXY_CONFIG.maxRadius;
       const sign = rng() < 0.5 ? -1 : 1;
-      const angSpread = 0.36 + rNorm * 0.54;
+      const angSpread = 0.34 + rNorm * 0.52;
       const perpAngle = sign * Math.pow(rng(), 2.4) * angSpread;
       const rSign = rng() < 0.5 ? -1 : 1;
-      const rScatter = rSign * Math.pow(rng(), 2.4) * (0.45 + radius * 0.13);
-      rr = clamp(radius + rScatter, 0.45, GALAXY_CONFIG.maxRadius + 0.5);
+      const rScatter = rSign * Math.pow(rng(), 2.4) * (0.42 + radius * 0.12);
+      rr = clamp(radius + rScatter, 0.55, GALAXY_CONFIG.maxRadius + 0.5);
       th = spiralAngle(radius, arm) + perpAngle;
     } else if (rng() < 0.5) {
-      // 팔 사이 지류(Spur, 10%)
+      // 팔 사이 지류(Spur, 9%)
       const radius = 1.5 + (GALAXY_CONFIG.maxRadius - 1.5) * Math.pow(rng(), 1.05);
       const spurSign = rng() < 0.5 ? -1 : 1;
       th = spiralAngle(radius, arm) + spurSign * (0.34 + rng() * 0.68);
       rr = clamp(radius + (rng() - 0.5) * 0.8, 0.7, GALAXY_CONFIG.maxRadius + 0.4);
     } else {
-      // 은하 원반 헤일로(Halo, 10%)
+      // 은하 원반 헤일로(Halo, 9%)
       rr = 0.5 + GALAXY_CONFIG.maxRadius * Math.pow(rng(), 0.92);
       th = rng() * Math.PI * 2;
     }
 
     const r01 = Math.min(1, rr / GALAXY_CONFIG.maxRadius);
-    const bulgeH = 0.52 * Math.exp(-rr * 0.38);
-    const diskH = 0.15 + rr * 0.032;
-    const y = (rng() + rng() - 1) * (bulgeH + diskH) * (isSpurOrHalo ? 1.3 : 1.0);
+    const bulgeH = isBulge ? 0.92 * Math.exp(-rr * 0.52) : 0.46 * Math.exp(-rr * 0.38);
+    const diskH = 0.14 + rr * 0.030;
+    const y = (rng() + rng() - 1) * (bulgeH + diskH) * (isSpurOrHalo ? 1.25 : 1.0);
 
     positions[i * 3] = Math.cos(th) * rr;
     positions[i * 3 + 1] = y;
@@ -398,25 +408,41 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
     const edgeFade = r01 > 0.8 ? 1 - ((r01 - 0.8) / 0.2) * 0.65 : 1;
     const spurDim = isSpurOrHalo ? 0.68 : 1.0;
 
-    // 3단계 항성 크기·색상 강약 (85% 먼지 / 12% 중간 코랄 / 3% 핵심 항성)
+    // 3단계 항성 크기·색상 강약 (85% 먼지 / 12% 중간 별 / 3% 핵심 항성)
     const tier = rng();
+    const isOuterYoung = !isBulge && r01 > 0.34 && rng() < 0.14;
     let rgb;
     if (tier < 0.85) {
       sizes[i] = 1.0 + rng() * 0.5;
-      rgb = dustStarColor(r01);
-      alphas[i] = Math.min(0.46, (0.12 + Math.pow(1 - r01, 1.35) * 0.34) * (0.65 + rng() * 0.35)) * spurDim * edgeFade;
+      if (isBulge) {
+        const k = Math.min(1, rr / 2.5);
+        rgb = [
+          coreBulgeRgb[0] + (midCoreRgb[0] - coreBulgeRgb[0]) * k,
+          coreBulgeRgb[1] + (midCoreRgb[1] - coreBulgeRgb[1]) * k,
+          coreBulgeRgb[2] + (midCoreRgb[2] - coreBulgeRgb[2]) * k,
+        ];
+      } else {
+        rgb = dustStarColor(r01);
+      }
+      alphas[i] = Math.min(0.48, (0.12 + Math.pow(1 - r01, 1.35) * 0.35) * (0.65 + rng() * 0.35)) * spurDim * edgeFade;
     } else if (tier < 0.97) {
       sizes[i] = 1.6 + rng() * 0.7;
-      const coreMix = Math.max(0, 1 - r01 * 2.5);
-      rgb = [
-        midStarRgb[0] + (midCoreRgb[0] - midStarRgb[0]) * coreMix,
-        midStarRgb[1] + (midCoreRgb[1] - midStarRgb[1]) * coreMix,
-        midStarRgb[2] + (midCoreRgb[2] - midStarRgb[2]) * coreMix,
-      ];
+      if (isOuterYoung) {
+        rgb = youngStarRgb;
+      } else if (isBulge) {
+        rgb = coreBulgeRgb;
+      } else {
+        const coreMix = Math.max(0, 1 - r01 * 2.5);
+        rgb = [
+          midStarRgb[0] + (midCoreRgb[0] - midStarRgb[0]) * coreMix,
+          midStarRgb[1] + (midCoreRgb[1] - midStarRgb[1]) * coreMix,
+          midStarRgb[2] + (midCoreRgb[2] - midStarRgb[2]) * coreMix,
+        ];
+      }
       alphas[i] = Math.min(0.68, (0.30 + Math.pow(1 - r01, 1.15) * 0.36) * (0.72 + rng() * 0.28)) * spurDim * edgeFade;
     } else {
       sizes[i] = 2.5 + rng() * 1.0;
-      rgb = heroStarRgb;
+      rgb = isOuterYoung ? youngStarRgb : heroStarRgb;
       alphas[i] = Math.min(0.92, (0.55 + Math.pow(1 - r01, 1.0) * 0.35) * (0.8 + rng() * 0.2)) * spurDim * edgeFade;
     }
 
@@ -520,6 +546,110 @@ void main() {
 }
 `;
 
+const SPIRAL_DISK_VERTEX = /* glsl */ `
+varying vec2 vDiskXZ;
+void main() {
+  vDiskXZ = position.xz;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const SPIRAL_DISK_FRAGMENT = /* glsl */ `
+uniform float uTime;
+uniform float uFlowTime;
+uniform float uFlowSpeed;
+varying vec2 vDiskXZ;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = hash21(i);
+  float b = hash21(i + vec2(1.0, 0.0));
+  float c = hash21(i + vec2(0.0, 1.0));
+  float d = hash21(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float amp = 0.5;
+  mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
+  for (int i = 0; i < 4; i++) {
+    v += amp * vnoise(p);
+    p = rot * p * 2.05 + vec2(1.7, 9.2);
+    amp *= 0.5;
+  }
+  return v;
+}
+
+void main() {
+  float r = length(vDiskXZ);
+  float maxR = 12.2;
+  float r01 = r / maxR;
+  if (r01 >= 1.0) discard;
+
+  // 차등 공전 역변환: 별들과 동일한 방향으로 연속 나선 성운이 회전
+  float flowAng = uFlowTime * uFlowSpeed / (0.6 + r * 0.45);
+  float ca = cos(flowAng);
+  float sa = sin(flowAng);
+  vec2 rotXZ = vec2(ca * vDiskXZ.x - sa * vDiskXZ.y, sa * vDiskXZ.x + ca * vDiskXZ.y);
+  float th = atan(rotXZ.y, rotXZ.x);
+
+  // 연속 로그 나선 위상 + FBM 난류 필라멘트
+  float n1 = fbm(rotXZ * 0.46 + vec2(uTime * 0.015, -uTime * 0.012));
+  float n2 = fbm(rotXZ * 1.15 - vec2(uTime * 0.02, uTime * 0.018));
+  float logSpiral = th - 1.85 * log(max(r, 0.55) / 2.2);
+  float armPhase = logSpiral * 3.0;
+
+  // 메인 발광 나선팔 + 보조 지류 리본
+  float mainArm = pow(0.5 + 0.5 * cos(armPhase + (n1 - 0.5) * 2.1), 2.2);
+  float fineFil = pow(0.5 + 0.5 * cos(armPhase * 2.0 + 1.1 + (n2 - 0.5) * 2.8), 3.0);
+  float armDensity = mainArm * (0.65 + 0.6 * n1) + fineFil * 0.28 * n2;
+
+  // 암흑 먼지 띠(Dark Dust Lanes): 밝은 나선팔 안쪽 가장자리를 따라 감기는 성간 암흑 성운
+  float dustPhase = armPhase + 0.72 + (n1 - 0.5) * 2.4;
+  float dustBand = pow(0.5 + 0.5 * cos(dustPhase), 3.2);
+  float dustClump = smoothstep(0.28, 0.76, n2);
+  float dustMask = dustBand * dustClump * smoothstep(0.08, 0.24, r01) * (1.0 - smoothstep(0.64, 0.96, r01));
+
+  // 지수 중심핵 벌지 광도 + 외곽 자연스러운 소멸
+  float coreGlow = exp(-r01 * r01 * 20.0);
+  float diskEnv = smoothstep(1.0, 0.14, r01) * (0.24 + 0.76 * exp(-r01 * 1.9));
+
+  // 천체 사진 색온도 팔레트 (백열 코어 → Signal Coral H-II → 외곽 딥 와인 + 미세 실버 블루)
+  vec3 colCore = vec3(1.0, 0.86, 0.78);
+  vec3 colPeach = vec3(0.96, 0.36, 0.30);
+  vec3 colCoral = vec3(0.92, 0.12, 0.14);
+  vec3 colWine = vec3(0.18, 0.03, 0.06);
+  vec3 colCoolRim = vec3(0.16, 0.22, 0.38);
+
+  vec3 armCol = mix(colPeach, colCoral, smoothstep(0.12, 0.48, r01));
+  armCol = mix(armCol, colWine, smoothstep(0.45, 0.92, r01));
+  armCol = mix(armCol, colCoolRim, smoothstep(0.42, 0.88, r01) * (0.14 + 0.18 * n2));
+
+  // H-II 별 탄생 영역 매듭 (나선팔 위 국소 코랄 글로우)
+  float h2Knots = smoothstep(0.68, 0.92, n2) * mainArm * smoothstep(0.15, 0.35, r01) * (1.0 - smoothstep(0.7, 0.95, r01));
+  vec3 gasCol = armCol * (armDensity * 0.42 + 0.06) + colCoral * h2Knots * 0.45 + colCore * coreGlow * 0.42;
+
+  // 암흑 먼지 띠가 뒤쪽 성운 빛을 실제로 가리며 입체 명암 대비 생성
+  vec3 dustCol = vec3(0.002, 0.001, 0.0025);
+  vec3 finalCol = mix(gasCol, dustCol, dustMask * 0.82);
+
+  float gasAlpha = (armDensity * 0.40 + coreGlow * 0.50 + 0.05) * diskEnv;
+  float finalAlpha = clamp(max(gasAlpha, dustMask * 0.58 * diskEnv), 0.0, 0.78);
+  finalAlpha *= smoothstep(1.0, 0.82, r01);
+
+  gl_FragColor = vec4(finalCol, finalAlpha);
+}
+`;
+
 const NEBULA_VERTEX = /* glsl */ `
 attribute vec3 aColor;
 attribute float aSize;
@@ -562,7 +692,7 @@ void main() {
   float depthRatio = clamp(uCamDist / viewDist, 0.56, 1.58);
   float perspBright = mix(0.55, 1.24, smoothstep(0.56, 1.44, depthRatio));
   vColor = aColor * (0.72 + armBoost * 0.52) * breathe * perspBright;
-  vAlpha = aAlpha * (0.72 + armBoost * 0.45) * mix(0.68, 1.15, smoothstep(0.56, 1.44, depthRatio));
+  vAlpha = aAlpha * 0.42 * (0.72 + armBoost * 0.45) * mix(0.68, 1.15, smoothstep(0.56, 1.44, depthRatio));
   gl_PointSize = clamp(aSize * uPixelRatio * depthRatio, 20.0 * uPixelRatio, 130.0 * uPixelRatio);
   gl_Position = projectionMatrix * mv;
 }
@@ -819,6 +949,7 @@ export class CosmicNeuralScene {
 
     this._buildBackground();
     this._buildFarStars();
+    this._buildSpiralDisk();
     this._buildNebula();
     this._buildCoreGlow();
     this._buildGalaxy();
@@ -888,6 +1019,29 @@ export class CosmicNeuralScene {
     points.frustumCulled = false;
     this._farStars = points;
     this.scene.add(points);
+  }
+
+  _buildSpiralDisk() {
+    const geom = new THREE.PlaneGeometry(25, 25, 1, 1);
+    geom.rotateX(-Math.PI / 2);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: this._sharedTime,
+        uFlowTime: this._sharedFlowTime,
+        uFlowSpeed: { value: GALAXY_FLOW_SPEED },
+      },
+      vertexShader: SPIRAL_DISK_VERTEX,
+      fragmentShader: SPIRAL_DISK_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.NormalBlending,
+    });
+    const mesh = new THREE.Mesh(geom, mat);
+    mesh.renderOrder = -3;
+    mesh.frustumCulled = false;
+    this._spiralDisk = mesh;
+    this._galaxyGroup.add(mesh);
   }
 
   _buildNebula() {
