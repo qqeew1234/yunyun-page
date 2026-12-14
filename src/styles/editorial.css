@@ -1,14 +1,14 @@
 /* YunYun Editorial Studio Index — Light/Dark Dual Scheme */
 
-:root {
+:root:has(body.editorial-hub) {
   color-scheme: light dark;
 }
 
-:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+:root:has(body.editorial-hub):has(> head > meta[name="color-scheme"][content="dark"]) {
   color-scheme: dark;
 }
 
-:root:has(> head > meta[name="color-scheme"][content="light"]) {
+:root:has(body.editorial-hub):has(> head > meta[name="color-scheme"][content="light"]) {
   color-scheme: light;
 }
 
