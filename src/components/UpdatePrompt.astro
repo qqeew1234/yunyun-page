@@ -5,205 +5,52 @@ const enabled = !import.meta.env.DEV && Boolean(buildId);
 
 {
   enabled && (
-    <>
-      <div
-        id="app-update-popup"
-        role="status"
-        aria-live="polite"
-        data-build-id={buildId}
-        class="app-update-popup hidden fixed bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 sm:w-[340px] rounded-[8px] p-4 opacity-0 translate-y-3 transition-all duration-200"
-      >
-        <div class="flex items-start gap-3">
-          <div class="app-update-icon mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px]" aria-hidden="true">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-              <path d="M3 3v5h5" />
-              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-              <path d="M16 16h5v5" />
-            </svg>
-          </div>
-          <div class="min-w-0 flex-1">
-            <p id="app-update-title" class="app-update-title text-sm font-semibold leading-snug">
-              새 버전이 업데이트되었습니다
-            </p>
-            <p id="app-update-desc" class="app-update-desc mt-0.5 text-xs leading-relaxed">
-              최신 화면을 불러오려면 새로고침하세요.
-            </p>
-            <div class="mt-3 flex items-center gap-2">
-              <button
-                id="app-update-reload"
-                type="button"
-                class="app-update-btn-primary inline-flex min-h-[34px] items-center justify-center rounded-[6px] px-3.5 text-xs font-semibold transition-opacity hover:opacity-90 cursor-pointer"
-              >
-                새로고침
-              </button>
-              <button
-                id="app-update-dismiss"
-                type="button"
-                class="app-update-btn-secondary inline-flex min-h-[34px] items-center justify-center rounded-[6px] px-3 text-xs font-medium transition-colors cursor-pointer"
-              >
-                나중에
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+    <script is:inline data-build-id={buildId}>
+      (function () {
+        var script = document.currentScript;
+        var currentVersion = script ? script.getAttribute('data-build-id') || '' : '';
+        if (!currentVersion) return;
 
-      <script is:inline>
-        (function () {
-          var popup = document.getElementById('app-update-popup');
-          if (!popup) return;
+        var CHECK_INTERVAL_MS = 180000;
+        var MIN_CHECK_GAP_MS = 30000;
+        var RELOAD_GUARD_KEY = 'yunyun_reloaded_version';
+        var lastCheckedAt = 0;
 
-          var currentVersion = popup.getAttribute('data-build-id') || '';
-          if (!currentVersion) return;
+        async function checkForUpdate() {
+          if (document.visibilityState === 'hidden') return;
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
-          var titleEl = document.getElementById('app-update-title');
-          var descEl = document.getElementById('app-update-desc');
-          var reloadBtn = document.getElementById('app-update-reload');
-          var dismissBtn = document.getElementById('app-update-dismiss');
+          var now = Date.now();
+          if (now - lastCheckedAt < MIN_CHECK_GAP_MS) return;
+          lastCheckedAt = now;
 
-          var COPY = {
-            ko: {
-              title: '새 버전이 업데이트되었습니다',
-              desc: '최신 화면을 불러오려면 새로고침하세요.',
-              reload: '새로고침',
-              dismiss: '나중에',
-            },
-            en: {
-              title: 'New update available',
-              desc: 'Refresh to load the latest version.',
-              reload: 'Refresh',
-              dismiss: 'Later',
-            },
-          };
+          try {
+            var res = await fetch('/version.json?t=' + now, { cache: 'no-store' });
+            if (!res.ok) return;
+            var data = await res.json();
+            var remoteVersion = data && typeof data.version === 'string' ? data.version.trim() : '';
+            if (!remoteVersion || remoteVersion === currentVersion) return;
 
-          function applyLang() {
-            var lang = (document.documentElement.lang || 'ko').toLowerCase();
-            var pack = lang.indexOf('en') === 0 ? COPY.en : COPY.ko;
-            if (titleEl) titleEl.textContent = pack.title;
-            if (descEl) descEl.textContent = pack.desc;
-            if (reloadBtn) reloadBtn.textContent = pack.reload;
-            if (dismissBtn) dismissBtn.textContent = pack.dismiss;
-          }
-
-          applyLang();
-
-          if (typeof MutationObserver !== 'undefined') {
-            var langObserver = new MutationObserver(applyLang);
-            langObserver.observe(document.documentElement, {
-              attributes: true,
-              attributeFilter: ['lang'],
-            });
-          }
-
-          var CHECK_INTERVAL_MS = 180000;
-          var MIN_CHECK_GAP_MS = 30000;
-          var lastCheckedAt = 0;
-          var isVisible = false;
-          var detectedVersion = '';
-          var dismissedVersion = '';
-          var intervalId = null;
-
-          function showPopup() {
-            if (isVisible) return;
-            isVisible = true;
-            applyLang();
-            popup.classList.remove('hidden');
-            requestAnimationFrame(function () {
-              popup.classList.remove('opacity-0', 'translate-y-3');
-              popup.classList.add('opacity-100', 'translate-y-0');
-            });
-          }
-
-          function hidePopup() {
-            if (!isVisible) return;
-            isVisible = false;
-            popup.classList.remove('opacity-100', 'translate-y-0');
-            popup.classList.add('opacity-0', 'translate-y-3');
-            setTimeout(function () {
-              if (!isVisible) popup.classList.add('hidden');
-            }, 200);
-          }
-
-          async function checkForUpdate() {
-            if (isVisible) return;
-            if (document.visibilityState === 'hidden') return;
-            if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-
-            var now = Date.now();
-            if (now - lastCheckedAt < MIN_CHECK_GAP_MS) return;
-            lastCheckedAt = now;
-
+            // 같은 버전에 대해 무한 새로고침 루프 방지
             try {
-              var res = await fetch('/version.json?t=' + now, { cache: 'no-store' });
-              if (!res.ok) return;
-              var data = await res.json();
-              var remoteVersion = data && typeof data.version === 'string' ? data.version.trim() : '';
-              if (remoteVersion && remoteVersion !== currentVersion && remoteVersion !== dismissedVersion) {
-                detectedVersion = remoteVersion;
-                if (intervalId !== null) {
-                  clearInterval(intervalId);
-                  intervalId = null;
-                }
-                showPopup();
-              }
-            } catch (e) {
-              // ignore transient network errors
-            }
+              if (sessionStorage.getItem(RELOAD_GUARD_KEY) === remoteVersion) return;
+              sessionStorage.setItem(RELOAD_GUARD_KEY, remoteVersion);
+            } catch (e) {}
+
+            window.location.reload();
+          } catch (e) {
+            // ignore transient network errors
           }
+        }
 
-          if (reloadBtn) {
-            reloadBtn.addEventListener('click', function () {
-              window.location.reload();
-            });
-          }
+        setInterval(checkForUpdate, CHECK_INTERVAL_MS);
 
-          if (dismissBtn) {
-            dismissBtn.addEventListener('click', function () {
-              dismissedVersion = detectedVersion;
-              hidePopup();
-            });
-          }
-
-          intervalId = setInterval(checkForUpdate, CHECK_INTERVAL_MS);
-
-          document.addEventListener('visibilitychange', function () {
-            if (document.visibilityState === 'visible') checkForUpdate();
-          });
-          window.addEventListener('focus', checkForUpdate);
-          window.addEventListener('online', checkForUpdate);
-        })();
-      </script>
-    </>
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') checkForUpdate();
+        });
+        window.addEventListener('focus', checkForUpdate);
+        window.addEventListener('online', checkForUpdate);
+      })();
+    </script>
   )
 }
-
-<style is:global>
-  .app-update-popup {
-    background: var(--ed-surface, var(--bg-surface));
-    border: 1px solid var(--ed-line-strong, var(--border-default));
-    color: var(--ed-ink, var(--text-primary));
-    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.22);
-  }
-  .app-update-icon {
-    background: var(--ed-accent-soft, rgba(255, 99, 99, 0.12));
-    color: var(--ed-accent, #FF6363);
-  }
-  .app-update-title {
-    color: var(--ed-ink, var(--text-primary));
-  }
-  .app-update-desc {
-    color: var(--ed-ink-sub, var(--text-secondary));
-  }
-  .app-update-btn-primary {
-    background: var(--ed-accent, #FF6363);
-    color: #ffffff;
-  }
-  .app-update-btn-secondary {
-    background: var(--ed-hover, var(--bg-inset, #10131a));
-    color: var(--ed-ink-sub, var(--text-secondary));
-  }
-  .app-update-btn-secondary:hover {
-    color: var(--ed-ink, var(--text-primary));
-  }
-</style>
