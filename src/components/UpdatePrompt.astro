@@ -14,7 +14,32 @@ const enabled = !import.meta.env.DEV && Boolean(buildId);
         var CHECK_INTERVAL_MS = 180000;
         var MIN_CHECK_GAP_MS = 30000;
         var RELOAD_GUARD_KEY = 'yunyun_reloaded_version';
+        var UPDATED_TOAST_KEY = 'yunyun_just_updated';
         var lastCheckedAt = 0;
+
+        function notifyUpdated() {
+          var isEn = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+          var msg = isEn ? 'Updated to the latest version.' : '최신 버전으로 업데이트되었습니다.';
+          var toast = document.getElementById('ed-toast');
+          if (!toast) return;
+          toast.textContent = msg;
+          toast.dataset.open = 'true';
+          setTimeout(function () {
+            toast.dataset.open = 'false';
+          }, 3000);
+        }
+
+        // 자동 갱신 직후 업데이트 완료 토스트 표시
+        try {
+          if (sessionStorage.getItem(UPDATED_TOAST_KEY) === '1') {
+            sessionStorage.removeItem(UPDATED_TOAST_KEY);
+            if (document.readyState === 'loading') {
+              document.addEventListener('DOMContentLoaded', notifyUpdated, { once: true });
+            } else {
+              notifyUpdated();
+            }
+          }
+        } catch (e) {}
 
         async function checkForUpdate() {
           if (document.visibilityState === 'hidden') return;
@@ -35,6 +60,7 @@ const enabled = !import.meta.env.DEV && Boolean(buildId);
             try {
               if (sessionStorage.getItem(RELOAD_GUARD_KEY) === remoteVersion) return;
               sessionStorage.setItem(RELOAD_GUARD_KEY, remoteVersion);
+              sessionStorage.setItem(UPDATED_TOAST_KEY, '1');
             } catch (e) {}
 
             window.location.reload();
