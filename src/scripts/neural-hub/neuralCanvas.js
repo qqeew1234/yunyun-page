@@ -11,6 +11,13 @@ const CORE_HIT_RADIUS = 38;
 const NODE_HIT_RADIUS = 36;
 const DRAG_THRESHOLD_PX = 6;
 
+function hexToRgba(hex, alpha) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+  if (!m) return `rgba(56, 189, 248, ${alpha})`;
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
 export class NeuralCanvasRenderer {
   constructor(canvas, callbacks = {}) {
     this.canvas = canvas;
@@ -507,22 +514,23 @@ export class NeuralCanvasRenderer {
       const ts = pScale * stageScale;
       const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
       const focusAlpha = !activeId ? 1 : node.id === activeId ? 1 : connectedToSelected.has(node.id) ? 0.78 : 0.35;
-      const dotR = (emphasized ? 4.8 : 3.4) * ts;
+      const dotR = (emphasized ? 5.2 : 3.8) * ts;
+      const accentHex = offTone ? '#8a94a8' : (svc.nodeColor || '#38BDF8');
 
       ctx.save();
       ctx.globalAlpha = (dimmed ? 0.2 : 1) * pAlpha * focusAlpha;
 
-      // Signal Coral 방사형 별빛 코로나
-      const coronaR = (emphasized ? 26 : 16) * ts;
+      // 서비스 고유 컬러 방사형 별빛 코로나 (코랄 은하 위에서 또렷한 색 대비)
+      const coronaR = (emphasized ? 28 : 18) * ts;
       const corona = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, coronaR);
       if (offTone) {
         corona.addColorStop(0, 'rgba(168, 176, 192, 0.35)');
         corona.addColorStop(1, 'rgba(168, 176, 192, 0)');
       } else {
-        corona.addColorStop(0, emphasized ? 'rgba(255, 240, 237, 0.85)' : 'rgba(255, 224, 218, 0.55)');
-        corona.addColorStop(0.28, emphasized ? 'rgba(255, 99, 99, 0.52)' : 'rgba(255, 99, 99, 0.28)');
-        corona.addColorStop(0.65, emphasized ? 'rgba(255, 99, 99, 0.14)' : 'rgba(255, 99, 99, 0.05)');
-        corona.addColorStop(1, 'rgba(255, 99, 99, 0)');
+        corona.addColorStop(0, emphasized ? 'rgba(255, 255, 255, 0.92)' : 'rgba(255, 255, 255, 0.65)');
+        corona.addColorStop(0.28, hexToRgba(accentHex, emphasized ? 0.68 : 0.44));
+        corona.addColorStop(0.65, hexToRgba(accentHex, emphasized ? 0.20 : 0.10));
+        corona.addColorStop(1, hexToRgba(accentHex, 0));
       }
       ctx.fillStyle = corona;
       ctx.beginPath();
@@ -530,14 +538,12 @@ export class NeuralCanvasRenderer {
       ctx.fill();
 
       // 미세 4방향 회절 별빛 플레어 (항성 느낌)
-      const flareLen = (emphasized ? 14 : 7.5) * ts;
+      const flareLen = (emphasized ? 15 : 8.5) * ts;
       ctx.save();
       ctx.strokeStyle = offTone
         ? 'rgba(180, 188, 204, 0.25)'
-        : emphasized
-          ? 'rgba(255, 232, 226, 0.58)'
-          : 'rgba(255, 210, 204, 0.26)';
-      ctx.lineWidth = Math.max(0.8, 0.95 * ts);
+        : hexToRgba(accentHex, emphasized ? 0.78 : 0.42);
+      ctx.lineWidth = Math.max(0.85, 1.0 * ts);
       ctx.beginPath();
       ctx.moveTo(p.x - flareLen, p.y);
       ctx.lineTo(p.x + flareLen, p.y);
@@ -546,24 +552,24 @@ export class NeuralCanvasRenderer {
       ctx.stroke();
       ctx.restore();
 
-      // 호버·선택 시 선명한 코랄 궤도 링 점등
+      // 호버·선택 시 고유 컬러 궤도 링 점등
       if (emphasized) {
         ctx.save();
-        ctx.shadowColor = 'rgba(255, 99, 99, 0.8)';
-        ctx.shadowBlur = 12;
+        ctx.shadowColor = hexToRgba(accentHex, 0.85);
+        ctx.shadowBlur = 14;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 11.5 * ts, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255, 99, 99, 0.82)';
-        ctx.lineWidth = 1.15;
+        ctx.arc(p.x, p.y, 12.5 * ts, 0, Math.PI * 2);
+        ctx.strokeStyle = hexToRgba(accentHex, 0.9);
+        ctx.lineWidth = 1.25;
         ctx.stroke();
         ctx.restore();
       }
 
-      // 백열 항성 코어 도트
+      // 백열 항성 코어 도트 (고유 컬러 발광 그림자)
       ctx.save();
-      ctx.shadowColor = offTone ? 'rgba(160, 170, 190, 0.5)' : 'rgba(255, 99, 99, 0.9)';
-      ctx.shadowBlur = emphasized ? 14 : 8;
-      ctx.fillStyle = offTone ? '#a8b0c0' : '#FFF6F4';
+      ctx.shadowColor = offTone ? 'rgba(160, 170, 190, 0.5)' : hexToRgba(accentHex, 0.95);
+      ctx.shadowBlur = emphasized ? 16 : 10;
+      ctx.fillStyle = offTone ? '#a8b0c0' : '#ffffff';
       ctx.beginPath();
       ctx.arc(p.x, p.y, dotR, 0, Math.PI * 2);
       ctx.fill();

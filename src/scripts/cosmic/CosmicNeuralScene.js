@@ -371,39 +371,39 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
     let th;
     let inDustLane = false;
     if (isBulge) {
-      // 3D 지수 중심핵 벌지 (18%): 중앙에 타원체로 밀집된 백열 도트 항성
-      rr = 0.12 + 2.65 * Math.pow(rng(), 1.9);
+      // 블랙홀 강착원반(Accretion Ring, 18%): 중심 사건의 지평선(r < 1.48)을 비우고 테두리에 백열 도트 밀집
+      rr = 1.48 + 1.55 * Math.pow(rng(), 2.3);
       th = rng() * Math.PI * 2;
     } else if (!isSpurOrHalo) {
       // 메인 나선팔 (64%): 멱법칙 산란 + 안쪽 가장자리 암흑 먼지 띠(희박 구간) 조각
-      const radius = 0.9 + (GALAXY_CONFIG.maxRadius - 0.9) * Math.pow(rng(), 1.05);
+      const radius = 1.65 + (GALAXY_CONFIG.maxRadius - 1.65) * Math.pow(rng(), 1.05);
       const rNorm = radius / GALAXY_CONFIG.maxRadius;
       const sign = rng() < 0.5 ? -1 : 1;
       const angSpread = 0.32 + rNorm * 0.50;
       let perpAngle = sign * Math.pow(rng(), 2.35) * angSpread;
       // 나선팔 안쪽 가장자리(0.14~0.28 rad)를 희박하게 비워 도트 밀도만으로 암흑 띠 형성
-      if (perpAngle > 0.14 && perpAngle < 0.28 && rNorm > 0.14 && rNorm < 0.78 && rng() < 0.72) {
+      if (perpAngle > 0.14 && perpAngle < 0.28 && rNorm > 0.16 && rNorm < 0.78 && rng() < 0.72) {
         inDustLane = true;
         perpAngle += 0.16 * (rng() < 0.5 ? 1 : -1);
       }
       const rSign = rng() < 0.5 ? -1 : 1;
       const rScatter = rSign * Math.pow(rng(), 2.35) * (0.40 + radius * 0.12);
-      rr = clamp(radius + rScatter, 0.5, GALAXY_CONFIG.maxRadius + 0.5);
+      rr = clamp(radius + rScatter, 1.48, GALAXY_CONFIG.maxRadius + 0.5);
       th = spiralAngle(radius, arm) + perpAngle;
     } else if (rng() < 0.5) {
       // 팔 사이 지류(Spur, 9%)
-      const radius = 1.5 + (GALAXY_CONFIG.maxRadius - 1.5) * Math.pow(rng(), 1.05);
+      const radius = 1.85 + (GALAXY_CONFIG.maxRadius - 1.85) * Math.pow(rng(), 1.05);
       const spurSign = rng() < 0.5 ? -1 : 1;
       th = spiralAngle(radius, arm) + spurSign * (0.34 + rng() * 0.68);
-      rr = clamp(radius + (rng() - 0.5) * 0.8, 0.7, GALAXY_CONFIG.maxRadius + 0.4);
+      rr = clamp(radius + (rng() - 0.5) * 0.8, 1.52, GALAXY_CONFIG.maxRadius + 0.4);
     } else {
       // 은하 원반 헤일로(Halo, 9%)
-      rr = 0.5 + GALAXY_CONFIG.maxRadius * Math.pow(rng(), 0.92);
+      rr = 1.55 + (GALAXY_CONFIG.maxRadius - 1.55) * Math.pow(rng(), 0.92);
       th = rng() * Math.PI * 2;
     }
 
     const r01 = Math.min(1, rr / GALAXY_CONFIG.maxRadius);
-    const bulgeH = isBulge ? 0.95 * Math.exp(-rr * 0.52) : 0.44 * Math.exp(-rr * 0.38);
+    const bulgeH = isBulge ? 0.42 * Math.exp(-(rr - 1.48) * 0.9) : 0.32 * Math.exp(-rr * 0.38);
     const diskH = 0.14 + rr * 0.030;
     const y = (rng() + rng() - 1) * (bulgeH + diskH) * (isSpurOrHalo ? 1.25 : 1.0);
 
@@ -1304,19 +1304,18 @@ export class CosmicNeuralScene {
     const sizes = new Float32Array(total);
     const meta = [];
 
-    const haloRgb = toLinear(hexToRgb01('#FF7A7A'));
-    const sparkWarmRgb = toLinear(hexToRgb01('#FFF0ED'));
-    const sparkCoralRgb = toLinear(hexToRgb01('#FF6363'));
+    const sparkWarmRgb = toLinear(hexToRgb01('#FFF4F0'));
 
     entries.forEach((entry, nIdx) => {
       const rng = mulberry32(Math.floor(hash01(entry.id) * 100000) + nIdx * 97 + 13);
-      // 0번: 노드 중심 미세 도트 앵커 (블러 안개 제거, 1~10번 미세 공전 도트 별무리)
+      const nodeRgb = toLinear(hexToRgb01(entry.colorHex || '#38BDF8'));
+      // 0번: 노드 중심 미세 도트 앵커 (각 서비스 고유 액센트 컬러)
       const baseIdx = nIdx * perNode;
       sizes[baseIdx] = 2.8;
-      colors[baseIdx * 3] = haloRgb[0];
-      colors[baseIdx * 3 + 1] = haloRgb[1];
-      colors[baseIdx * 3 + 2] = haloRgb[2];
-      alphas[baseIdx] = 0.35;
+      colors[baseIdx * 3] = nodeRgb[0];
+      colors[baseIdx * 3 + 1] = nodeRgb[1];
+      colors[baseIdx * 3 + 2] = nodeRgb[2];
+      alphas[baseIdx] = 0.42;
       meta.push({ entry, isHalo: true, idx: baseIdx });
 
       // 1~10번: 노드 주변을 3D로 천천히 감도는 미세 성단 별무리
@@ -1326,8 +1325,8 @@ export class CosmicNeuralScene {
         const theta0 = rng() * Math.PI * 2;
         const tiltY = (rng() - 0.5) * 0.38;
         const speed = (0.35 + rng() * 0.55) * (s % 2 === 0 ? 1 : -1);
-        const isWarm = rng() < 0.45;
-        const rgb = isWarm ? sparkWarmRgb : sparkCoralRgb;
+        const isWarm = rng() < 0.35;
+        const rgb = isWarm ? sparkWarmRgb : nodeRgb;
         sizes[idx] = 1.6 + rng() * 1.8;
         colors[idx * 3] = rgb[0];
         colors[idx * 3 + 1] = rgb[1];
