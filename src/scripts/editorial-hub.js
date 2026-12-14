@@ -223,12 +223,10 @@ function renderCategoryChips() {
 
   for (const tok of tokens) {
     const label = state.lang === 'en' ? tok.en : tok.ko;
-    const count = SERVICES.filter((s) =>
-      s.categoryTokens?.some((c) => c.ko === tok.ko)
-    ).length;
-    const pressed = state.category === tok.ko;
+    const count = visibleServices(SERVICES, { categoryKey: tok.key, query: '' }).length;
+    const pressed = state.category === tok.key;
     chips.push(
-      `<button type="button" class="ed-chip" data-category="${escapeHtml(tok.ko)}" aria-pressed="${pressed}">
+      `<button type="button" class="ed-chip" data-category="${escapeHtml(tok.key)}" aria-pressed="${pressed}">
         <span>${escapeHtml(label)}</span>
         <span class="ed-chip-count">${count}</span>
       </button>`
@@ -245,9 +243,8 @@ function renderServiceList() {
 
   const t = I18N[state.lang];
   const filtered = visibleServices(SERVICES, {
-    category: state.category,
+    categoryKey: state.category,
     query: state.query,
-    lang: state.lang,
   });
 
   if (filtered.length === 0) {
@@ -286,7 +283,7 @@ function renderServiceList() {
               <span class="ed-row-cat">${escapeHtml(cat)}</span>
               <span class="ed-row-action">
                 <span class="ed-status-dot" data-status="${escapeHtml(svc.statusTone || 'active')}" title="${escapeHtml(statusLabel)}"></span>
-                <span>${escapeHtml(t.openLabel)} ↗</span>
+                <span>${escapeHtml(t.openLabel)} <span class="ed-row-arrow" aria-hidden="true">↗</span></span>
               </span>
             </div>
           </a>
@@ -456,6 +453,17 @@ document.addEventListener('keydown', (event) => {
     }
   }
 });
+
+const serviceListEl = document.getElementById('ed-service-list');
+if (serviceListEl) {
+  serviceListEl.addEventListener('pointermove', (event) => {
+    const link = event.target.closest('.ed-row-link');
+    if (!link) return;
+    const rect = link.getBoundingClientRect();
+    link.style.setProperty('--mx', `${event.clientX - rect.left}px`);
+    link.style.setProperty('--my', `${event.clientY - rect.top}px`);
+  });
+}
 
 // Initial hydration
 renderAll();

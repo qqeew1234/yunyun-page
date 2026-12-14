@@ -378,6 +378,8 @@ body.editorial-hub :focus-visible {
 }
 
 .ed-row-link {
+  position: relative;
+  overflow: hidden;
   display: grid;
   grid-template-columns: 1fr;
   gap: 0.75rem 1.5rem;
@@ -386,11 +388,42 @@ body.editorial-hub :focus-visible {
   border-radius: 8px;
   text-decoration: none;
   color: inherit;
-  transition: background-color 0.14s ease;
+  transition: background-color 0.16s ease;
 }
 
-.ed-row-link:hover {
-  background-color: var(--ed-hover);
+.ed-row-link::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    var(--ed-accent-soft),
+    transparent 65%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+@media (hover: hover) {
+  .ed-row-link:hover {
+    background-color: var(--ed-hover);
+  }
+  .ed-row-link:hover::before {
+    opacity: 1;
+  }
+  .ed-row-link:hover .ed-row-icon {
+    border-color: color-mix(in srgb, var(--ed-accent) 42%, var(--ed-line));
+  }
+  .ed-row-link:hover .ed-row-arrow {
+    transform: translate(2px, -2px);
+  }
+}
+
+.ed-row-arrow {
+  display: inline-block;
+  transition: transform 0.16s ease;
 }
 
 @media (min-width: 768px) {
