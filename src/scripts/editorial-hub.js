@@ -74,15 +74,32 @@ const I18N = {
   },
 };
 
-const PAGE_SIZE = 8;
+const CARD_MIN_HEIGHT = 132;
+const GRID_GAP = 12;
+const PAGINATION_RESERVE = 56;
 
 const state = {
   lang: document.documentElement.lang === 'en' ? 'en' : 'ko',
   category: null,
   query: '',
   page: 1,
+  pageSize: 8,
   syncing: false,
 };
+
+function computeAdaptivePageSize() {
+  if (window.innerWidth < 768) {
+    return Infinity;
+  }
+  const section = document.querySelector('.ed-directory-section');
+  const controls = document.querySelector('.ed-controls');
+  if (!section || !controls) return 8;
+
+  const availHeight = section.clientHeight - controls.offsetHeight - PAGINATION_RESERVE - 16;
+  const cols = window.innerWidth >= 1160 ? 3 : 2;
+  const rows = Math.max(2, Math.floor((availHeight + GRID_GAP) / (CARD_MIN_HEIGHT + GRID_GAP)));
+  return cols * rows;
+}
 
 let toastTimer = null;
 
@@ -267,12 +284,13 @@ function renderServiceList() {
   }
 
   emptyEl.hidden = true;
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pageSize = Number.isFinite(state.pageSize) ? Math.max(1, state.pageSize) : filtered.length;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   if (state.page > totalPages) state.page = totalPages;
   if (state.page < 1) state.page = 1;
 
-  const start = (state.page - 1) * PAGE_SIZE;
-  const pageItems = filtered.slice(start, start + PAGE_SIZE);
+  const start = (state.page - 1) * pageSize;
+  const pageItems = filtered.slice(start, start + pageSize);
 
   listEl.innerHTML = pageItems
     .map((svc) => {
@@ -500,8 +518,9 @@ document.addEventListener('keydown', (event) => {
       state.page -= 1;
       renderServiceList();
     } else if (event.key === 'ArrowRight') {
+      const pageSize = Number.isFinite(state.pageSize) ? Math.max(1, state.pageSize) : SERVICES.length;
       const total = Math.ceil(
-        visibleServices(SERVICES, { categoryKey: state.category, query: state.query }).length / PAGE_SIZE
+        visibleServices(SERVICES, { categoryKey: state.category, query: state.query }).length / pageSize
       );
       if (state.page < total) {
         state.page += 1;
@@ -522,5 +541,20 @@ if (serviceListEl) {
   });
 }
 
+let resizeRaf = null;
+function syncAdaptivePageSize() {
+  const next = computeAdaptivePageSize();
+  if (next !== state.pageSize) {
+    state.pageSize = next;
+    renderServiceList();
+  }
+}
+
+window.addEventListener('resize', () => {
+  if (resizeRaf) cancelAnimationFrame(resizeRaf);
+  resizeRaf = requestAnimationFrame(syncAdaptivePageSize);
+});
+
 // Initial hydration
+state.pageSize = computeAdaptivePageSize();
 renderAll();
