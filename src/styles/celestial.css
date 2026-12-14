@@ -642,6 +642,13 @@ html:has(.hub-shell) {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: -8px 0 24px -10px rgba(255, 99, 99, 0.35), 0 12px 36px rgba(0, 0, 0, 0.42);
+  transform-origin: left top;
+  transform: scale(1);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+}
+.svc-inspector[data-zoomed="true"] {
+  transform: scale(1.08);
+  box-shadow: -10px 0 32px -8px rgba(255, 99, 99, 0.48), 0 18px 48px rgba(0, 0, 0, 0.52);
 }
 @media (min-width: 1024px) {
   .svc-inspector {
@@ -661,16 +668,16 @@ html:has(.hub-shell) {
 }
 .svc-inspector[hidden] { display: none !important; }
 .svc-inspector:not([hidden]) {
-  animation: inspector-enter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: inspector-enter 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes inspector-enter {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.96);
+    translate: 0 6px;
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    translate: 0 0;
   }
 }
 .svc-inspector-empty {

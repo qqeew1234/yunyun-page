@@ -168,7 +168,7 @@ const runtime = {
   inspectorPinned: false
 };
 
-const HOVER_ZOOM_DELAY_MS = 320;
+const HOVER_ZOOM_DELAY_MS = 180;
 
 function clearHoverZoomTimer({ restoreZoom = true } = {}) {
   if (runtime.hoverDwellTimer) {
@@ -176,6 +176,8 @@ function clearHoverZoomTimer({ restoreZoom = true } = {}) {
     runtime.hoverDwellTimer = null;
   }
   runtime.dwellServiceId = null;
+  const inspector = cacheElements().serviceInspector;
+  if (inspector) inspector.dataset.zoomed = 'false';
   if (restoreZoom && runtime.cosmicScene) {
     runtime.cosmicScene.clearHoverZoom();
   }
@@ -404,7 +406,10 @@ function getNeuralRenderer() {
           runtime.hoverDwellTimer = null;
           if (runtime.hoveredServiceId !== id || state.viewMode !== 'galaxy') return;
           runtime.dwellServiceId = id;
+          const inspector = cacheElements().serviceInspector;
+          if (inspector) inspector.dataset.zoomed = 'true';
           if (runtime.cosmicScene) runtime.cosmicScene.setHoverZoom(id);
+          positionInspector(id);
         }, HOVER_ZOOM_DELAY_MS);
       }
     },
@@ -550,8 +555,9 @@ function positionInspector(id, anchor = null) {
   const y = anchor?.y ?? projected?.y ?? (node ? node.y * stage.clientHeight : stage.clientHeight / 2);
   const pad = 16;
   const gap = 24;
-  const width = el.offsetWidth;
-  const height = el.offsetHeight;
+  const scaleFactor = el.dataset.zoomed === 'true' ? 1.08 : 1;
+  const width = el.offsetWidth * scaleFactor;
+  const height = el.offsetHeight * scaleFactor;
   const left = x + gap + width <= stage.clientWidth - pad
     ? x + gap
     : Math.max(pad, x - gap - width);
