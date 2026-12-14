@@ -958,6 +958,7 @@ export class CosmicNeuralScene {
     this._targetRadius = 26;
     this._lookTarget = new THREE.Vector3(0, 0, 0);
     this._targetLookTarget = new THREE.Vector3(0, 0, 0);
+    this._preHoverLookTarget = new THREE.Vector3(0, 0, 0);
     this._hoverZoomId = null;
     this._preHoverRadius = null;
     this._userZoomed = false;
@@ -1573,7 +1574,7 @@ export class CosmicNeuralScene {
     this._dirty = true;
   }
 
-  /** 마우스 1초 호버 시 해당 노드로 부드럽게 확대·시선 집중 */
+  /** 호버 시 해당 노드의 화면 좌표(커서 위치)를 정확히 고정한 채 주변 은하만 확대 */
   setHoverZoom(id) {
     const entry = id ? this._nodeEntries.get(id) : null;
     if (!entry || this._disposed) {
@@ -1581,15 +1582,23 @@ export class CosmicNeuralScene {
       return;
     }
     if (this._hoverZoomId === null) {
-      this._preHoverRadius = this._targetRadius;
+      this._preHoverRadius = this._radius;
+      this._preHoverLookTarget.copy(this._lookTarget);
     }
     this._hoverZoomId = id;
-    const baseR = this._preHoverRadius ?? this._targetRadius;
-    this._targetRadius = clamp(baseR * 0.72, GALAXY_CONFIG.zoomMin, GALAXY_CONFIG.zoomMax);
+    const baseR = Math.max(this._preHoverRadius ?? this._radius, 0.001);
+    const nextR = clamp(baseR * 0.72, GALAXY_CONFIG.zoomMin, GALAXY_CONFIG.zoomMax);
+    const actualK = nextR / baseR;
+    this._targetRadius = nextR;
     this._galaxyGroup.updateMatrixWorld(true);
     const tmp = this._tmpV.copy(entry.local);
     this._galaxyGroup.localToWorld(tmp);
-    this._targetLookTarget.set(tmp.x * 0.28, tmp.y * 0.28, tmp.z * 0.28);
+    // C1 = P + actualK * (C0 - P) ⇔ L1 = (1 - actualK) * P + actualK * L0
+    // 동일한 보간 계수로 _radius·_lookTarget을 이동하면 P의 화면 픽셀 좌표가 0px 고정됨
+    this._targetLookTarget
+      .copy(this._preHoverLookTarget)
+      .multiplyScalar(actualK)
+      .addScaledVector(tmp, 1 - actualK);
     this._dirty = true;
   }
 
@@ -1601,7 +1610,8 @@ export class CosmicNeuralScene {
       this._targetRadius = this._preHoverRadius;
       this._preHoverRadius = null;
     }
-    this._targetLookTarget.set(0, 0, 0);
+    this._targetLookTarget.copy(this._preHoverLookTarget);
+    this._preHoverLookTarget.set(0, 0, 0);
     this._dirty = true;
   }
 
@@ -1774,7 +1784,8 @@ export class CosmicNeuralScene {
         flowPaused: this._nodeFlowPaused,
       });
       const flowTarget = flowActive ? 1 : 0;
-      this._flowScale += (flowTarget - this._flowScale) * Math.min(1, dt * 6);
+      const flowRate = flowActive ? 5 : 24;
+      this._flowScale += (flowTarget - this._flowScale) * Math.min(1, dt * flowRate);
       if (this._flowScale > 0.001) {
         this._flowTime += dt * this._flowScale;
         this._sharedFlowTime.value = this._flowTime;
@@ -1792,12 +1803,12 @@ export class CosmicNeuralScene {
       }
     }
 
-    // 궤도 카메라 damped lerp (마우스 패럴랙스 없음 — 드래그로만 회전, 호버 시 민첩한 노드 확대 집중)
+    // 궤도 카메라 damped lerp — _radius와 _lookTarget이 정확히 같은 k로 보간해 커서 아래 노드 화면 좌표 고정
     const k = Math.min(1, dt * 8.5);
     this._azimuth += (this._targetAzimuth - this._azimuth) * k;
     this._polar += (this._targetPolar - this._polar) * k;
     this._radius += (this._targetRadius - this._radius) * k;
-    this._lookTarget.lerp(this._targetLookTarget, Math.min(1, dt * 8.0));
+    this._lookTarget.lerp(this._targetLookTarget, k);
     const az = this._azimuth;
     const pol = clamp(this._polar, GALAXY_CONFIG.polarMin, GALAXY_CONFIG.polarMax);
     const sp = Math.sin(pol);
