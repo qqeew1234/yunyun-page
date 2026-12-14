@@ -217,8 +217,8 @@ export function assignGalaxyAnchors(services = []) {
 /** 모바일/저사양 GPU 감지 시 입자 수를 낮춘다. */
 export function detectCosmicQuality({ width = 1024, hardwareConcurrency = 8 } = {}) {
   const low = width < 768 || hardwareConcurrency <= 4;
-  if (low) return { tier: 'low', galaxyCount: 10000, nebulaCount: 260, farStarCount: 900 };
-  return { tier: 'high', galaxyCount: 28000, nebulaCount: 360, farStarCount: 1600 };
+  if (low) return { tier: 'low', galaxyCount: 8000, nebulaCount: 260, farStarCount: 900 };
+  return { tier: 'high', galaxyCount: 20000, nebulaCount: 360, farStarCount: 1600 };
 }
 
 // Layer 1 성운 가스 팔레트 (중심 피치-코랄 → 나선팔 메인 코랄 → 외곽 딥 버건디·와인)
@@ -411,16 +411,16 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
     positions[i * 3 + 1] = y;
     positions[i * 3 + 2] = Math.sin(th) * rr;
 
-    // 외곽 부드러운 감쇠
+    // 외곽 부드러운 감쇠 + 중심 벌지 과포화 방지
     const edgeFade = r01 > 0.8 ? 1 - ((r01 - 0.8) / 0.2) * 0.65 : 1;
-    const spurDim = isSpurOrHalo ? 0.64 : inDustLane ? 0.42 : 1.0;
+    const spurDim = isSpurOrHalo ? 0.64 : inDustLane ? 0.42 : isBulge ? 0.78 : 1.0;
 
-    // 3단계 도트 픽셀 크기·색상 강약 (85% 미세 도트 / 12% 중간 도트 / 3% 핵심 도트)
+    // 3단계 도트 픽셀 크기·색상 강약 (85% 1.4~2.1px / 12% 2.3~3.2px / 3% 3.6~4.6px)
     const tier = rng();
     const isOuterYoung = !isBulge && r01 > 0.32 && rng() < 0.15;
     let rgb;
     if (tier < 0.85) {
-      sizes[i] = 1.0 + rng() * 0.5;
+      sizes[i] = 1.4 + rng() * 0.7;
       if (isBulge) {
         const k = Math.min(1, rr / 2.5);
         rgb = [
@@ -431,9 +431,9 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
       } else {
         rgb = dustStarColor(r01);
       }
-      alphas[i] = Math.min(0.56, (0.15 + Math.pow(1 - r01, 1.25) * 0.40) * (0.65 + rng() * 0.35)) * spurDim * edgeFade;
+      alphas[i] = Math.min(0.52, (0.14 + Math.pow(1 - r01, 1.25) * 0.38) * (0.65 + rng() * 0.35)) * spurDim * edgeFade;
     } else if (tier < 0.97) {
-      sizes[i] = 1.6 + rng() * 0.7;
+      sizes[i] = 2.3 + rng() * 0.9;
       if (isOuterYoung) {
         rgb = youngStarRgb;
       } else if (isBulge) {
@@ -446,11 +446,11 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
           midStarRgb[2] + (midCoreRgb[2] - midStarRgb[2]) * coreMix,
         ];
       }
-      alphas[i] = Math.min(0.76, (0.34 + Math.pow(1 - r01, 1.1) * 0.42) * (0.72 + rng() * 0.28)) * spurDim * edgeFade;
+      alphas[i] = Math.min(0.72, (0.32 + Math.pow(1 - r01, 1.1) * 0.40) * (0.72 + rng() * 0.28)) * spurDim * edgeFade;
     } else {
-      sizes[i] = 2.5 + rng() * 1.0;
+      sizes[i] = 3.6 + rng() * 1.0;
       rgb = isOuterYoung ? youngStarRgb : heroStarRgb;
-      alphas[i] = Math.min(0.94, (0.58 + Math.pow(1 - r01, 0.95) * 0.36) * (0.8 + rng() * 0.2)) * spurDim * edgeFade;
+      alphas[i] = Math.min(0.92, (0.56 + Math.pow(1 - r01, 0.95) * 0.36) * (0.8 + rng() * 0.2)) * spurDim * edgeFade;
     }
 
     colors[i * 3] = rgb[0];
@@ -797,7 +797,7 @@ void main() {
   float perspBright = mix(0.38, 1.32, depthFactor);
   vColor = aColor * (0.58 + armBoost * 0.68) * tw * perspBright;
   vAlpha = aAlpha * (0.62 + armBoost * 0.42) * mix(0.54, 1.18, depthFactor);
-  gl_PointSize = clamp(aSize * uPixelRatio * depthSize, 1.0, 5.2 * uPixelRatio);
+  gl_PointSize = clamp(aSize * uPixelRatio * depthSize, 1.2, 6.8 * uPixelRatio);
   gl_Position = projectionMatrix * mv;
 }
 `;

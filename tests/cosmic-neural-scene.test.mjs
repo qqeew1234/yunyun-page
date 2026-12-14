@@ -192,9 +192,9 @@ describe('galaxy particle data', () => {
       assert.ok(r < 13.5, `r=${r}`);
       assert.ok(a.alphas[i] >= 0 && a.alphas[i] <= 0.95, `alpha=${a.alphas[i]}`);
       const sz = a.sizes[i];
-      assert.ok(sz >= 1.0 && sz <= 3.5, `size=${sz}`);
-      if (sz <= 1.5) dustCount += 1;
-      else if (sz <= 2.3) midCount += 1;
+      assert.ok(sz >= 1.4 && sz <= 4.6, `size=${sz}`);
+      if (sz <= 2.1) dustCount += 1;
+      else if (sz <= 3.2) midCount += 1;
       else heroCount += 1;
     }
     assert.ok(armSet.has(0) && armSet.has(1) && armSet.has(2), '팔 3개');
@@ -213,14 +213,14 @@ describe('galaxy particle data', () => {
     }
   });
 
-  test('품질 감지: 데스크톱 24,000~32,000개, 모바일/저사양 10,000개', () => {
+  test('품질 감지: 데스크톱 18,000~24,000개, 모바일/저사양 8,000개', () => {
     const high = detectCosmicQuality({ width: 1440, hardwareConcurrency: 8 });
     assert.equal(high.tier, 'high');
-    assert.ok(high.galaxyCount >= 24000 && high.galaxyCount <= 32000);
+    assert.ok(high.galaxyCount >= 18000 && high.galaxyCount <= 24000);
     assert.ok(high.farStarCount >= 1200 && high.farStarCount <= 1800);
     const lowMobile = detectCosmicQuality({ width: 375, hardwareConcurrency: 8 });
     assert.equal(lowMobile.tier, 'low');
-    assert.equal(lowMobile.galaxyCount, 10000);
+    assert.equal(lowMobile.galaxyCount, 8000);
     const lowCpu = detectCosmicQuality({ width: 1280, hardwareConcurrency: 2 });
     assert.equal(lowCpu.tier, 'low');
   });
