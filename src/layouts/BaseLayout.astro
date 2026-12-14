@@ -60,7 +60,7 @@ const defaultSchemas: Array<Record<string, unknown>> = [
 const structuredData = jsonLd ?? defaultSchemas;
 
 // intelligence-update 방식: localStorage 값(light/dark/없음=auto) + 시스템 설정으로 FOUC 없이 .dark 적용
-const THEME_INIT = `(function(){try{var t=localStorage.getItem("yunyun:theme");var d=t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);var m=document.querySelector('meta[name="theme-color"]');if(m){m.setAttribute("content",d?"#05070c":"#05070c");}}catch(e){}})();`;
+const THEME_INIT = `(function(){try{var t=localStorage.getItem("yunyun:theme");var d=t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);var m=document.querySelector('meta[name="theme-color"]');if(m){m.setAttribute("content",d?"#0a0b0e":"#f9fafb");}}catch(e){}})();`;
 ---
 
 <!doctype html>
