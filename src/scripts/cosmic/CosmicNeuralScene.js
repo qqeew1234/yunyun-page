@@ -593,9 +593,9 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
   float viewDist = max(-mv.z, 1.0);
   float depthRatio = clamp(uCamDist / viewDist, 0.55, 1.65);
-  vColor = aColor * (0.92 + armBoost * 0.42);
-  vAlpha = aAlpha * (0.85 + armBoost * 0.25);
-  gl_PointSize = clamp(aSize * uPixelRatio * (22.0 / viewDist) * mix(0.85, 1.15, depthRatio * 0.5), 24.0 * uPixelRatio, 220.0 * uPixelRatio);
+  vColor = aColor * (0.42 + armBoost * 0.22);
+  vAlpha = aAlpha * (0.38 + armBoost * 0.14);
+  gl_PointSize = clamp(aSize * uPixelRatio * (18.0 / viewDist) * mix(0.85, 1.15, depthRatio * 0.5), 18.0 * uPixelRatio, 145.0 * uPixelRatio);
   gl_Position = projectionMatrix * mv;
 }
 `;
@@ -622,7 +622,7 @@ void main() {
   // 지수 감쇠(exp(-dist * dist * 5.0))로 끊긴 원형 테두리 없이 배경에 완벽히 융합
   float decay = exp(-dist * dist * 5.0) * smoothstep(1.0, 0.80, dist);
   vec3 pocketCol = mix(vec3(0.002, 0.003, 0.006), vec3(0.95, 0.40, 0.38), uCorePulse * 0.42);
-  gl_FragColor = vec4(pocketCol, decay * 0.82);
+  gl_FragColor = vec4(pocketCol, decay * 0.88);
 }
 `;
 
@@ -672,11 +672,12 @@ void main() {
   float depthRatio = clamp(uCamDist / viewDist, 0.52, 1.68);
   float depthSize = pow(depthRatio, 1.25);
   float depthFactor = smoothstep(0.54, 1.48, depthRatio);
-  float perspBright = mix(0.60, 1.18, depthFactor);
-  float coreDamp = mix(0.68, 1.0, smoothstep(1.5, 4.2, radius));
-  vColor = aColor * (0.78 + armBoost * 0.44) * tw * perspBright * coreDamp;
-  vAlpha = aAlpha * (0.80 + armBoost * 0.18) * mix(0.74, 1.06, depthFactor);
-  gl_PointSize = clamp(aSize * 1.65 * uPixelRatio * depthSize, 1.9, 10.5 * uPixelRatio);
+  float perspBright = mix(0.38, 0.84, depthFactor);
+  float coreDamp = mix(0.32, 1.0, smoothstep(1.5, 5.2, radius));
+  float coreAlphaDamp = mix(0.52, 1.0, smoothstep(1.5, 4.6, radius));
+  vColor = aColor * (0.46 + armBoost * 0.30) * tw * perspBright * coreDamp;
+  vAlpha = aAlpha * (0.42 + armBoost * 0.16) * mix(0.58, 0.96, depthFactor) * coreAlphaDamp;
+  gl_PointSize = clamp(aSize * 1.25 * uPixelRatio * depthSize, 1.4, 6.2 * uPixelRatio);
   gl_Position = projectionMatrix * mv;
 }
 `;
@@ -803,7 +804,7 @@ export class CosmicNeuralScene {
     this.renderer = renderer;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.3;
+    renderer.toneMappingExposure = 1.02;
     renderer.setClearColor(new THREE.Color('#05070c'), 1);
 
     this.scene = new THREE.Scene();
@@ -890,14 +891,14 @@ export class CosmicNeuralScene {
     this._buildGalaxy();
     this._buildCorePocket();
 
-    // 천체 발광감용 UnrealBloomPass 파이프라인 (threshold: 0.65, strength: 0.38, radius: 0.45)
+    // 절제된 천체 발광감용 UnrealBloomPass 파이프라인 (과노출 없이 은은한 글로우)
     this._composer = new EffectComposer(renderer);
     this._renderPass = new RenderPass(this.scene, this.camera);
     this._bloomPass = new UnrealBloomPass(
       new THREE.Vector2(this._winW, this._winH),
-      0.38,
-      0.45,
-      0.65,
+      0.20,
+      0.35,
+      0.82,
     );
     this._outputPass = new OutputPass();
     this._composer.addPass(this._renderPass);
@@ -1007,7 +1008,7 @@ export class CosmicNeuralScene {
       depthWrite: false,
       depthTest: false,
     });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), mat);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 6.8), mat);
     mesh.renderOrder = 1;
     mesh.frustumCulled = false;
     this._corePocketMesh = mesh;
