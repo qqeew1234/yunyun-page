@@ -346,21 +346,21 @@ async function refreshServices() {
 
     const prevById = new Map(SERVICES.map((s) => [s.id, s]));
     SERVICES = data.projects.map((p) => {
-      const id = p.id === 'sundaynotification' ? 'sunday' : p.id;
+      const id = p.id;
       const prev = prevById.get(id);
       const resolved = resolveServiceStatus(p.status);
       const name = resolveLocalizedPair(p.name, id);
-      const category = { ko: p.category, en: prev?.category?.en ?? p.category };
+      const category = { ko: p.category, en: p.categoryEn ?? prev?.category?.en ?? p.category };
       const rawIcon = typeof p.icon === 'string' ? p.icon : prev?.iconUrl || '';
       return ensureNeuralFields({
         id,
         name,
-        shortName: prev?.shortName ?? name,
+        shortName: p.shortName ?? prev?.shortName ?? name,
         category,
-        tags: prev?.tags,
+        tags: Array.isArray(p.tags) ? p.tags : prev?.tags,
         status: resolved.label,
         statusTone: resolved.tone,
-        description: { ko: p.description, en: prev?.description?.en ?? p.description },
+        description: { ko: p.description, en: p.descriptionEn ?? prev?.description?.en ?? p.description },
         domain: p.hostname || new URL(p.url).hostname,
         url: p.url,
         platforms: Array.isArray(p.platforms) ? p.platforms : ['Web'],

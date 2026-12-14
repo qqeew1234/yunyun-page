@@ -22,6 +22,8 @@
       "description": "건강보험심사평가원 공공데이터 기반 피부과 전문의 의원 위치·지도 검색 서비스",
       "url": "https://derm.yunyun.page",
       "category": "생활 · 의료",
+      "categoryEn": "Health · Local",
+      "descriptionEn": "Map and location search for board-certified dermatology clinics powered by HIRA public data.",
       "platforms": [
         "Web",
         "PWA"
@@ -48,6 +50,8 @@
       "description": "전문 분야의 심층 기술 노트(Note)와 업계 동향(News)을 타임라인으로 축적하는 퍼블릭 지식 아카이브",
       "url": "https://feedlog.yunyun.page",
       "category": "아카이브 · 콘텐츠",
+      "categoryEn": "Archive · Content",
+      "descriptionEn": "Public knowledge archive collecting technical notes and industry news along a timeline.",
       "platforms": [
         "Web",
         "RSS"
@@ -74,6 +78,8 @@
       "description": "이번 주 썬데이 메이플 이벤트 소식과 푸시 알림을 한눈에 확인하는 주간 알리미",
       "url": "https://sundaynotification.yunyun.page",
       "category": "게임 · 알림",
+      "categoryEn": "Gaming · Alerts",
+      "descriptionEn": "Weekly alert hub for Sunday Maple events and push notifications at a glance.",
       "platforms": [
         "Web",
         "PWA"
@@ -100,6 +106,8 @@
       "description": "검증된 저비용 AI 허브(0% 마크업 라우터·코딩 에이전트)와 가성비 AI 모델을 1차 공식 출처 기준으로 비교·자동 추적하는 디렉토리",
       "url": "https://valuerate-ai.yunyun.page",
       "category": "AI · 가격비교",
+      "categoryEn": "AI · Pricing",
+      "descriptionEn": "Directory comparing verified low-cost AI routers and value AI models against primary official sources.",
       "platforms": [
         "Web"
       ],
@@ -126,6 +134,8 @@
       "description": "메이플스토리 업데이트 패치노트의 핵심 변경과 지급 보상 등을 요약해 보여주는 서비스",
       "url": "https://maplepatch.yunyun.page",
       "category": "게임 · 패치노트",
+      "categoryEn": "Gaming · Patch Notes",
+      "descriptionEn": "Summaries of key changes and rewards from MapleStory update patch notes.",
       "platforms": [
         "Web"
       ],
@@ -151,6 +161,8 @@
       "description": "FOMC 점도표와 미 국채 금리 기반으로 USD ETF와 채권의 유지·전환을 계산하는 포트폴리오 도구",
       "url": "https://dotway.yunyun.page",
       "category": "금융 · 투자",
+      "categoryEn": "Finance · Investing",
+      "descriptionEn": "Instant USD ETF allocation and bond hold-vs-switch calculator grounded in the latest FOMC Dot Plot and US Treasury yields.",
       "platforms": [
         "Web"
       ],
@@ -176,6 +188,8 @@
       "description": "Apple 기기의 공식 사양과 출처가 확인된 실측값을 비교합니다. 확인되지 않은 값은 0이나 추정으로 채우지 않습니다.",
       "url": "https://honestfruit.yunyun.page",
       "category": "IT · 스펙비교",
+      "categoryEn": "Tech · Specs",
+      "descriptionEn": "Compares official Apple device specifications with verified measured values — never filling unconfirmed values with zeros or guesses.",
       "platforms": [
         "Web"
       ],
@@ -202,6 +216,8 @@
       "description": "OpenAI·Anthropic·Google 등 주요 AI 기업의 공식 릴리즈와 SDK 업데이트를 추적하는 시그널 중심 트래커",
       "url": "https://pulse.yunyun.page",
       "category": "AI · 트래커",
+      "categoryEn": "AI · Tracker",
+      "descriptionEn": "Signal-first tracker for official AI releases, SDK updates, and industry signals from OpenAI, Anthropic, Google, Cursor, Ollama, and more.",
       "platforms": [
         "Web"
       ],
@@ -227,6 +243,8 @@
       "description": "현재 위치의 실시간 시각, 태양 고도, 날씨에 따라 하늘과 대기가 살아 움직이는 인터렉티브 웹 경험 Tempus",
       "url": "https://tempus.yunyun.page",
       "category": "생활 · 날씨",
+      "categoryEn": "Lifestyle · Weather",
+      "descriptionEn": "Interactive web experience where the sky and atmosphere move with your local time, sun altitude, and weather.",
       "platforms": [
         "Web"
       ],
@@ -252,6 +270,8 @@
       "description": "23개 MSCI 선진국 시장의 글로벌 가치주 ETF 7종을 추적해 가격·공시·뉴스와 AI 분석을 제공하는 서비스",
       "url": "https://valueprism.yunyun.page",
       "category": "금융 · 투자",
+      "categoryEn": "Finance · Investing",
+      "descriptionEn": "Tracks 7 global developed-market value ETFs across 23 MSCI World markets with prices, filings, news, and AI research.",
       "platforms": [
         "Web"
       ],

@@ -198,6 +198,8 @@ export async function buildProjectsPayload(options) {
         status: override.status ?? 'live',
         icon: liveMeta.icon || override.icon || `https://${hostname}/favicon.ico`,
         order: typeof override.order === 'number' ? override.order : 50,
+        ...(override.categoryEn ? { categoryEn: override.categoryEn } : {}),
+        ...(override.descriptionEn ? { descriptionEn: override.descriptionEn } : {}),
         ...(Array.isArray(override.tags) ? { tags: override.tags } : {}),
         ...(shortName ? { shortName } : {}),
       });

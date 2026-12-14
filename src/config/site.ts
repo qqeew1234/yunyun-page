@@ -11,7 +11,7 @@ export const SITE = {
   locale: 'ko_KR',
   tagline: '윤윤이 운영하는 웹 서비스와 앱을 한곳에서 연결하는 공식 허브',
   description:
-    '윤윤(YunYun)이 개발·운영하는 모든 웹 서비스와 앱(진짜 피부과 찾기, FeedLog, 일요일 요정 등)을 모아 안내하는 공식 허브입니다.',
+    '윤윤(YunYun)이 직접 개발·운영하는 모든 웹 서비스와 앱을 한눈에 확인하고 실행하는 공식 디렉토리 허브입니다.',
 } as const;
 
 export const BUSINESS = {

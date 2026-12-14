@@ -4,7 +4,7 @@
     "name": "윤윤",
     "url": "https://yunyun.page"
   },
-  "updatedAt": "2026-12-14T11:30:41.130Z",
+  "updatedAt": "2026-12-14T11:32:25.676Z",
   "source": "registry-fallback",
   "projects": [
     {
@@ -24,6 +24,8 @@
       "status": "live",
       "icon": "https://derm.yunyun.page/app-icon-light.png",
       "order": 1,
+      "categoryEn": "Health · Local",
+      "descriptionEn": "Map and location search for board-certified dermatology clinics powered by HIRA public data.",
       "tags": [
         "의료",
         "지도",
@@ -52,6 +54,8 @@
       "status": "live",
       "icon": "https://feedlog.yunyun.page/favicon.svg",
       "order": 2,
+      "categoryEn": "Archive · Content",
+      "descriptionEn": "Public knowledge archive collecting technical notes and industry news along a timeline.",
       "tags": [
         "콘텐츠",
         "아카이브",
@@ -80,6 +84,8 @@
       "status": "live",
       "icon": "https://sundaynotification.yunyun.page/favicon.svg",
       "order": 3,
+      "categoryEn": "Gaming · Alerts",
+      "descriptionEn": "Weekly alert hub for Sunday Maple events and push notifications at a glance.",
       "tags": [
         "게임",
         "알림",
@@ -107,6 +113,8 @@
       "status": "live",
       "icon": "https://valuerate-ai.yunyun.page/favicon.ico",
       "order": 5,
+      "categoryEn": "AI · Pricing",
+      "descriptionEn": "Directory comparing verified low-cost AI routers and value AI models against primary official sources.",
       "tags": [
         "ai",
         "가격비교",
@@ -135,6 +143,8 @@
       "status": "live",
       "icon": "https://maplepatch.yunyun.page/favicon.svg",
       "order": 6,
+      "categoryEn": "Gaming · Patch Notes",
+      "descriptionEn": "Summaries of key changes and rewards from MapleStory update patch notes.",
       "tags": [
         "게임",
         "메이플스토리",
@@ -162,6 +172,8 @@
       "status": "live",
       "icon": "https://dotway.yunyun.page/favicon.svg",
       "order": 7,
+      "categoryEn": "Finance · Investing",
+      "descriptionEn": "Instant USD ETF allocation and bond hold-vs-switch calculator grounded in the latest FOMC Dot Plot and US Treasury yields.",
       "tags": [
         "금융",
         "etf",
@@ -189,6 +201,8 @@
       "status": "live",
       "icon": "https://honestfruit.yunyun.page/favicon.svg",
       "order": 8,
+      "categoryEn": "Tech · Specs",
+      "descriptionEn": "Compares official Apple device specifications with verified measured values — never filling unconfirmed values with zeros or guesses.",
       "tags": [
         "it",
         "기기",
@@ -217,6 +231,8 @@
       "status": "live",
       "icon": "https://pulse.yunyun.page/pulse.svg?v=7",
       "order": 9,
+      "categoryEn": "AI · Tracker",
+      "descriptionEn": "Signal-first tracker for official AI releases, SDK updates, and industry signals from OpenAI, Anthropic, Google, Cursor, Ollama, and more.",
       "tags": [
         "ai",
         "릴리즈",
@@ -244,6 +260,8 @@
       "status": "live",
       "icon": "https://tempus.yunyun.page/favicon.svg",
       "order": 10,
+      "categoryEn": "Lifestyle · Weather",
+      "descriptionEn": "Interactive web experience where the sky and atmosphere move with your local time, sun altitude, and weather.",
       "tags": [
         "생활",
         "날씨",
@@ -271,6 +289,8 @@
       "status": "live",
       "icon": "https://valueprism.yunyun.page/favicon.svg",
       "order": 11,
+      "categoryEn": "Finance · Investing",
+      "descriptionEn": "Tracks 7 global developed-market value ETFs across 23 MSCI World markets with prices, filings, news, and AI research.",
       "tags": [
         "금융",
         "etf",
