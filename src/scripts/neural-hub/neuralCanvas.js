@@ -207,11 +207,15 @@ export class NeuralCanvasRenderer {
   hitTest(px, py) {
     if (!this.view || this.cssW <= 0) return null;
     const core = this.coreCenterPx();
-    if (Math.hypot(px - core.x, py - core.y) <= CORE_HIT_RADIUS * core.scale) return { type: 'core' };
+    if (!this.view?.coreScreen?.behind && Math.hypot(px - core.x, py - core.y) <= CORE_HIT_RADIUS * core.scale) {
+      return { type: 'core' };
+    }
     let best = null;
     const { layout, visibleIds, projectedNodes } = this.view;
     layout.nodes.forEach((node, idx) => {
       if (visibleIds && !visibleIds.has(node.id)) return;
+      const projected = projectedNodes?.get(node.id);
+      if (projected?.behind) return;
       const p = this.toPx(node);
       const stageScale = projectedNodes ? Math.min(1, Math.max(0.82, this.cssW / 1100)) : 1;
       const scale = (projectedNodes?.get(node.id)?.scale || 1) * stageScale;
@@ -430,9 +434,9 @@ export class NeuralCanvasRenderer {
       ctx.moveTo(a.x, a.y);
       ctx.quadraticCurveTo(cp.cx, cp.cy, b.x, b.y);
       const isCoreEdge = edge.source === CORE_NODE_ID || edge.target === CORE_NODE_ID;
-      let alpha = dimmed ? 0.05 : touchesSelected ? 0.8 : 0.32 + (edge.weight ?? 0) * 0.08;
-      if (isCoreEdge && !touchesSelected) alpha *= 0.62;
-      ctx.strokeStyle = `rgba(255, 99, 99, ${alpha.toFixed(3)})`;
+      let alpha = dimmed ? 0.05 : touchesSelected ? 0.85 : 0.35 + (edge.weight ?? 0) * 0.07;
+      if (isCoreEdge && !touchesSelected) alpha = Math.max(0.35, alpha * 0.92);
+      ctx.strokeStyle = `rgba(255, 120, 120, ${alpha.toFixed(3)})`;
       ctx.lineWidth = (0.8 + (edge.weight ?? 0) * 1.7) * (touchesSelected ? 1.25 : 1);
       ctx.stroke();
     }
@@ -508,8 +512,9 @@ export class NeuralCanvasRenderer {
       const tone = svc.statusTone || 'active';
       const offTone = tone === 'error' || tone === 'inactive';
       const projected = projectedNodes?.get(node.id);
+      if (projected?.behind) continue;
       const pScale = projected?.scale || 1;
-      const pAlpha = emphasized ? 1 : (projected?.alpha || 1);
+      const pAlpha = emphasized ? 1 : Math.max(0.90, projected?.alpha || 1);
       const stageScale = projectedNodes ? Math.min(1, Math.max(0.82, W / 1100)) : 1;
       const ts = pScale * stageScale;
       const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
@@ -588,15 +593,15 @@ export class NeuralCanvasRenderer {
       ctx.fillStyle = offTone ? '#c4cbd8' : (emphasized ? '#f4f6fa' : '#e2e6ef');
       ctx.fillRect(p.x - innerS / 2, p.y - innerS / 2, innerS, innerS);
 
-      // 보더리스 플로팅 서비스명 (별점 하단)
+      // 보더리스 플로팅 서비스명 (별점 하단 — #f8fafc 13px + 다크 그림자)
       ctx.save();
       ctx.font = `${emphasized ? 600 : 500} ${Math.round((emphasized ? 14 : 13) * ts)}px "Pretendard Variable", Pretendard, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.shadowColor = 'rgba(5, 7, 12, 0.96)';
-      ctx.shadowBlur = 7;
+      ctx.shadowBlur = 8;
       ctx.shadowOffsetY = 1;
-      ctx.fillStyle = emphasized ? '#ffffff' : '#e6e8ee';
+      ctx.fillStyle = emphasized ? '#ffffff' : '#f8fafc';
       ctx.fillText(label, p.x, p.y + (emphasized ? 24 : 17) * ts);
       ctx.restore();
 

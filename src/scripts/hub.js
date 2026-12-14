@@ -536,6 +536,21 @@ function renderCategoryChips() {
     + tokens.map((tok) => chip(tok.key, state.lang === 'en' ? tok.en : tok.ko)).join('');
 }
 
+function getUsableViewportRect() {
+  const winW = window.innerWidth || 1;
+  const winH = window.innerHeight || 1;
+  const header = document.getElementById('top-nav-header');
+  const toolbar = document.querySelector('.hub-toolbar');
+  const footer = document.querySelector('footer.ui-dock-bottom');
+  const top = Math.max(
+    header ? header.getBoundingClientRect().bottom : 0,
+    toolbar ? toolbar.getBoundingClientRect().bottom : 0,
+  );
+  const bottom = footer ? footer.getBoundingClientRect().top : winH;
+  const height = Math.max(180, bottom - top);
+  return { left: 0, top, width: winW, height };
+}
+
 function positionInspector(id, anchor = null) {
   const el = cacheElements().serviceInspector;
   const stage = cacheElements().neuralStageWrap;
@@ -543,29 +558,34 @@ function positionInspector(id, anchor = null) {
   if (!el || el.hidden || !stage || !graph || !id) return;
   const projected = runtime.cosmicScene?.getProjected?.(id) ?? null;
   const node = graph.layout.nodeById(id);
-  const x = anchor?.x ?? projected?.x ?? (node ? node.x * stage.clientWidth : stage.clientWidth / 2);
-  const y = anchor?.y ?? projected?.y ?? (node ? node.y * stage.clientHeight : stage.clientHeight / 2);
+  const stageW = stage.clientWidth || window.innerWidth;
+  const stageH = stage.clientHeight || window.innerHeight;
+  const usable = getUsableViewportRect();
+  const x = anchor?.x ?? projected?.x ?? (node ? node.x * stageW : stageW / 2);
+  const y = anchor?.y ?? projected?.y ?? (node ? node.y * stageH : stageH / 2);
   const pad = 16;
+  const topBound = Math.max(pad, usable.top + 10);
+  const bottomBound = Math.min(stageH - pad, usable.top + usable.height - 10);
   const gap = 26;
   // 처음부터 최대 확대 크기 기준으로 좌/우·상/하 방향을 고정해 확대 도중 카드가 반대편으로 점프하지 않게 한다
   const baseW = el.offsetWidth;
   const baseH = el.offsetHeight;
   const maxW = baseW * INSPECTOR_ZOOM_SCALE;
   const maxH = baseH * INSPECTOR_ZOOM_SCALE;
-  const placeRight = x + gap + maxW <= stage.clientWidth - pad;
-  const placeBelow = y + gap + maxH <= stage.clientHeight - pad;
+  const placeRight = x + gap + maxW <= stageW - pad;
+  const placeBelow = y + gap + maxH <= bottomBound;
   const originX = placeRight ? 'left' : 'right';
   const originY = placeBelow ? 'top' : 'bottom';
   el.style.transformOrigin = `${originX} ${originY}`;
-  // transform-origin 기준으로 확대해도 경계 밖으로 나가지 않게 좌상단 좌표를 계산
+  // transform-origin 기준으로 확대해도 헤더·푸터 및 경계 밖으로 나가지 않게 좌상단 좌표를 계산
   const extraW = maxW - baseW;
   const extraH = maxH - baseH;
   const rawLeft = placeRight ? x + gap : x - gap - baseW;
   const rawTop = placeBelow ? y + gap : y - gap - baseH;
   const minLeft = placeRight ? pad : pad + extraW;
-  const maxLeft = placeRight ? Math.max(pad, stage.clientWidth - maxW - pad) : Math.max(pad, stage.clientWidth - baseW - pad);
-  const minTop = placeBelow ? pad : pad + extraH;
-  const maxTop = placeBelow ? Math.max(pad, stage.clientHeight - maxH - pad) : Math.max(pad, stage.clientHeight - baseH - pad);
+  const maxLeft = placeRight ? Math.max(pad, stageW - maxW - pad) : Math.max(pad, stageW - baseW - pad);
+  const minTop = placeBelow ? topBound : topBound + extraH;
+  const maxTop = placeBelow ? Math.max(topBound, bottomBound - maxH) : Math.max(topBound, bottomBound - baseH);
   el.style.left = `${Math.min(Math.max(rawLeft, minLeft), maxLeft)}px`;
   el.style.top = `${Math.min(Math.max(rawTop, minTop), maxTop)}px`;
 }
@@ -803,8 +823,12 @@ function updateNeural(dt) {
     const badge = cacheElements().coreBadge;
     if (badge) {
       const cs = runtime.cosmicScene.coreScreen;
-      badge.style.display = '';
-      badge.style.transform = `translate(${cs.x.toFixed(1)}px, ${cs.y.toFixed(1)}px) translate(-50%, -50%) scale(${cs.scale.toFixed(3)})`;
+      if (cs.behind) {
+        badge.style.display = 'none';
+      } else {
+        badge.style.display = '';
+        badge.style.transform = `translate(${cs.x.toFixed(1)}px, ${cs.y.toFixed(1)}px) translate(-50%, -50%) scale(${cs.scale.toFixed(3)})`;
+      }
     }
     renderer.draw(runtime.simTime);
     return;
@@ -873,6 +897,11 @@ function toggleSearchDrawer(forceState) {
     stageContent.dataset.blurred = next ? 'true' : 'false';
     // 오버레이 열림 동안 배경의 포커스 가능 요소가 탭 순서에 남지 않게 격리
     try { stageContent.inert = next; } catch (e) {}
+  }
+  const neuralLayoutEl = cacheElements().neuralLayout;
+  if (neuralLayoutEl) {
+    neuralLayoutEl.dataset.blurred = next ? 'true' : 'false';
+    try { neuralLayoutEl.inert = next; } catch (e) {}
   }
   if (modal) {
     modal.classList.toggle('hidden', !next);
@@ -1164,6 +1193,14 @@ function bindEvents() {
       refreshSelectionForFilters();
     });
   }
+  const coreBadge = cacheElements().coreBadge;
+  if (coreBadge) {
+    coreBadge.addEventListener('wheel', (e) => {
+      if (!runtime.cosmicScene || state.viewMode !== 'galaxy') return;
+      e.preventDefault();
+      runtime.cosmicScene.zoomBy(e.deltaY);
+    }, { passive: false });
+  }
 
   const stageWrap = cacheElements().neuralStageWrap;
   if (stageWrap && typeof ResizeObserver === 'function') {
@@ -1263,11 +1300,8 @@ async function initCosmicScene() {
 function syncCosmicSize() {
   const scene = runtime.cosmicScene;
   if (!scene) return;
-  const stage = cacheElements().neuralStageWrap;
-  const rect = stage ? stage.getBoundingClientRect() : null;
-  scene.resize(window.innerWidth, window.innerHeight, rect
-    ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
-    : null);
+  // 풀스크린 100vw×100vh 통합 좌표계 + 상단 툴바~하단 푸터 가용 영역 기준 프레이밍
+  scene.resize(window.innerWidth, window.innerHeight, getUsableViewportRect());
 }
 
 function startLoop() {

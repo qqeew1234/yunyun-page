@@ -4,6 +4,10 @@
 // 위쪽 2D 캔버스(다이아몬드 픽셀 노드·라벨·상호작용)와 동기화한다.
 
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { CORE_NODE_ID } from '../neural-hub/layoutEngine.js';
 
 export const GALAXY_CONFIG = {
@@ -222,14 +226,14 @@ export function detectCosmicQuality({ width = 1024, hardwareConcurrency = 8 } = 
   return { tier: 'high', galaxyCount: 20000, farStarCount: 1600 };
 }
 
-// 은하 코어·항성 3단계 팔레트 (눈부심 절제한 차분한 Signal Coral + 소프트 피치·슬레이트 대비)
-const NEBULA_INNER_COLOR = '#FFB4A2';
-const CORE_BULGE_COLOR = '#D6A69B';
-const DUST_INNER_COLOR = '#CC4B4B';
-const DUST_OUTER_COLOR = '#8C2530';
-const MID_STAR_COLOR = '#E56C6C';
-const HERO_STAR_COLOR = '#D4C2BE';
-const YOUNG_STAR_COLOR = '#96A8C8';
+// 은하 코어·성운·항성 팔레트 (피치 화이트 #FFE6DF → 선명한 코랄 #FF7070 → 로즈 #C83E4D)
+const NEBULA_INNER_COLOR = '#FFE6DF';
+const CORE_BULGE_COLOR = '#FFD5C8';
+const DUST_INNER_COLOR = '#FF7070';
+const DUST_OUTER_COLOR = '#C83E4D';
+const MID_STAR_COLOR = '#FF8686';
+const HERO_STAR_COLOR = '#FFF4F0';
+const YOUNG_STAR_COLOR = '#B8D4FA';
 
 /** sRGB 0~1 값을 셰이더 선형 작업 공간 값으로 변환 (탁함 방지) */
 function toLinear(rgb) {
@@ -242,22 +246,24 @@ export function initialPolarForAspect(aspect) {
 }
 
 /**
- * 기본 카메라 거리: 노드 성단(최대 반경 ~7.4)+라벨이 스테이지 안전 영역에
- * 항상 들어가도록 스테이지 높이/너비 기준으로 핏 거리를 구한다.
+ * 기본 카메라 거리: 실제 풀스크린 가용 영역(상단 툴바 아래 ~ 하단 푸터 위, 가로 폭의 70~80%)을
+ * 시원하게 채우도록 프레이밍 거리를 계산한다.
  */
 export function galaxyFitRadius(winW, winH, stageRect) {
   const tanV = Math.tan(THREE.MathUtils.degToRad(52 / 2));
   const aspect = Math.max(winW / Math.max(winH, 1), 0.3);
   if (!stageRect || !(stageRect.height > 0) || !(stageRect.width > 0)) {
-    return clamp(Math.max(17, 20 / aspect), 17, 52);
+    return clamp(Math.max(15.5, 19.5 / aspect), 15.5, 50);
   }
-  const nodeR = 9.6;
+  const galaxySpanR = 11.0;
   const cosPol = Math.cos(initialPolarForAspect(aspect));
-  const stageHFrac = stageRect.height / winH;
-  const stageWFrac = stageRect.width / winW;
-  const fitH = (2 * nodeR * cosPol) / (0.62 * stageHFrac * 2 * tanV);
-  const fitW = (2 * nodeR) / (0.84 * stageWFrac * 2 * tanV * aspect);
-  return clamp(Math.max(fitH, fitW), 19.5, 55);
+  const stageHFrac = Math.min(1, stageRect.height / Math.max(winH, 1));
+  const stageWFrac = Math.min(1, stageRect.width / Math.max(winW, 1));
+  const widthFill = aspect < 0.7 ? 0.86 : 0.72;
+  const heightFill = 0.60;
+  const fitH = (2 * galaxySpanR * cosPol) / (heightFill * stageHFrac * 2 * tanV);
+  const fitW = (2 * galaxySpanR) / (widthFill * stageWFrac * 2 * tanV * aspect);
+  return clamp(Math.max(fitH, fitW), 16.5, 50);
 }
 
 function dustStarColor(radius01) {
@@ -348,9 +354,9 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
     positions[i * 3 + 1] = y;
     positions[i * 3 + 2] = Math.sin(th) * rr;
 
-    // 외곽 부드러운 감쇠 + 중심 강착원반 눈부심 억제
-    const edgeFade = r01 > 0.8 ? 1 - ((r01 - 0.8) / 0.2) * 0.65 : 1;
-    const spurDim = isSpurOrHalo ? 0.58 : inDustLane ? 0.38 : isBulge ? 0.54 : 1.0;
+    // 외곽 부드러운 감쇠 + 나선팔/먼지 띠 대비 유지 (밝은 0.65~0.95 범위, 중심 백열 과노출만 살짝 절제)
+    const edgeFade = r01 > 0.85 ? 1 - ((r01 - 0.85) / 0.15) * 0.22 : 1;
+    const spurDim = isSpurOrHalo ? 0.84 : inDustLane ? 0.76 : isBulge ? 0.68 : 1.0;
 
     // 3단계 도트 픽셀 크기·색상 강약 (85% 1.4~2.1px / 13.2% 2.3~3.2px / 1.8% 3.6~4.6px)
     const tier = rng();
@@ -368,7 +374,7 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
       } else {
         rgb = dustStarColor(r01);
       }
-      alphas[i] = Math.min(0.46, (0.12 + Math.pow(1 - r01, 1.25) * 0.34) * (0.65 + rng() * 0.35)) * spurDim * edgeFade;
+      alphas[i] = clamp((0.68 + Math.pow(1 - r01, 1.1) * 0.16) * (0.92 + rng() * 0.08) * spurDim * edgeFade, 0.65, 0.86);
     } else if (tier < 0.982) {
       sizes[i] = 2.3 + rng() * 0.9;
       if (isOuterYoung) {
@@ -383,17 +389,80 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
           midStarRgb[2] + (midCoreRgb[2] - midStarRgb[2]) * coreMix,
         ];
       }
-      alphas[i] = Math.min(0.58, (0.26 + Math.pow(1 - r01, 1.1) * 0.32) * (0.72 + rng() * 0.28)) * spurDim * edgeFade;
+      alphas[i] = clamp((0.76 + Math.pow(1 - r01, 1.0) * 0.14) * (0.92 + rng() * 0.08) * spurDim * edgeFade, 0.72, 0.92);
     } else {
       sizes[i] = 3.6 + rng() * 1.0;
       rgb = isOuterYoung ? youngStarRgb : heroStarRgb;
-      alphas[i] = Math.min(0.62, (0.38 + Math.pow(1 - r01, 0.95) * 0.24) * (0.8 + rng() * 0.2)) * spurDim * edgeFade;
+      alphas[i] = clamp((0.86 + Math.pow(1 - r01, 0.9) * 0.09) * (0.94 + rng() * 0.06) * edgeFade, 0.82, 0.95);
     }
 
     colors[i * 3] = rgb[0];
     colors[i * 3 + 1] = rgb[1];
     colors[i * 3 + 2] = rgb[2];
     arms[i] = arm;
+    phases[i] = rng() * Math.PI * 2;
+  }
+  return { positions, colors, alphas, sizes, arms, phases };
+}
+
+/**
+ * Layer 1: 은하 성운 가스 스프라이트 데이터 (나선팔 볼륨).
+ * 투명도 0.14~0.24, 색상 피치 화이트(#FFE6DF) → 선명한 코랄(#FF7070) → 로즈(#C83E4D).
+ */
+export function generateNebulaData(count = 160, rng = mulberry32(4096)) {
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const alphas = new Float32Array(count);
+  const sizes = new Float32Array(count);
+  const arms = new Float32Array(count);
+  const phases = new Float32Array(count);
+
+  const innerRgb = toLinear(hexToRgb01('#FFE6DF'));
+  const midRgb = toLinear(hexToRgb01('#FF7070'));
+  const outerRgb = toLinear(hexToRgb01('#C83E4D'));
+
+  for (let i = 0; i < count; i++) {
+    const arm = i % GALAXY_CONFIG.arms;
+    const isCoreRing = rng() < 0.22;
+    let rr;
+    let th;
+    if (isCoreRing) {
+      rr = 1.7 + rng() * 2.1;
+      th = rng() * Math.PI * 2;
+    } else {
+      const baseR = 2.0 + (GALAXY_CONFIG.maxRadius - 2.3) * Math.pow(rng(), 0.95);
+      const spread = (rng() - 0.5) * (0.42 + (baseR / GALAXY_CONFIG.maxRadius) * 0.35);
+      rr = clamp(baseR + (rng() - 0.5) * 0.75, 1.7, GALAXY_CONFIG.maxRadius);
+      th = spiralAngle(baseR, arm) + spread;
+    }
+    const r01 = clamp(rr / GALAXY_CONFIG.maxRadius, 0, 1);
+    const y = (rng() - 0.5) * (0.32 + r01 * 0.45);
+    positions[i * 3] = Math.cos(th) * rr;
+    positions[i * 3 + 1] = y;
+    positions[i * 3 + 2] = Math.sin(th) * rr;
+
+    let rgb;
+    if (r01 < 0.30) {
+      const k = r01 / 0.30;
+      rgb = [
+        innerRgb[0] + (midRgb[0] - innerRgb[0]) * k,
+        innerRgb[1] + (midRgb[1] - innerRgb[1]) * k,
+        innerRgb[2] + (midRgb[2] - innerRgb[2]) * k,
+      ];
+    } else {
+      const k = (r01 - 0.30) / 0.70;
+      rgb = [
+        midRgb[0] + (outerRgb[0] - midRgb[0]) * k,
+        midRgb[1] + (outerRgb[1] - midRgb[1]) * k,
+        midRgb[2] + (outerRgb[2] - midRgb[2]) * k,
+      ];
+    }
+    colors[i * 3] = rgb[0];
+    colors[i * 3 + 1] = rgb[1];
+    colors[i * 3 + 2] = rgb[2];
+    alphas[i] = clamp(0.14 + (1 - r01 * 0.45) * 0.10 * (0.75 + rng() * 0.25), 0.14, 0.24);
+    sizes[i] = 52 + rng() * 58 + r01 * 34;
+    arms[i] = isCoreRing ? 3 : arm;
     phases[i] = rng() * Math.PI * 2;
   }
   return { positions, colors, alphas, sizes, arms, phases };
@@ -490,6 +559,73 @@ void main() {
 }
 `;
 
+const NEBULA_VERTEX = /* glsl */ `
+attribute vec3 aColor;
+attribute float aSize;
+attribute float aAlpha;
+attribute float aArm;
+attribute float aPhase;
+uniform float uTime;
+uniform float uFlowTime;
+uniform float uPixelRatio;
+uniform float uFlowSpeed;
+uniform float uCamDist;
+uniform float uArmBoost0;
+uniform float uArmBoost1;
+uniform float uArmBoost2;
+uniform float uArmBoostBulge;
+varying vec3 vColor;
+varying float vAlpha;
+void main() {
+  float radius = length(position.xz);
+  float ang = uFlowTime * uFlowSpeed / (0.6 + radius * 0.45);
+  float ca = cos(ang);
+  float sa = sin(ang);
+  vec3 pos = vec3(
+    ca * position.x + sa * position.z,
+    position.y + sin(uTime * 0.24 + aPhase) * 0.14,
+    -sa * position.x + ca * position.z
+  );
+  float armBoost = uArmBoostBulge;
+  if (aArm < 0.5) armBoost = uArmBoost0;
+  else if (aArm < 1.5) armBoost = uArmBoost1;
+  else if (aArm < 2.5) armBoost = uArmBoost2;
+  vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+  float viewDist = max(-mv.z, 1.0);
+  float depthRatio = clamp(uCamDist / viewDist, 0.55, 1.65);
+  vColor = aColor * (0.92 + armBoost * 0.42);
+  vAlpha = aAlpha * (0.85 + armBoost * 0.25);
+  gl_PointSize = clamp(aSize * uPixelRatio * (22.0 / viewDist) * mix(0.85, 1.15, depthRatio * 0.5), 24.0 * uPixelRatio, 220.0 * uPixelRatio);
+  gl_Position = projectionMatrix * mv;
+}
+`;
+
+const NEBULA_FRAGMENT = /* glsl */ `
+varying vec3 vColor;
+varying float vAlpha;
+void main() {
+  vec2 pc = gl_PointCoord * 2.0 - 1.0;
+  float d2 = dot(pc, pc);
+  if (d2 > 1.0) discard;
+  float cloud = exp(-d2 * 3.8) * smoothstep(1.0, 0.18, d2);
+  gl_FragColor = vec4(vColor, vAlpha * cloud);
+}
+`;
+
+const CORE_POCKET_FRAGMENT = /* glsl */ `
+uniform float uCorePulse;
+varying vec2 vUv;
+void main() {
+  vec2 p = vUv * 2.0 - 1.0;
+  float dist = length(p);
+  if (dist > 1.0) discard;
+  // 지수 감쇠(exp(-dist * dist * 5.0))로 끊긴 원형 테두리 없이 배경에 완벽히 융합
+  float decay = exp(-dist * dist * 5.0) * smoothstep(1.0, 0.80, dist);
+  vec3 pocketCol = mix(vec3(0.002, 0.003, 0.006), vec3(0.95, 0.40, 0.38), uCorePulse * 0.42);
+  gl_FragColor = vec4(pocketCol, decay * 0.82);
+}
+`;
+
 const GALAXY_VERTEX = /* glsl */ `
 attribute vec3 aColor;
 attribute float aSize;
@@ -536,10 +672,11 @@ void main() {
   float depthRatio = clamp(uCamDist / viewDist, 0.52, 1.68);
   float depthSize = pow(depthRatio, 1.25);
   float depthFactor = smoothstep(0.54, 1.48, depthRatio);
-  float perspBright = mix(0.30, 0.96, depthFactor);
-  vColor = aColor * (0.50 + armBoost * 0.55) * tw * perspBright;
-  vAlpha = aAlpha * (0.58 + armBoost * 0.38) * mix(0.52, 1.08, depthFactor);
-  gl_PointSize = clamp(aSize * uPixelRatio * depthSize, 1.2, 6.8 * uPixelRatio);
+  float perspBright = mix(0.60, 1.18, depthFactor);
+  float coreDamp = mix(0.68, 1.0, smoothstep(1.5, 4.2, radius));
+  vColor = aColor * (0.78 + armBoost * 0.44) * tw * perspBright * coreDamp;
+  vAlpha = aAlpha * (0.80 + armBoost * 0.18) * mix(0.74, 1.06, depthFactor);
+  gl_PointSize = clamp(aSize * 1.65 * uPixelRatio * depthSize, 1.9, 10.5 * uPixelRatio);
   gl_Position = projectionMatrix * mv;
 }
 `;
@@ -577,9 +714,9 @@ void main() {
   float w1 = pow(0.5 + 0.5 * sin(vT * 25.13 - uTime * speed * 3.0), 3.0);
   float w2 = pow(0.5 + 0.5 * sin(vT * 25.13 + uTime * speed * 2.4 + 1.7), 3.0);
   float wave = max(w1, w2 * 0.7);
-  // 비호버: opacity ~0.32 / 호버·선택: 최대 ~0.80
-  vec3 col = uColor * (1.2 + wave * 0.3 + uBoost * 1.8);
-  float alpha = (0.32 + wave * 0.03) * (1.0 + uBoost * 1.5) * uDim;
+  // 비호버: opacity 0.35~0.42 (#FF7878) / 호버·선택: 최대 ~0.92
+  vec3 col = uColor * (1.28 + wave * 0.32 + uBoost * 1.65);
+  float alpha = (0.36 + wave * 0.06) * (1.0 + uBoost * 1.35) * uDim;
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -666,7 +803,7 @@ export class CosmicNeuralScene {
     this.renderer = renderer;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 1.3;
     renderer.setClearColor(new THREE.Color('#05070c'), 1);
 
     this.scene = new THREE.Scene();
@@ -676,6 +813,7 @@ export class CosmicNeuralScene {
 
     this._tmpV = new THREE.Vector3();
     this._tmpV2 = new THREE.Vector3();
+    this._tmpV3 = new THREE.Vector3();
     this._sharedTime = { value: 0 };
     this._sharedFlowTime = { value: 0 };
     this._sharedPixelRatio = { value: renderer.getPixelRatio() };
@@ -748,7 +886,23 @@ export class CosmicNeuralScene {
 
     this._buildBackground();
     this._buildFarStars();
+    this._buildNebulaLayer();
     this._buildGalaxy();
+    this._buildCorePocket();
+
+    // 천체 발광감용 UnrealBloomPass 파이프라인 (threshold: 0.65, strength: 0.38, radius: 0.45)
+    this._composer = new EffectComposer(renderer);
+    this._renderPass = new RenderPass(this.scene, this.camera);
+    this._bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(this._winW, this._winH),
+      0.38,
+      0.45,
+      0.65,
+    );
+    this._outputPass = new OutputPass();
+    this._composer.addPass(this._renderPass);
+    this._composer.addPass(this._bloomPass);
+    this._composer.addPass(this._outputPass);
 
     this._onWindowResize = () => {
       if (this._disposed) return;
@@ -804,6 +958,60 @@ export class CosmicNeuralScene {
     points.frustumCulled = false;
     this._farStars = points;
     this.scene.add(points);
+  }
+
+  _buildNebulaLayer() {
+    const nebulaCount = this.quality.tier === 'low' ? 110 : 180;
+    const data = generateNebulaData(nebulaCount, mulberry32(4096));
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
+    geom.setAttribute('aColor', new THREE.BufferAttribute(data.colors, 3));
+    geom.setAttribute('aAlpha', new THREE.BufferAttribute(data.alphas, 1));
+    geom.setAttribute('aSize', new THREE.BufferAttribute(data.sizes, 1));
+    geom.setAttribute('aArm', new THREE.BufferAttribute(data.arms, 1));
+    geom.setAttribute('aPhase', new THREE.BufferAttribute(data.phases, 1));
+    this._nebulaUniforms = {
+      uTime: this._sharedTime,
+      uFlowTime: this._sharedFlowTime,
+      uPixelRatio: this._sharedPixelRatio,
+      uFlowSpeed: { value: GALAXY_FLOW_SPEED },
+      uCamDist: this._sharedCamDist,
+      uArmBoost0: { value: 0.55 },
+      uArmBoost1: { value: 0.55 },
+      uArmBoost2: { value: 0.55 },
+      uArmBoostBulge: { value: 0.5 },
+    };
+    const mat = new THREE.ShaderMaterial({
+      uniforms: this._nebulaUniforms,
+      vertexShader: NEBULA_VERTEX,
+      fragmentShader: NEBULA_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const points = new THREE.Points(geom, mat);
+    points.renderOrder = -1;
+    points.frustumCulled = false;
+    this._nebulaPoints = points;
+    this._galaxyGroup.add(points);
+  }
+
+  _buildCorePocket() {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uCorePulse: this._sharedCorePulse,
+      },
+      vertexShader: PLANE_VERTEX,
+      fragmentShader: CORE_POCKET_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), mat);
+    mesh.renderOrder = 1;
+    mesh.frustumCulled = false;
+    this._corePocketMesh = mesh;
+    this._galaxyGroup.add(mesh);
   }
 
   _buildGalaxy() {
@@ -891,8 +1099,8 @@ export class CosmicNeuralScene {
       posAttr.setUsage(THREE.DynamicDrawUsage);
       geom.setAttribute('position', posAttr);
       geom.setAttribute('aT', new THREE.BufferAttribute(ts, 1));
-      // Signal Coral 단색 통일
-      const baseColor = new THREE.Color('#FF7A7A');
+      // Signal Coral 시냅스 (#FF7878)
+      const baseColor = new THREE.Color('#FF7878');
       const mat = new THREE.ShaderMaterial({
         uniforms: {
           uTime: this._sharedTime,
@@ -1327,13 +1535,13 @@ export class CosmicNeuralScene {
   /* --------------------------- 투영 동기화 --------------------------- */
 
   _projectToStage(worldVec, out) {
+    // 100vw×100vh 풀스크린 통합 좌표계: 카메라 near 평면 뒤(behindCamera)만 제외하고 전체 뷰포트 좌표로 투영
+    const camSpace = this._tmpV3.copy(worldVec).applyMatrix4(this.camera.matrixWorldInverse);
+    const behindCamera = camSpace.z >= -this.camera.near;
     const v = this._tmpV2.copy(worldVec).project(this.camera);
-    const rect = this._stageRect;
-    const left = rect ? rect.left : 0;
-    const top = rect ? rect.top : 0;
-    out.x = (v.x * 0.5 + 0.5) * this._winW - left;
-    out.y = (-v.y * 0.5 + 0.5) * this._winH - top;
-    return v.z;
+    out.x = (v.x * 0.5 + 0.5) * this._winW;
+    out.y = (-v.y * 0.5 + 0.5) * this._winH;
+    return behindCamera ? 2 : v.z;
   }
 
   _updateProjections() {
@@ -1342,23 +1550,24 @@ export class CosmicNeuralScene {
     const tmp = this._tmpV;
     tmp.set(0, 0, 0);
     const coreDist = camPos.distanceTo(tmp);
-    this._projectToStage(tmp, this.coreScreen);
+    const coreZ = this._projectToStage(tmp, this.coreScreen);
     // 기준 핏 거리(_fitRadius) 대비 실제 카메라 거리로 투영 스케일 계산 → 휠 줌·호버 줌에 비례해 확대·축소
     this.coreScreen.scale = clamp(this._fitRadius / Math.max(coreDist, 0.001), 0.45, 2.4);
     this.coreScreen.alpha = 1;
+    this.coreScreen.behind = coreZ > 1;
 
     for (const entry of this._nodeEntries.values()) {
       tmp.copy(entry.local);
       this._galaxyGroup.localToWorld(tmp);
       const dist = camPos.distanceTo(tmp);
       const z = this._projectToStage(tmp, entry.projected);
-      // 3D 원근 깊이감 + 중심핵 뒤쪽(후경) 성간 안개 감쇠
+      // 3D 원근 깊이감 유지 + 모든 노드 최소 opacity 0.90 이상 보장
       const depthRatio = this._radius / Math.max(dist, 0.001);
-      const scale = clamp(Math.pow(depthRatio, 1.08), 0.70, 1.28);
+      const scale = clamp(Math.pow(depthRatio, 1.04), 0.76, 1.32);
       const behindCore = dist > coreDist + 1.2;
-      const baseAlpha = clamp(0.42 + Math.pow(depthRatio, 1.45) * 0.58, 0.44, 1.0);
+      const baseAlpha = clamp(0.90 + Math.pow(depthRatio, 1.2) * 0.10, 0.90, 1.0);
       entry.projected.scale = scale;
-      entry.projected.alpha = behindCore ? baseAlpha * 0.88 : baseAlpha;
+      entry.projected.alpha = Math.max(0.90, behindCore ? baseAlpha * 0.96 : baseAlpha);
       entry.projected.dist = dist;
       entry.projected.behindCore = behindCore;
       entry.projected.behind = z > 1;
@@ -1379,16 +1588,22 @@ export class CosmicNeuralScene {
       ? { left: stageRect.left || 0, top: stageRect.top || 0, width: stageRect.width, height: stageRect.height }
       : null;
     this.camera.aspect = winW / winH;
-    // 은하 중심(원점)이 스테이지 중앙보다 약간 위에 오도록 뷰 오프셋 적용 (전경 하단 노드 잘림 방지)
+    // 은하 중심이 상단 툴바~하단 푸터 가용 영역 중앙에 오도록 수직 뷰 오프셋 적용 (하단 노드 푸터 겹침 방지)
     if (this._stageRect) {
-      const dy = (this._stageRect.top + this._stageRect.height / 2 - this._stageRect.height * 0.085) - winH / 2;
-      const dx = (this._stageRect.left + this._stageRect.width / 2) - winW / 2;
-      this.camera.setViewOffset(winW, winH, dx, -dy, winW, winH);
+      const dy = (this._stageRect.top + this._stageRect.height * 0.45) - winH / 2;
+      this.camera.setViewOffset(winW, winH, 0, -dy, winW, winH);
     } else {
       this.camera.clearViewOffset();
     }
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(winW, winH, false);
+    if (this._composer) {
+      this._composer.setPixelRatio(this.renderer.getPixelRatio());
+      this._composer.setSize(winW, winH);
+    }
+    if (this._bloomPass) {
+      this._bloomPass.setSize(winW, winH);
+    }
     this._sharedPixelRatio.value = this.renderer.getPixelRatio();
     const fitD = this._defaultRadius(winW, winH);
     this._fitRadius = fitD;
@@ -1484,6 +1699,7 @@ export class CosmicNeuralScene {
     }
     this._sharedCorePulse.value = this._corePulse;
     this._bgMesh.lookAt(this.camera.position);
+    if (this._corePocketMesh) this._corePocketMesh.lookAt(this.camera.position);
 
     // 팔 하이라이트 보간
     const boostK = Math.min(1, dt * 4.5);
@@ -1495,6 +1711,12 @@ export class CosmicNeuralScene {
     this._galaxyUniforms.uArmBoost1.value = this._armBoosts[1];
     this._galaxyUniforms.uArmBoost2.value = this._armBoosts[2];
     this._galaxyUniforms.uArmBoostBulge.value = this._bulgeBoost;
+    if (this._nebulaUniforms) {
+      this._nebulaUniforms.uArmBoost0.value = this._armBoosts[0];
+      this._nebulaUniforms.uArmBoost1.value = this._armBoosts[1];
+      this._nebulaUniforms.uArmBoost2.value = this._armBoosts[2];
+      this._nebulaUniforms.uArmBoostBulge.value = this._bulgeBoost;
+    }
 
     // 필라멘트 부스트/디밍
     for (const fil of this._filaments) {
@@ -1539,7 +1761,11 @@ export class CosmicNeuralScene {
 
   render() {
     if (this._disposed || !this.renderer) return;
-    this.renderer.render(this.scene, this.camera);
+    if (this._composer) {
+      this._composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 
   renderOnce() {
@@ -1567,6 +1793,9 @@ export class CosmicNeuralScene {
         mat.dispose();
       }
     });
+    this._bloomPass?.dispose?.();
+    this._outputPass?.dispose?.();
+    this._composer?.dispose?.();
     this.renderer.dispose();
   }
 }

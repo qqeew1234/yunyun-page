@@ -9,6 +9,7 @@ import {
   galaxyFitRadius,
   generateFarStarData,
   generateGalaxyData,
+  generateNebulaData,
   hash01,
   initialPolarForAspect,
   mulberry32,
@@ -87,15 +88,15 @@ describe('neural galaxy anchors', () => {
     assert.ok(Math.abs((initialPolarForAspect(1.6) * 180) / Math.PI - initDeg) < 1);
   });
 
-  test('galaxyFitRadius: 스테이지 안전 영역에 노드가 들어가도록 거리를 잡는다', () => {
-    const desktop = galaxyFitRadius(1000, 700, { left: 24, top: 270, width: 952, height: 386 });
-    assert.ok(desktop >= 19.5 && desktop <= 29, `desktop=${desktop}`);
-    const mobile = galaxyFitRadius(390, 844, { left: 16, top: 424, width: 358, height: 327 });
+  test('galaxyFitRadius: 풀스크린 가용 영역을 시원하게 채우도록 거리를 잡는다', () => {
+    const desktop = galaxyFitRadius(1440, 900, { left: 0, top: 112, width: 1440, height: 740 });
+    assert.ok(desktop >= 15.5 && desktop <= 22, `desktop=${desktop}`);
+    const mobile = galaxyFitRadius(390, 844, { left: 0, top: 160, width: 390, height: 620 });
     assert.ok(mobile > desktop, `mobile(${mobile}) > desktop(${desktop})`);
-    assert.ok(mobile >= 32 && mobile <= 55);
+    assert.ok(mobile >= 32 && mobile <= 50, `mobile=${mobile}`);
     // 스테이지 없으면 윈도우 기준 폴백
     const fallback = galaxyFitRadius(1000, 700, null);
-    assert.ok(fallback >= 17 && fallback <= 52);
+    assert.ok(fallback >= 15.5 && fallback <= 50, `fallback=${fallback}`);
   });
 
   test('hash01은 결정적이다', () => {
@@ -197,7 +198,7 @@ describe('galaxy particle data', () => {
       armSet.add(a.arms[i]);
       const r = Math.hypot(a.positions[i * 3], a.positions[i * 3 + 2]);
       assert.ok(r < 13.5, `r=${r}`);
-      assert.ok(a.alphas[i] >= 0 && a.alphas[i] <= 0.95, `alpha=${a.alphas[i]}`);
+      assert.ok(a.alphas[i] >= 0.6499 && a.alphas[i] <= 0.9501, `alpha=${a.alphas[i]}`);
       const sz = a.sizes[i];
       assert.ok(sz >= 1.4 && sz <= 4.6, `size=${sz}`);
       if (sz <= 2.1) dustCount += 1;
@@ -208,6 +209,16 @@ describe('galaxy particle data', () => {
     assert.ok(dustCount / n > 0.80 && dustCount / n < 0.90, `dust ratio=${dustCount / n}`);
     assert.ok(midCount / n > 0.08 && midCount / n < 0.17, `mid ratio=${midCount / n}`);
     assert.ok(heroCount / n > 0.010 && heroCount / n < 0.05, `hero ratio=${heroCount / n}`);
+  });
+
+  test('성운 가스 스프라이트 데이터: 투명도 0.14~0.24, 나선팔 분포', () => {
+    const data = generateNebulaData(160, mulberry32(4096));
+    assert.equal(data.positions.length, 480);
+    for (let i = 0; i < 160; i++) {
+      assert.ok(data.alphas[i] >= 0.1399 && data.alphas[i] <= 0.2401, `nebula alpha=${data.alphas[i]}`);
+      const r = Math.hypot(data.positions[i * 3], data.positions[i * 3 + 2]);
+      assert.ok(r >= 1.5 && r <= 12.0, `nebula r=${r}`);
+    }
   });
 
   test('원경 별 데이터: 핀포인트 크기 범위', () => {

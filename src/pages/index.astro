@@ -255,9 +255,27 @@ const bizData = {
     />
   </Fragment>
 
-  <!-- Three.js 심우주 배경 (항성 분광형 성단·방출 성운·암흑 분자운·중력 렌즈·뉴럴 코어/시냅스). 최하단 z-index, 포인터 통과 -->
-  <div class="cosmic-bg fixed inset-0 -z-10 pointer-events-none overflow-hidden" aria-hidden="true">
-    <canvas id="cosmic-canvas" class="absolute inset-0 w-full h-full"></canvas>
+  <!-- Three.js 심우주 배경 (성운 가스 스프라이트·항성 입자·3D 시냅스). 100vw×100vh 풀스크린 고정, 포인터 통과 -->
+  <div class="cosmic-bg fixed inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
+    <canvas id="cosmic-canvas" class="block w-full h-full"></canvas>
+  </div>
+
+  <!-- 2D 노드·라벨·상호작용 캔버스 (Three.js와 동일한 100vw×100vh 풀스크린 좌표계 공유) -->
+  <div id="neural-layout" class="neural-layout" data-blurred="false">
+    <div id="neural-stage-wrap" class="neural-stage-wrap">
+      <canvas
+        id="neural-canvas"
+        class="neural-canvas"
+        tabindex="0"
+        role="application"
+        aria-label="서비스 뉴럴 은하. 빈 공간을 드래그해 은하를 회전하고 휠로 확대할 수 있습니다. 방향키로 서비스를 선택하고 Enter로 열 수 있습니다. 중앙 로고는 최신 데이터를 다시 불러옵니다."
+      ></canvas>
+      <p id="neural-hint" class="sr-only">빈 공간 드래그로 은하 회전 · 휠 줌 · 노드 클릭 또는 ← → 키로 탐색 · 중앙 로고 = 최신 데이터 조회</p>
+      <button type="button" id="core-badge" class="core-badge" data-action="core-refresh" aria-label="최신 데이터 새로 불러오기">
+        <img src="/logo-mark.svg" alt="" width="46" height="46" />
+      </button>
+      <aside id="service-inspector" class="ui-surface-strong svc-inspector" aria-label="선택한 서비스 정보" hidden></aside>
+    </div>
   </div>
 
   <!-- 메인 반응형 레이아웃 컨테이너 -->
@@ -339,23 +357,6 @@ const bizData = {
             aria-label="서비스 필터 검색"
             class="hub-search-input"
           />
-        </div>
-
-        <div id="neural-layout" class="neural-layout">
-          <div id="neural-stage-wrap" class="neural-stage-wrap">
-            <canvas
-              id="neural-canvas"
-              class="neural-canvas"
-              tabindex="0"
-              role="application"
-              aria-label="서비스 뉴럴 은하. 빈 공간을 드래그해 은하를 회전하고 휠로 확대할 수 있습니다. 방향키로 서비스를 선택하고 Enter로 열 수 있습니다. 중앙 로고는 최신 데이터를 다시 불러옵니다."
-            ></canvas>
-            <p id="neural-hint" class="sr-only">빈 공간 드래그로 은하 회전 · 휠 줌 · 노드 클릭 또는 ← → 키로 탐색 · 중앙 로고 = 최신 데이터 조회</p>
-            <button type="button" id="core-badge" class="core-badge" data-action="core-refresh" aria-label="최신 데이터 새로 불러오기">
-              <img src="/logo-mark.svg" alt="" width="46" height="46" />
-            </button>
-            <aside id="service-inspector" class="ui-surface-strong svc-inspector" aria-label="선택한 서비스 정보" hidden></aside>
-          </div>
         </div>
 
         <!-- 그리드 폴백 (B안): SSR 초기 렌더링, JS가 언어·필터에 맞게 다시 그린다 -->

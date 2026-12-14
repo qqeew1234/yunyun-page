@@ -273,16 +273,23 @@ body.cosmic-hub ::selection {
 }
 /* Three.js 심우주 배경 폴백 (WebGL 실패/미실행 시에도 심우주 베이스 유지) */
 .cosmic-bg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
   background:
     radial-gradient(75% 62% at 50% 46%, rgba(11, 13, 18, 0.9), rgba(5, 7, 12, 0) 72%),
     #05070c;
 }
 #cosmic-canvas {
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 100vw;
+  height: 100vh;
 }
-/* 중앙 코어 보더리스 로고 (은하 중심축, 클릭 시 최신 데이터 조회) */
+/* 중앙 코어 보더리스 로고 (은하 중심축, 클릭 시 최신 데이터 조회 — 끊긴 원형 테두리 제거) */
 .core-badge {
   position: absolute;
   left: 0;
@@ -300,18 +307,8 @@ body.cosmic-hub ::selection {
   justify-content: center;
   padding: 0;
   cursor: pointer;
+  pointer-events: auto;
   will-change: transform;
-}
-/* 블랙홀 사건의 지평선 포켓 (중앙을 칠흑으로 비워 로고 시인성 극대화 + 외곽 미세 강착 링) */
-.core-badge::before {
-  content: '';
-  position: absolute;
-  inset: -24px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle, rgba(5, 7, 12, 0.94) 0%, rgba(5, 7, 12, 0.88) 46%, rgba(255, 130, 120, 0.14) 62%, rgba(255, 99, 99, 0) 78%);
-  pointer-events: none;
-  z-index: -1;
 }
 .core-badge img {
   width: 46px;
@@ -534,8 +531,27 @@ body.cosmic-hub ::selection {
   outline: none;
 }
 .hub-shell {
+  position: relative;
+  z-index: 20;
   height: 100vh;
   height: 100dvh;
+  pointer-events: none;
+}
+/* 상단 헤더·툴바·하단 푸터·그리드·검색 모달의 클릭 가능 요소만 포인터 수신, 빈 영역은 풀스크린 캔버스로 통과 */
+.ui-dock-top a,
+.ui-dock-top button,
+.ui-dock-top .neural-status-badge,
+.ui-dock-top .hub-lang-group,
+.hub-toolbar #hub-view-toggle,
+.hub-toolbar #hub-category-chips,
+.hub-toolbar .hub-search-input,
+.hub-toolbar button,
+.hub-toolbar input,
+.ui-dock-bottom button,
+.ui-dock-bottom a,
+.svc-grid,
+.cmd-stage-overlay {
+  pointer-events: auto;
 }
 html:has(.hub-shell) {
   overflow: hidden;
@@ -547,23 +563,36 @@ html:has(.hub-shell) {
   min-height: 0;
 }
 .neural-layout {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 10;
+  pointer-events: auto;
+  transition: filter 0.24s ease, opacity 0.24s ease, transform 0.24s ease;
+}
+.neural-layout[data-blurred="true"] {
+  filter: blur(18px);
+  opacity: 0.26;
+  transform: scale(0.985);
+  pointer-events: none;
+  user-select: none;
 }
 .neural-stage-wrap {
   position: relative;
-  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
 }
 .neural-canvas {
+  position: fixed;
+  inset: 0;
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 100vw;
+  height: 100vh;
   min-height: 0;
-  touch-action: pan-y;
+  touch-action: none;
   cursor: grab;
   outline: none;
 }
@@ -615,7 +644,7 @@ html:has(.hub-shell) {
     left: 16px !important;
     right: 16px;
     top: auto !important;
-    bottom: 16px;
+    bottom: 64px;
     width: auto;
     max-height: min(45vh, 360px);
   }
