@@ -514,22 +514,21 @@ export class NeuralCanvasRenderer {
       const ts = pScale * stageScale;
       const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
       const focusAlpha = !activeId ? 1 : node.id === activeId ? 1 : connectedToSelected.has(node.id) ? 0.78 : 0.35;
-      const dotR = (emphasized ? 7.2 : 5.4) * ts;
+      const coreR = (emphasized ? 6.8 : 5.2) * ts;
       const accentHex = offTone ? '#8a94a8' : (svc.nodeColor || '#38BDF8');
 
       ctx.save();
       ctx.globalAlpha = (dimmed ? 0.2 : 1) * pAlpha * focusAlpha;
 
-      // 서비스 고유 컬러 방사형 별빛 코로나 (눈부심을 낮춘 은은한 발광)
-      const coronaR = (emphasized ? 34 : 23) * ts;
+      // 은은한 카테고리 컬러 배경 광휘 (원형 경계 없이 아주 옅게 확산)
+      const coronaR = (emphasized ? 30 : 20) * ts;
       const corona = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, coronaR);
       if (offTone) {
-        corona.addColorStop(0, 'rgba(168, 176, 192, 0.26)');
+        corona.addColorStop(0, 'rgba(168, 176, 192, 0.20)');
         corona.addColorStop(1, 'rgba(168, 176, 192, 0)');
       } else {
-        corona.addColorStop(0, emphasized ? 'rgba(242, 246, 252, 0.68)' : 'rgba(232, 238, 246, 0.42)');
-        corona.addColorStop(0.3, hexToRgba(accentHex, emphasized ? 0.46 : 0.28));
-        corona.addColorStop(0.68, hexToRgba(accentHex, emphasized ? 0.14 : 0.07));
+        corona.addColorStop(0, hexToRgba(accentHex, emphasized ? 0.36 : 0.22));
+        corona.addColorStop(0.55, hexToRgba(accentHex, emphasized ? 0.12 : 0.05));
         corona.addColorStop(1, hexToRgba(accentHex, 0));
       }
       ctx.fillStyle = corona;
@@ -537,13 +536,13 @@ export class NeuralCanvasRenderer {
       ctx.arc(p.x, p.y, coronaR, 0, Math.PI * 2);
       ctx.fill();
 
-      // 미세 4방향 회절 별빛 플레어 (절제된 밝기)
-      const flareLen = (emphasized ? 18 : 11) * ts;
+      // 또렷한 4방향 픽셀 십자 플레어
+      const flareLen = (emphasized ? 17 : 10.5) * ts;
       ctx.save();
       ctx.strokeStyle = offTone
-        ? 'rgba(180, 188, 204, 0.18)'
-        : hexToRgba(accentHex, emphasized ? 0.54 : 0.28);
-      ctx.lineWidth = Math.max(0.85, 1.0 * ts);
+        ? 'rgba(180, 188, 204, 0.22)'
+        : hexToRgba(accentHex, emphasized ? 0.62 : 0.34);
+      ctx.lineWidth = Math.max(1, 1.05 * ts);
       ctx.beginPath();
       ctx.moveTo(p.x - flareLen, p.y);
       ctx.lineTo(p.x + flareLen, p.y);
@@ -552,28 +551,42 @@ export class NeuralCanvasRenderer {
       ctx.stroke();
       ctx.restore();
 
-      // 호버·선택 시 고유 컬러 궤도 링 점등
+      // 호버·선택 시 45° 다이아몬드 픽셀 레티클 점등
       if (emphasized) {
+        const retR = 14.5 * ts;
         ctx.save();
         ctx.shadowColor = hexToRgba(accentHex, 0.55);
         ctx.shadowBlur = 10;
+        ctx.strokeStyle = hexToRgba(accentHex, 0.85);
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 16 * ts, 0, Math.PI * 2);
-        ctx.strokeStyle = hexToRgba(accentHex, 0.78);
-        ctx.lineWidth = 1.25;
+        ctx.moveTo(p.x, p.y - retR);
+        ctx.lineTo(p.x + retR, p.y);
+        ctx.lineTo(p.x, p.y + retR);
+        ctx.lineTo(p.x - retR, p.y);
+        ctx.closePath();
         ctx.stroke();
         ctx.restore();
       }
 
-      // 소프트 항성 코어 도트 (순백 대신 차분한 오프화이트로 눈부심 억제)
+      // 외곽 45° 다이아몬드 픽셀 코어 (고유 카테고리 컬러)
       ctx.save();
       ctx.shadowColor = offTone ? 'rgba(160, 170, 190, 0.35)' : hexToRgba(accentHex, 0.72);
       ctx.shadowBlur = emphasized ? 11 : 7;
-      ctx.fillStyle = offTone ? '#9aa4b8' : (emphasized ? '#f4f6fa' : '#e4e8f0');
+      ctx.fillStyle = accentHex;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, dotR, 0, Math.PI * 2);
+      ctx.moveTo(p.x, p.y - coreR);
+      ctx.lineTo(p.x + coreR, p.y);
+      ctx.lineTo(p.x, p.y + coreR);
+      ctx.lineTo(p.x - coreR, p.y);
+      ctx.closePath();
       ctx.fill();
       ctx.restore();
+
+      // 중심 정사각 픽셀 하이라이트 (배경 사각 도트와 100% 동일한 기하학 언어)
+      const innerS = (emphasized ? 4.6 : 3.4) * ts;
+      ctx.fillStyle = offTone ? '#c4cbd8' : (emphasized ? '#f6f8fc' : '#e4e8f0');
+      ctx.fillRect(p.x - innerS / 2, p.y - innerS / 2, innerS, innerS);
 
       // 보더리스 플로팅 서비스명 (별점 하단)
       ctx.save();
