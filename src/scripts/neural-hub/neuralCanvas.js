@@ -483,8 +483,15 @@ export class NeuralCanvasRenderer {
       ctx.stroke();
     }
 
-    // 4) 서비스 노드 (원형 아이콘 오브 + 보더리스 플로팅 라벨)
-    for (const node of layout.nodes) {
+    // 4) 서비스 노드 (원형 아이콘 오브 + 보더리스 플로팅 라벨) — 먼 노드부터 그려 3D 겹침 깊이감 유지
+    const orderedNodes = projectedNodes
+      ? [...layout.nodes].sort((a, b) => {
+          const da = projectedNodes.get(a.id)?.dist ?? 0;
+          const db = projectedNodes.get(b.id)?.dist ?? 0;
+          return db - da;
+        })
+      : layout.nodes;
+    for (const node of orderedNodes) {
       const svc = this._svcById.get(node.id);
       if (!svc) continue;
       const p = posById.get(node.id);
@@ -497,7 +504,7 @@ export class NeuralCanvasRenderer {
       const color = offTone ? '#5a606e' : (svc.nodeColor || '#FF6363');
       const projected = projectedNodes?.get(node.id);
       const pScale = projected?.scale || 1;
-      const pAlpha = projected?.alpha || 1;
+      const pAlpha = emphasized ? 1 : (projected?.alpha || 1);
       const stageScale = projectedNodes ? Math.min(1, Math.max(0.82, W / 1100)) : 1;
       const ts = pScale * stageScale;
       const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;

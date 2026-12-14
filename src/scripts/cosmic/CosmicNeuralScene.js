@@ -54,11 +54,12 @@ export function rotatePositionByFlow(basePos, flowTime = 0, phase = null) {
   let ry = y;
   let rz = -sa * x + ca * z;
   if (hasOrganic && radius > 0.001) {
-    const radialWave = Math.sin(t * 0.42 + phase) * (0.24 + radius * 0.032);
+    const radialWave = Math.sin(t * 0.42 + phase) * (0.20 + radius * 0.026);
     const scaleR = (radius + radialWave) / radius;
     rx *= scaleR;
     rz *= scaleR;
-    ry += Math.cos(t * 0.56 + phase * 1.37) * (0.26 + radius * 0.026);
+    // 은하 원반 두께 안에 머물도록 수직 부유 폭을 절제해 측면 뷰에서도 원반과 일체감 유지
+    ry += Math.cos(t * 0.56 + phase * 1.37) * (0.10 + radius * 0.010);
   }
   return [rx, ry, rz];
 }
@@ -167,7 +168,7 @@ export function assignGalaxyAnchors(services = []) {
     const rJitter = (hash01(`${svc.id}:r`) - 0.5) * 0.55;
     const radius = Math.min(10.4, Math.max(2.8, 3.4 + slot * 1.85 + rJitter));
     const angle = spiralAngle(radius, arm) + (hash01(`${svc.id}:a`) - 0.5) * 0.3;
-    const y = (hash01(`${svc.id}:y`) - 0.5) * (0.35 + radius * 0.05);
+    const y = (hash01(`${svc.id}:y`) - 0.5) * (0.16 + radius * 0.018);
     anchors.set(svc.id, {
       id: svc.id,
       arm,
@@ -548,9 +549,12 @@ void main() {
 
 const SPIRAL_DISK_VERTEX = /* glsl */ `
 varying vec2 vDiskXZ;
+varying vec3 vWorldPos;
 void main() {
   vDiskXZ = position.xz;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vWorldPos = wp.xyz;
+  gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `;
 
@@ -559,6 +563,7 @@ uniform float uTime;
 uniform float uFlowTime;
 uniform float uFlowSpeed;
 varying vec2 vDiskXZ;
+varying vec3 vWorldPos;
 
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -645,6 +650,11 @@ void main() {
   float gasAlpha = (armDensity * 0.40 + coreGlow * 0.50 + 0.05) * diskEnv;
   float finalAlpha = clamp(max(gasAlpha, dustMask * 0.58 * diskEnv), 0.0, 0.78);
   finalAlpha *= smoothstep(1.0, 0.82, r01);
+  // 측면(edge-on) 시점에서 2D 평면이 종잇장처럼 보이지 않도록 시야각에 따라 부드럽게 감쇠
+  vec3 viewDir = normalize(cameraPosition - vWorldPos);
+  float ndotv = abs(viewDir.y);
+  float grazingFade = smoothstep(0.08, 0.42, ndotv);
+  finalAlpha *= mix(0.28, 1.0, grazingFade);
 
   gl_FragColor = vec4(finalCol, finalAlpha);
 }
@@ -1511,9 +1521,13 @@ export class CosmicNeuralScene {
       this._galaxyGroup.localToWorld(tmp);
       const dist = camPos.distanceTo(tmp);
       const z = this._projectToStage(tmp, entry.projected);
-      const scale = clamp(this._radius / Math.max(dist, 0.001), 0.9, 1.25);
+      // 3D 원근 깊이감 강화: 전경 노드는 크고 선명, 후경(먼 쪽) 노드는 자연스럽게 작고 은은하게
+      const depthRatio = this._radius / Math.max(dist, 0.001);
+      const scale = clamp(Math.pow(depthRatio, 1.05), 0.74, 1.26);
+      const alpha = clamp(0.45 + Math.pow(depthRatio, 1.35) * 0.55, 0.52, 1.0);
       entry.projected.scale = scale;
-      entry.projected.alpha = clamp((this._radius * 1.4) / Math.max(dist, 0.001), 0.88, 1);
+      entry.projected.alpha = alpha;
+      entry.projected.dist = dist;
       entry.projected.behind = z > 1;
     }
     // 코어 (원점) 투영
