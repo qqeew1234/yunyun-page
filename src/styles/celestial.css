@@ -546,7 +546,7 @@ body.cosmic-hub ::selection {
   border-radius: 4px;
 }
 .hub-chip-on {
-  color: #FF8080;
+  color: #f4f4f6;
   font-weight: 600;
 }
 .hub-chip-on::after {
