@@ -140,6 +140,28 @@ describe('differential rotation', () => {
     assert.ok(Math.abs(rotated[0] - (Math.cos(ang) * base[0] + Math.sin(ang) * base[2])) < 1e-9);
     assert.ok(Math.abs(rotated[2] - (-Math.sin(ang) * base[0] + Math.cos(ang) * base[2])) < 1e-9);
   });
+
+  test('rotatePositionByFlow(phase): 장시간(60s~3600s) 공전해도 노드 쏠림·충돌이 발생하지 않는다', () => {
+    const services = [
+      svc('derm', '생활 · 의료', 'Health · Local'),
+      svc('valuerate-ai', 'AI · 가격비교', 'AI · Pricing'),
+      svc('feedlog', '아카이브 · 콘텐츠', 'Archive · Content'),
+      svc('tempus', '생활 · 날씨', 'Lifestyle · Weather'),
+      svc('pulse', 'AI · 트래커', 'AI · Tracker'),
+      svc('dotway', '금융 · 투자', 'Finance · Investing'),
+      svc('honestfruit', 'IT · 스펙비교', 'Tech · Specs'),
+    ];
+    const anchors = [...assignGalaxyAnchors(services).values()];
+    for (const t of [60, 300, 3600]) {
+      const moved = anchors.map((a) => rotatePositionByFlow(a.position, t, hash01(`${a.id}:flow`) * Math.PI * 2));
+      for (let i = 0; i < moved.length; i++) {
+        for (let j = i + 1; j < moved.length; j++) {
+          const d = Math.hypot(moved[i][0] - moved[j][0], moved[i][2] - moved[j][2]);
+          assert.ok(d >= 2.2, `t=${t}s에서 노드 과밀/충돌 발생: d=${d}`);
+        }
+      }
+    }
+  });
 });
 
 describe('orbit drag (grab style)', () => {

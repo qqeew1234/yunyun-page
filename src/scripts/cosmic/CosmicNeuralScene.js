@@ -29,15 +29,21 @@ export const GALAXY_CONFIG = {
    중심(r≈2) 약 0.12 rad/s, 외곽(r≈11.5) 약 0.031 rad/s */
 export const GALAXY_FLOW_SPEED = 0.18;
 
+/* 은하 나선 패턴 공전 각속도(rad/s): 중반경(r≈6) 차등 속도와 일치.
+   모든 서비스 노드가 동일한 기준 패턴 속도로 공전하고 위상 편차만 유계(bounded) 진동시켜
+   장시간 경과해도 한쪽으로 쏠리거나 서로 겹치지 않고 360° 균형을 영구 유지한다. */
+export const GALAXY_PATTERN_SPEED = 0.055;
+
 export function differentialAngularSpeed(radius) {
   const r = Math.max(0, Number(radius) || 0);
   return GALAXY_FLOW_SPEED / (0.6 + r * 0.45);
 }
 
 /**
- * 셰이더(NEBULA_VERTEX / GALAXY_VERTEX)와 조화를 이루는 차등 공전 변환.
- * phase가 주어지면 노드별 고유 공전 속도 편차 + 미세 반경·수직 주전원 부유(epicyclic float)를
- * 더해 기계적인 원판 회전 대신 살아 숨 쉬는 유기적 궤도 흐름을 만든다.
+ * 은하 공전 변환.
+ * - phase가 없으면 순수 차등 공전(셰이더 기준).
+ * - phase가 주어지면(서비스 노드) 모든 노드가 공통 패턴 속도(GALAXY_PATTERN_SPEED)로 함께 공전하며
+ *   유계(bounded) 각도·반경·수직 진동만 더해 시간이 아무리 지나도 한쪽 쏠림·겹침 없이 유기적으로 유영한다.
  */
 export function rotatePositionByFlow(basePos, flowTime = 0, phase = null) {
   const x = basePos[0];
@@ -46,15 +52,16 @@ export function rotatePositionByFlow(basePos, flowTime = 0, phase = null) {
   const radius = Math.hypot(x, z);
   const t = flowTime || 0;
   const hasOrganic = typeof phase === 'number' && Number.isFinite(phase);
-  const speedScale = hasOrganic ? 0.86 + 0.28 * ((Math.sin(phase * 3.17) + 1) * 0.5) : 1;
-  const ang = t * differentialAngularSpeed(radius) * speedScale;
+  const ang = hasOrganic
+    ? t * GALAXY_PATTERN_SPEED + Math.sin(t * 0.36 + phase) * 0.075
+    : t * differentialAngularSpeed(radius);
   const ca = Math.cos(ang);
   const sa = Math.sin(ang);
   let rx = ca * x + sa * z;
   let ry = y;
   let rz = -sa * x + ca * z;
   if (hasOrganic && radius > 0.001) {
-    const radialWave = Math.sin(t * 0.42 + phase) * (0.20 + radius * 0.026);
+    const radialWave = Math.sin(t * 0.42 + phase * 1.13) * (0.20 + radius * 0.024);
     const scaleR = (radius + radialWave) / radius;
     rx *= scaleR;
     rz *= scaleR;
