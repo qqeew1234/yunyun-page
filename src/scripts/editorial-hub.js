@@ -37,7 +37,8 @@ const I18N = {
     emptyTitle: '일치하는 서비스가 없습니다.',
     emptyReset: '필터 초기화',
     syncLabel: (n) => `${n}개 운영 중`,
-    syncTitle: (label) => `최신 서비스 목록 새로고침 (마지막 동기화: ${label})`,
+    syncTimeLabel: (short) => `· 동기화 ${short}`,
+    syncTitle: (label) => `클릭하여 최신 서비스 목록 새로고침 (마지막 동기화: ${label})`,
     syncing: '최신 서비스 목록을 확인하는 중...',
     syncDone: (n) => `최신 동기화 완료 (${n}개 서비스)`,
     syncFail: '목록을 불러오지 못했습니다. 잠시 후 다시 시도하세요.',
@@ -60,7 +61,8 @@ const I18N = {
     emptyTitle: 'No matching services found.',
     emptyReset: 'Reset filters',
     syncLabel: (n) => `${n} live`,
-    syncTitle: (label) => `Refresh service directory (last synced: ${label})`,
+    syncTimeLabel: (short) => `· Synced ${short}`,
+    syncTitle: (label) => `Click to refresh service directory (last synced: ${label})`,
     syncing: 'Checking for latest services...',
     syncDone: (n) => `Synced (${n} services)`,
     syncFail: 'Could not refresh the directory. Try again shortly.',
@@ -210,7 +212,7 @@ function renderHeaderAndHero() {
 
   const syncTime = document.getElementById('ed-sync-time');
   const shortSync = formatSyncShort(BIZ.updatedLabel);
-  if (syncTime && shortSync) syncTime.textContent = `· ${shortSync}`;
+  if (syncTime && shortSync) syncTime.textContent = t.syncTimeLabel(shortSync);
 
   document.querySelectorAll('[data-action="set-lang"]').forEach((btn) => {
     const isActive = btn.dataset.lang === state.lang;
