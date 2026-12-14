@@ -212,13 +212,12 @@ export class NeuralCanvasRenderer {
       if (projectedNodes) {
         const svc = this._svcById.get(node.id);
         if (!svc) return;
-        const orbR = 15 * scale;
         const textW = this.measureLabel(svc, this.view.lang || 'ko') * scale;
-        const inOrb = d <= orbR + 7;
-        const inLabel = Math.abs(px - p.x) <= Math.max(textW / 2 + 8, orbR + 4)
-          && py >= p.y - orbR - 4
-          && py <= p.y + orbR + 24 * scale;
-        if ((inOrb || inLabel) && (!best || d < best.d)) {
+        const inDot = d <= 18 * scale;
+        const inLabel = Math.abs(px - p.x) <= Math.max(textW / 2 + 10, 22 * scale)
+          && py >= p.y - 16 * scale
+          && py <= p.y + 28 * scale;
+        if ((inDot || inLabel) && (!best || d < best.d)) {
           best = { type: 'node', id: node.id, idx, d };
         }
         return;
@@ -483,7 +482,7 @@ export class NeuralCanvasRenderer {
       ctx.stroke();
     }
 
-    // 4) 서비스 노드 (원형 아이콘 오브 + 보더리스 플로팅 라벨) — 먼 노드부터 그려 3D 겹침 깊이감 유지
+    // 4) 서비스 노드 (순수 발광 별 도트 + 보더리스 플로팅 라벨) — 먼 노드부터 그려 3D 깊이감 유지
     const orderedNodes = projectedNodes
       ? [...layout.nodes].sort((a, b) => {
           const da = projectedNodes.get(a.id)?.dist ?? 0;
@@ -501,73 +500,85 @@ export class NeuralCanvasRenderer {
       const dimmed = !isVisible(node.id);
       const tone = svc.statusTone || 'active';
       const offTone = tone === 'error' || tone === 'inactive';
-      const color = offTone ? '#5a606e' : (svc.nodeColor || '#FF6363');
       const projected = projectedNodes?.get(node.id);
       const pScale = projected?.scale || 1;
       const pAlpha = emphasized ? 1 : (projected?.alpha || 1);
       const stageScale = projectedNodes ? Math.min(1, Math.max(0.82, W / 1100)) : 1;
       const ts = pScale * stageScale;
       const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
-      const focusAlpha = !activeId ? 1 : node.id === activeId ? 1 : connectedToSelected.has(node.id) ? 0.78 : 0.38;
-      const orbR = (emphasized ? 18.5 : 15) * ts;
+      const focusAlpha = !activeId ? 1 : node.id === activeId ? 1 : connectedToSelected.has(node.id) ? 0.78 : 0.35;
+      const dotR = (emphasized ? 4.8 : 3.4) * ts;
 
       ctx.save();
-      ctx.globalAlpha = (dimmed ? 0.22 : 1) * pAlpha * focusAlpha;
+      ctx.globalAlpha = (dimmed ? 0.2 : 1) * pAlpha * focusAlpha;
 
-      // 유기적 성단 포켓: 딱딱한 불투명 원형 스티커 대신 중심에서 은하 성운으로 녹아드는 소프트 코어
-      const auraR = orbR * (emphasized ? 2.5 : 1.75);
-      const aura = ctx.createRadialGradient(p.x, p.y, orbR * 0.25, p.x, p.y, auraR);
-      aura.addColorStop(0, emphasized ? 'rgba(18, 12, 20, 0.78)' : 'rgba(10, 8, 15, 0.62)');
-      aura.addColorStop(0.55, emphasized ? 'rgba(255, 99, 99, 0.22)' : 'rgba(255, 99, 99, 0.08)');
-      aura.addColorStop(1, 'rgba(255, 99, 99, 0)');
-      ctx.fillStyle = aura;
+      // Signal Coral 방사형 별빛 코로나
+      const coronaR = (emphasized ? 26 : 16) * ts;
+      const corona = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, coronaR);
+      if (offTone) {
+        corona.addColorStop(0, 'rgba(168, 176, 192, 0.35)');
+        corona.addColorStop(1, 'rgba(168, 176, 192, 0)');
+      } else {
+        corona.addColorStop(0, emphasized ? 'rgba(255, 240, 237, 0.85)' : 'rgba(255, 224, 218, 0.55)');
+        corona.addColorStop(0.28, emphasized ? 'rgba(255, 99, 99, 0.52)' : 'rgba(255, 99, 99, 0.28)');
+        corona.addColorStop(0.65, emphasized ? 'rgba(255, 99, 99, 0.14)' : 'rgba(255, 99, 99, 0.05)');
+        corona.addColorStop(1, 'rgba(255, 99, 99, 0)');
+      }
+      ctx.fillStyle = corona;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, auraR, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, coronaR, 0, Math.PI * 2);
       ctx.fill();
 
-      // 미세 발광 링 (비호버 시 은하 빛에 녹아드는 극미세 광륜, 호버 시 선명한 코랄 점등)
+      // 미세 4방향 회절 별빛 플레어 (항성 느낌)
+      const flareLen = (emphasized ? 14 : 7.5) * ts;
       ctx.save();
-      if (emphasized) {
-        ctx.shadowColor = 'rgba(255, 99, 99, 0.72)';
-        ctx.shadowBlur = 14;
-      }
+      ctx.strokeStyle = offTone
+        ? 'rgba(180, 188, 204, 0.25)'
+        : emphasized
+          ? 'rgba(255, 232, 226, 0.58)'
+          : 'rgba(255, 210, 204, 0.26)';
+      ctx.lineWidth = Math.max(0.8, 0.95 * ts);
       ctx.beginPath();
-      ctx.arc(p.x, p.y, orbR, 0, Math.PI * 2);
-      ctx.strokeStyle = emphasized ? '#FF6363' : 'rgba(255, 160, 150, 0.18)';
-      ctx.lineWidth = emphasized ? 1.4 : 0.85;
+      ctx.moveTo(p.x - flareLen, p.y);
+      ctx.lineTo(p.x + flareLen, p.y);
+      ctx.moveTo(p.x, p.y - flareLen);
+      ctx.lineTo(p.x, p.y + flareLen);
       ctx.stroke();
       ctx.restore();
 
-      // 중앙 아이콘 (원형 오브 내부)
-      const iconSize = 17 * ts;
-      const icon = this.iconFor(svc);
-      if (icon?.state === 'loaded' && icon.img.naturalWidth > 0 && icon.img.naturalHeight > 0) {
-        const scale = Math.min(iconSize / icon.img.naturalWidth, iconSize / icon.img.naturalHeight);
-        const dw = icon.img.naturalWidth * scale;
-        const dh = icon.img.naturalHeight * scale;
+      // 호버·선택 시 선명한 코랄 궤도 링 점등
+      if (emphasized) {
         ctx.save();
+        ctx.shadowColor = 'rgba(255, 99, 99, 0.8)';
+        ctx.shadowBlur = 12;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, orbR - 2.5 * ts, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.drawImage(icon.img, p.x - dw / 2, p.y - dh / 2, dw, dh);
+        ctx.arc(p.x, p.y, 11.5 * ts, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 99, 99, 0.82)';
+        ctx.lineWidth = 1.15;
+        ctx.stroke();
         ctx.restore();
-      } else {
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 4.5 * ts, 0, Math.PI * 2);
-        ctx.fill();
       }
 
-      // 보더리스 플로팅 서비스명 (오브 하단, 미세 드롭 섀도우로 가독성 확보)
+      // 백열 항성 코어 도트
       ctx.save();
-      ctx.font = `${emphasized ? 600 : 500} ${Math.round(12.5 * ts)}px "Pretendard Variable", Pretendard, sans-serif`;
+      ctx.shadowColor = offTone ? 'rgba(160, 170, 190, 0.5)' : 'rgba(255, 99, 99, 0.9)';
+      ctx.shadowBlur = emphasized ? 14 : 8;
+      ctx.fillStyle = offTone ? '#a8b0c0' : '#FFF6F4';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, dotR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 보더리스 플로팅 서비스명 (별점 하단)
+      ctx.save();
+      ctx.font = `${emphasized ? 600 : 500} ${Math.round((emphasized ? 13 : 12) * ts)}px "Pretendard Variable", Pretendard, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.shadowColor = 'rgba(5, 7, 12, 0.96)';
-      ctx.shadowBlur = 8;
+      ctx.shadowBlur = 7;
       ctx.shadowOffsetY = 1;
       ctx.fillStyle = emphasized ? '#ffffff' : '#e6e8ee';
-      ctx.fillText(label, p.x, p.y + orbR + 7 * ts);
+      ctx.fillText(label, p.x, p.y + (emphasized ? 15 : 10) * ts);
       ctx.restore();
 
       ctx.restore();
