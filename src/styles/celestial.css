@@ -46,6 +46,20 @@ body.cosmic-hub ::selection {
   box-shadow: 0 0 6px rgba(255, 99, 99, 0.8);
   flex-shrink: 0;
 }
+.live-dot[data-tone="live"] {
+  animation: live-dot-pulse 2.6s ease-in-out infinite;
+}
+@keyframes live-dot-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    box-shadow: 0 0 5px rgba(255, 99, 99, 0.65);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 10px rgba(255, 99, 99, 0.95);
+  }
+}
 
 .ui-ink {
   color: var(--ink-primary);
@@ -108,12 +122,12 @@ body.cosmic-hub ::selection {
   border-color: rgba(255, 99, 99, 0.24);
 }
 
-/* 풀-와이드(좌우 100%) 상단·하단 독: blur(12px) 다크 글라스 + 1px 미세 발광 테두리 */
+/* 상단 헤더: 완전 보더리스 (칠흑 우주 배경과 일체화) */
 .ui-dock-top {
-  background: linear-gradient(to bottom, rgba(11, 13, 18, 0.52), rgba(11, 13, 18, 0.34) 60%, rgba(11, 13, 18, 0.16));
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(12px) saturate(130%);
-  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  background: transparent;
+  border: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .ui-dock-bottom {
   background: linear-gradient(to top, rgba(11, 13, 18, 0.52), rgba(11, 13, 18, 0.34) 60%, rgba(11, 13, 18, 0.16));
@@ -237,68 +251,75 @@ body.cosmic-hub ::selection {
   opacity: 1;
   transform: scaleX(1);
 }
-/* 네비게이션 바 우측 언어 트리거 버튼 (보더리스 고스트 + 발광 인디케이터) */
+/* 네비게이션 바 우측 언어 트리거 버튼 (완전 보더리스 텍스트 토글) */
 .hub-ghost-btn {
   background: transparent;
   border: none;
-  padding: 6px 0;
-  color: #9499a6;
+  padding: 6px 4px;
+  color: #7b8394;
   transition: color 0.18s ease, text-shadow 0.2s ease, transform 0.15s ease;
 }
 .hub-ghost-btn:hover,
-.hub-ghost-btn:focus-visible,
+.hub-ghost-btn:focus-visible {
+  background: transparent;
+  color: #f4f4f6;
+}
 .hub-ghost-btn[aria-expanded="true"],
 .hub-ghost-btn[data-active="true"] {
   background: transparent;
-  color: #ffffff;
-  text-shadow: 0 0 12px rgba(255, 99, 99, 0.45);
+  color: #f4f4f6;
+  font-weight: 700;
 }
 .hub-ghost-btn:active {
   transform: scale(0.97);
 }
 .hub-ghost-indicator {
-  width: 16px;
-  height: 1.5px;
+  width: 18px;
+  height: 2px;
   border-radius: 1px;
   background: #FF6363;
-  box-shadow: 0 0 8px rgba(255, 99, 99, 0.75);
+  box-shadow: 0 0 8px rgba(255, 99, 99, 0.65);
   opacity: 0;
   transform: scaleX(0.35);
   transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .hub-ghost-btn:hover .hub-ghost-indicator,
-.hub-ghost-btn:focus-visible .hub-ghost-indicator,
+.hub-ghost-btn:focus-visible .hub-ghost-indicator {
+  opacity: 0.45;
+  transform: scaleX(0.75);
+}
 .hub-ghost-btn[aria-expanded="true"] .hub-ghost-indicator,
 .hub-ghost-btn[data-active="true"] .hub-ghost-indicator {
   opacity: 1;
   transform: scaleX(1);
 }
 
-/* 우주 뉴럴 상태 배지 + 언어 전환 글라스 그룹 */
+/* 우주 뉴럴 상태 배지 + 언어 전환 컨트롤 (완전 보더리스) */
 .neural-status-badge {
   min-height: 32px;
-  padding: 6px 10px;
-  border-radius: 4px;
-  border: 1px solid rgba(255, 99, 99, 0.24);
-  background: rgba(11, 13, 18, 0.90);
-  backdrop-filter: blur(12px) saturate(130%);
-  -webkit-backdrop-filter: blur(12px) saturate(130%);
-  color: #f4f4f6;
+  padding: 0;
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: #a8b0c0;
   box-shadow: none;
 }
 @media (max-width: 639px) {
   .neural-status-badge {
-    padding: 6px 8px;
-    gap: 4px;
+    padding: 0;
+    gap: 5px;
   }
 }
 .hub-lang-group {
-  padding: 0 8px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(11, 13, 18, 0.90);
-  backdrop-filter: blur(12px) saturate(130%);
-  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  padding: 0;
+  gap: 2px;
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 /* Three.js 심우주 배경 폴백 (WebGL 실패/미실행 시에도 심우주 베이스 유지) */
 .cosmic-bg {
@@ -331,12 +352,13 @@ body.cosmic-hub ::selection {
   cursor: pointer;
   will-change: transform;
 }
-/* 코어 배지 뒤 은은한 코랄 방사형 글로우 (은하 중심축 강조) */
+/* 코어 배지 뒤 2중 방사형 코어 광휘 (안쪽 피치 화이트 0.18 + 바깥쪽 코랄 헤일로 0.10) */
 .core-badge::before {
   content: '';
   position: absolute;
-  inset: -30px;
-  background: radial-gradient(circle, rgba(255, 99, 99, 0.22), rgba(255, 99, 99, 0) 70%);
+  inset: -54px;
+  background:
+    radial-gradient(circle, rgba(255, 240, 237, 0.18) 0%, rgba(255, 180, 162, 0.10) 28%, rgba(255, 99, 99, 0.10) 48%, rgba(255, 99, 99, 0) 72%);
   pointer-events: none;
   z-index: -1;
 }
@@ -759,6 +781,10 @@ html:has(.hub-shell) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .live-dot[data-tone="live"] {
+    animation: none;
+    opacity: 1;
+  }
   #main-stage-content {
     transition: none;
   }

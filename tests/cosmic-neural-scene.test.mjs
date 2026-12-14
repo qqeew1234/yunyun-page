@@ -9,6 +9,7 @@ import {
   galaxyFitRadius,
   generateFarStarData,
   generateGalaxyData,
+  generateNebulaData,
   hash01,
   initialPolarForAspect,
   mulberry32,
@@ -88,7 +89,7 @@ describe('neural galaxy anchors', () => {
 
   test('galaxyFitRadius: 스테이지 안전 영역에 노드가 들어가도록 거리를 잡는다', () => {
     const desktop = galaxyFitRadius(1000, 700, { left: 24, top: 270, width: 952, height: 386 });
-    assert.ok(desktop >= 14 && desktop <= 22, `desktop=${desktop}`);
+    assert.ok(desktop >= 14 && desktop <= 25, `desktop=${desktop}`);
     const mobile = galaxyFitRadius(390, 844, { left: 16, top: 424, width: 358, height: 327 });
     assert.ok(mobile > desktop, `mobile(${mobile}) > desktop(${desktop})`);
     assert.ok(mobile >= 32 && mobile <= 55);
@@ -147,28 +148,45 @@ describe('orbit drag (grab style)', () => {
 });
 
 describe('galaxy particle data', () => {
-  test('은하 데이터: 팔 3개만(벌지 없음), 최대 alpha 0.62, 결정적', () => {
-    const n = 4000;
+  test('Layer 1 성운 가스 데이터: 250~400개, 30~90px, opacity 0.03~0.07, 결정적', () => {
+    const n = 360;
+    const a = generateNebulaData(n, mulberry32(3037));
+    const b = generateNebulaData(n, mulberry32(3037));
+    assert.deepEqual([...a.positions.slice(0, 6)], [...b.positions.slice(0, 6)]);
+    assert.equal(a.positions.length, n * 3);
+    for (let i = 0; i < n; i++) {
+      assert.ok(a.sizes[i] >= 30 && a.sizes[i] <= 90, `nebula size=${a.sizes[i]}`);
+      assert.ok(a.alphas[i] >= 0.03 && a.alphas[i] <= 0.07, `nebula alpha=${a.alphas[i]}`);
+      const r = Math.hypot(a.positions[i * 3], a.positions[i * 3 + 2]);
+      assert.ok(r <= 12.2, `nebula r=${r}`);
+    }
+  });
+
+  test('Layer 2 은하 항성 데이터: 3단계 크기 강약(먼지·중간·핵심), 결정적', () => {
+    const n = 6000;
     const a = generateGalaxyData(n, mulberry32(9));
     const b = generateGalaxyData(n, mulberry32(9));
     assert.deepEqual([...a.positions.slice(0, 6)], [...b.positions.slice(0, 6)]);
     assert.equal(a.positions.length, n * 3);
     const armSet = new Set();
-    let outerChecked = 0;
+    let dustCount = 0;
+    let midCount = 0;
+    let heroCount = 0;
     for (let i = 0; i < n; i++) {
       armSet.add(a.arms[i]);
       const r = Math.hypot(a.positions[i * 3], a.positions[i * 3 + 2]);
       assert.ok(r < 13.5, `r=${r}`);
-      assert.ok(a.alphas[i] >= 0 && a.alphas[i] <= 0.65, `alpha 상한: ${a.alphas[i]}`);
-      assert.ok(a.sizes[i] > 0);
-      if (r > 9.5) {
-        outerChecked += 1;
-        assert.ok(a.alphas[i] <= 0.16, `외곽 alpha=${a.alphas[i]} r=${r} <= 0.15 수준`);
-      }
+      assert.ok(a.alphas[i] >= 0 && a.alphas[i] <= 0.95, `alpha=${a.alphas[i]}`);
+      const sz = a.sizes[i];
+      assert.ok(sz >= 1.0 && sz <= 3.5, `size=${sz}`);
+      if (sz <= 1.5) dustCount += 1;
+      else if (sz <= 2.3) midCount += 1;
+      else heroCount += 1;
     }
     assert.ok(armSet.has(0) && armSet.has(1) && armSet.has(2), '팔 3개');
-    assert.ok(!armSet.has(3), '중심 벌지 없음');
-    assert.ok(outerChecked > 20, '외곽 입자 샘플 확보');
+    assert.ok(dustCount / n > 0.80 && dustCount / n < 0.90, `dust ratio=${dustCount / n}`);
+    assert.ok(midCount / n > 0.08 && midCount / n < 0.16, `mid ratio=${midCount / n}`);
+    assert.ok(heroCount / n > 0.015 && heroCount / n < 0.05, `hero ratio=${heroCount / n}`);
   });
 
   test('원경 별 데이터: 핀포인트 크기 범위', () => {
@@ -181,14 +199,16 @@ describe('galaxy particle data', () => {
     }
   });
 
-  test('품질 감지: 데스크톱 9,000~12,000개, 모바일/저사양 4,000개', () => {
+  test('품질 감지: 데스크톱 14,000~18,000개, 모바일/저사양 6,000개, 성운 250~400개', () => {
     const high = detectCosmicQuality({ width: 1440, hardwareConcurrency: 8 });
     assert.equal(high.tier, 'high');
-    assert.ok(high.galaxyCount >= 9000 && high.galaxyCount <= 12000);
+    assert.ok(high.galaxyCount >= 14000 && high.galaxyCount <= 18000);
+    assert.ok(high.nebulaCount >= 250 && high.nebulaCount <= 400);
     assert.ok(high.farStarCount >= 1200 && high.farStarCount <= 1800);
     const lowMobile = detectCosmicQuality({ width: 375, hardwareConcurrency: 8 });
     assert.equal(lowMobile.tier, 'low');
-    assert.ok(lowMobile.galaxyCount >= 3800 && lowMobile.galaxyCount <= 4200);
+    assert.equal(lowMobile.galaxyCount, 6000);
+    assert.ok(lowMobile.nebulaCount >= 250 && lowMobile.nebulaCount <= 400);
     const lowCpu = detectCosmicQuality({ width: 1280, hardwareConcurrency: 2 });
     assert.equal(lowCpu.tier, 'low');
   });

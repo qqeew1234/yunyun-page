@@ -262,9 +262,9 @@ const bizData = {
 
   <!-- 메인 반응형 레이아웃 컨테이너 -->
   <div class="hub-shell w-full flex flex-col overflow-hidden">
-    <!-- 상단 풀-와이드 반투명 독 -->
+    <!-- 상단 보더리스 헤더 -->
     <header id="top-nav-header" class="ui-dock-top sticky top-0 z-30 w-full shrink-0">
-      <div class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 py-2 sm:py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 sm:gap-4">
+      <div class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 sm:gap-4">
         <a
           href="#"
           data-action="scroll-top"
@@ -274,15 +274,15 @@ const bizData = {
           <span id="brand-title" class="ui-ink font-bold text-xl sm:text-[22px] tracking-tight whitespace-nowrap">{SITE.name}</span>
         </a>
 
-        <div class="flex flex-wrap items-center justify-end min-w-0 flex-1 gap-2 sm:gap-3">
+        <div class="flex flex-wrap items-center justify-end min-w-0 flex-1 gap-4 sm:gap-6">
 
-          <!-- 우주 뉴럴 상태 배지 -->
-          <div id="neural-status-badge" class="neural-status-badge inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+          <!-- 우주 뉴럴 상태 배지 (완전 보더리스) -->
+          <div id="neural-status-badge" class="neural-status-badge inline-flex items-center gap-2 shrink-0 whitespace-nowrap">
             <span id="neural-status-pulse" class="live-dot" data-tone="live" aria-hidden="true"></span>
-            <span id="neural-status-text" class="font-mono text-[9px] sm:text-[11px] tracking-[0.03em] sm:tracking-[0.08em]">{services.length} NODES ONLINE</span><span class="hidden sm:inline font-mono text-[11px] tracking-[0.08em]"> · NEURAL SYNC</span>
+            <span id="neural-status-text" class="font-mono text-[10px] sm:text-[11px] tracking-[0.04em] sm:tracking-[0.08em]">{services.length} NODES ONLINE</span><span class="hidden sm:inline font-mono text-[11px] tracking-[0.08em]"> · NEURAL SYNC</span>
           </div>
 
-          <!-- 한/EN 언어 선택 (한글 | EN) -->
+          <!-- 한/EN 언어 선택 (완전 보더리스 텍스트 토글) -->
           <div class="hub-lang-group inline-flex items-center shrink-0" role="group" aria-label="언어 선택">
             <button
               type="button"
@@ -291,13 +291,13 @@ const bizData = {
               data-lang="ko"
               data-active="true"
               aria-pressed="true"
-              class="hub-ghost-btn w-11 h-12 inline-flex flex-col items-center justify-center gap-1 text-base sm:text-[17px] font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
+              class="hub-ghost-btn min-w-[36px] h-10 inline-flex flex-col items-center justify-center gap-1 text-sm sm:text-[15px] font-medium tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
               title="한국어"
             >
               <span class="whitespace-nowrap leading-none">한글</span>
               <span class="hub-ghost-indicator" aria-hidden="true"></span>
             </button>
-            <span class="w-px h-3.5 bg-white/20 shrink-0 -mt-1.5" aria-hidden="true"></span>
+            <span class="w-px h-3 bg-white/[0.18] shrink-0 mx-1 -mt-1" aria-hidden="true"></span>
             <button
               type="button"
               id="lang-en-btn"
@@ -305,7 +305,7 @@ const bizData = {
               data-lang="en"
               data-active="false"
               aria-pressed="false"
-              class="hub-ghost-btn w-11 h-12 inline-flex flex-col items-center justify-center gap-1 text-base sm:text-[17px] font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
+              class="hub-ghost-btn min-w-[32px] h-10 inline-flex flex-col items-center justify-center gap-1 text-sm sm:text-[15px] font-medium tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
               title="English"
             >
               <span class="whitespace-nowrap leading-none">EN</span>
