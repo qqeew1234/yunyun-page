@@ -1447,12 +1447,12 @@ export class CosmicNeuralScene {
       }
     }
 
-    // 궤도 카메라 damped lerp (마우스 패럴랙스 없음 — 드래그로만 회전, 1초 호버 시 노드 확대 집중)
-    const k = Math.min(1, dt * 5.0);
+    // 궤도 카메라 damped lerp (마우스 패럴랙스 없음 — 드래그로만 회전, 호버 시 민첩한 노드 확대 집중)
+    const k = Math.min(1, dt * 6.5);
     this._azimuth += (this._targetAzimuth - this._azimuth) * k;
     this._polar += (this._targetPolar - this._polar) * k;
     this._radius += (this._targetRadius - this._radius) * k;
-    this._lookTarget.lerp(this._targetLookTarget, Math.min(1, dt * 4.5));
+    this._lookTarget.lerp(this._targetLookTarget, Math.min(1, dt * 6.0));
     const az = this._azimuth;
     const pol = clamp(this._polar, GALAXY_CONFIG.polarMin, GALAXY_CONFIG.polarMax);
     const sp = Math.sin(pol);

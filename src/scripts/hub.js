@@ -168,19 +168,17 @@ const runtime = {
   inspectorPinned: false
 };
 
-const HOVER_DWELL_MS = 1000;
+const HOVER_ZOOM_DELAY_MS = 320;
 
-function clearHoverDwell({ restoreZoom = true } = {}) {
+function clearHoverZoomTimer({ restoreZoom = true } = {}) {
   if (runtime.hoverDwellTimer) {
     clearTimeout(runtime.hoverDwellTimer);
     runtime.hoverDwellTimer = null;
   }
-  const hadDwell = runtime.dwellServiceId !== null;
   runtime.dwellServiceId = null;
   if (restoreZoom && runtime.cosmicScene) {
     runtime.cosmicScene.clearHoverZoom();
   }
-  return hadDwell;
 }
 
 let toastTimer = null;
@@ -397,7 +395,7 @@ function getNeuralRenderer() {
     onSelect: (id, pointerType) => handleNodeActivate(id, pointerType),
     onHover: (id) => {
       if (id === runtime.hoveredServiceId) return;
-      clearHoverDwell({ restoreZoom: true });
+      clearHoverZoomTimer({ restoreZoom: true });
       runtime.hoveredServiceId = id;
       syncCanvasView();
       renderInspector();
@@ -407,14 +405,12 @@ function getNeuralRenderer() {
           if (runtime.hoveredServiceId !== id || state.viewMode !== 'galaxy') return;
           runtime.dwellServiceId = id;
           if (runtime.cosmicScene) runtime.cosmicScene.setHoverZoom(id);
-          syncCanvasView();
-          renderInspector();
-        }, HOVER_DWELL_MS);
+        }, HOVER_ZOOM_DELAY_MS);
       }
     },
     onCycle: (dir) => cycleSelection(dir),
     onDismiss: () => {
-      clearHoverDwell({ restoreZoom: true });
+      clearHoverZoomTimer({ restoreZoom: true });
       runtime.inspectorPinned = false;
       runtime.hoveredServiceId = null;
       syncCanvasView();
@@ -425,7 +421,8 @@ function getNeuralRenderer() {
     onActivateSelected: () => activateSelectedService(),
     onCoreActivate: () => { handleCoreActivate(); },
     onOrbitStart: () => {
-      clearHoverDwell({ restoreZoom: false });
+      clearHoverZoomTimer({ restoreZoom: false });
+      runtime.hoveredServiceId = null;
       renderInspector();
       if (runtime.cosmicScene) runtime.cosmicScene.orbitStart();
     },
@@ -569,7 +566,7 @@ function renderInspector(anchor = null) {
   const el = cacheElements().serviceInspector;
   const graph = runtime.neuralGraph;
   if (!el || !graph) return;
-  const id = runtime.dwellServiceId || (runtime.inspectorPinned ? state.selectedId : null);
+  const id = runtime.hoveredServiceId || (runtime.inspectorPinned ? state.selectedId : null);
   el.hidden = !id;
   if (!id) return;
   const pack = t();
@@ -621,7 +618,8 @@ function applyViewVisibility() {
     btn.classList.toggle('hub-view-on', on);
   });
   if (mode === 'grid') {
-    clearHoverDwell({ restoreZoom: true });
+    clearHoverZoomTimer({ restoreZoom: true });
+    runtime.hoveredServiceId = null;
     renderInspector();
   }
   if (runtime.cosmicScene) {
@@ -756,7 +754,7 @@ function updateNeural(dt) {
       badge.style.display = '';
       badge.style.transform = `translate(${cs.x.toFixed(1)}px, ${cs.y.toFixed(1)}px) translate(-50%, -50%) scale(${cs.scale.toFixed(3)})`;
     }
-    const activeInspectorId = runtime.dwellServiceId || (runtime.inspectorPinned ? state.selectedId : null);
+    const activeInspectorId = runtime.hoveredServiceId || (runtime.inspectorPinned ? state.selectedId : null);
     if (activeInspectorId) {
       positionInspector(activeInspectorId);
     }
