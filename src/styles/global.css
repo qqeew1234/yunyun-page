@@ -15,27 +15,28 @@
 */
 :root {
   color-scheme: dark;
+  --brand: #38bdf8;
   --bg-canvas: #05070c;
   --bg-surface: #0b0d12;
   --bg-card: #0b0d12;
   --bg-inset: #10131a;
   --border-default: rgba(255, 255, 255, 0.08);
   --border-card: rgba(255, 255, 255, 0.08);
-  --border-accent: rgba(255, 99, 99, 0.24);
-  --border-accent-strong: rgba(255, 99, 99, 0.72);
+  --border-accent: color-mix(in srgb, var(--brand) 28%, transparent);
+  --border-accent-strong: color-mix(in srgb, var(--brand) 72%, transparent);
   --text-primary: #f4f4f6;
   --text-secondary: #9ca3b4;
   --text-muted: #858c9e;
-  --accent: #ff6363;
-  --accent-hover: #ff8080;
-  --accent-deep: #b83b3b;
-  --accent-solid: #ff6363;
-  --accent-soft: rgba(255, 99, 99, 0.12);
-  --accent-border: rgba(255, 99, 99, 0.24);
-  --coral-soft: rgba(255, 99, 99, 0.12);
-  --coral-border: rgba(255, 99, 99, 0.24);
-  --coral-text: #ff8080;
-  --success: #ff6363;
+  --accent: var(--brand);
+  --accent-hover: color-mix(in srgb, var(--brand) 80%, white);
+  --accent-deep: color-mix(in srgb, var(--brand) 68%, black);
+  --accent-solid: var(--brand);
+  --accent-soft: color-mix(in srgb, var(--brand) 12%, transparent);
+  --accent-border: color-mix(in srgb, var(--brand) 28%, transparent);
+  --coral-soft: var(--accent-soft);
+  --coral-border: var(--accent-border);
+  --coral-text: var(--accent-hover);
+  --success: var(--brand);
   --shadow-surface: 0 2px 12px -6px rgba(0, 0, 0, 0.55);
   --shadow-card: 0 2px 14px -8px rgba(0, 0, 0, 0.6);
 }

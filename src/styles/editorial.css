@@ -25,8 +25,14 @@ body.editorial-hub {
   --ed-ink-muted: light-dark(#6b7280, #6b7280);
   --ed-line: light-dark(#e5e7eb, rgba(255, 255, 255, 0.09));
   --ed-line-strong: light-dark(#d1d5db, rgba(255, 255, 255, 0.16));
-  --ed-accent: light-dark(#0284c7, #38bdf8);
-  --ed-accent-soft: light-dark(rgba(2, 132, 199, 0.08), rgba(56, 189, 248, 0.13));
+  --ed-accent: light-dark(
+    color-mix(in srgb, var(--brand) 72%, #000000),
+    var(--brand)
+  );
+  --ed-accent-soft: light-dark(
+    color-mix(in srgb, var(--ed-accent) 9%, transparent),
+    color-mix(in srgb, var(--ed-accent) 13%, transparent)
+  );
   --ed-status-live: light-dark(#16a34a, #34d399);
   --ed-status-standby: light-dark(#d97706, #fbbf24);
   --ed-status-inactive: light-dark(#6b7280, #6b7280);
