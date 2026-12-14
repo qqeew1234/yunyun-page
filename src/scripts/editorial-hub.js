@@ -96,7 +96,7 @@ function computeAdaptivePageSize() {
   if (!section || !controls) return 8;
 
   const availHeight = section.clientHeight - controls.offsetHeight - PAGINATION_RESERVE - 16;
-  const cols = window.innerWidth >= 1160 ? 3 : 2;
+  const cols = 2;
   const rows = Math.max(2, Math.floor((availHeight + GRID_GAP) / (CARD_MIN_HEIGHT + GRID_GAP)));
   return cols * rows;
 }
