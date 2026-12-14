@@ -165,10 +165,14 @@ const runtime = {
   hoveredServiceId: null,
   dwellServiceId: null,
   hoverDwellTimer: null,
+  inspectorCloseTimer: null,
+  inspectorRenderedId: null,
   inspectorPinned: false
 };
 
 const HOVER_ZOOM_DELAY_MS = 180;
+const INSPECTOR_ZOOM_SCALE = 1.18;
+const INSPECTOR_CLOSE_MS = 260;
 
 function clearHoverZoomTimer({ restoreZoom = true } = {}) {
   if (runtime.hoverDwellTimer) {
@@ -554,18 +558,28 @@ function positionInspector(id, anchor = null) {
   const x = anchor?.x ?? projected?.x ?? (node ? node.x * stage.clientWidth : stage.clientWidth / 2);
   const y = anchor?.y ?? projected?.y ?? (node ? node.y * stage.clientHeight : stage.clientHeight / 2);
   const pad = 16;
-  const gap = 28;
-  const scaleFactor = el.dataset.zoomed === 'true' ? 1.22 : 1;
-  const width = el.offsetWidth * scaleFactor;
-  const height = el.offsetHeight * scaleFactor;
-  const left = x + gap + width <= stage.clientWidth - pad
-    ? x + gap
-    : Math.max(pad, x - gap - width);
-  const top = y + gap + height <= stage.clientHeight - pad
-    ? y + gap
-    : Math.max(pad, y - gap - height);
-  el.style.left = `${Math.min(left, Math.max(pad, stage.clientWidth - width - pad))}px`;
-  el.style.top = `${Math.min(top, Math.max(pad, stage.clientHeight - height - pad))}px`;
+  const gap = 26;
+  // 처음부터 최대 확대 크기 기준으로 좌/우·상/하 방향을 고정해 확대 도중 카드가 반대편으로 점프하지 않게 한다
+  const baseW = el.offsetWidth;
+  const baseH = el.offsetHeight;
+  const maxW = baseW * INSPECTOR_ZOOM_SCALE;
+  const maxH = baseH * INSPECTOR_ZOOM_SCALE;
+  const placeRight = x + gap + maxW <= stage.clientWidth - pad;
+  const placeBelow = y + gap + maxH <= stage.clientHeight - pad;
+  const originX = placeRight ? 'left' : 'right';
+  const originY = placeBelow ? 'top' : 'bottom';
+  el.style.transformOrigin = `${originX} ${originY}`;
+  // transform-origin 기준으로 확대해도 경계 밖으로 나가지 않게 좌상단 좌표를 계산
+  const extraW = maxW - baseW;
+  const extraH = maxH - baseH;
+  const rawLeft = placeRight ? x + gap : x - gap - baseW;
+  const rawTop = placeBelow ? y + gap : y - gap - baseH;
+  const minLeft = placeRight ? pad : pad + extraW;
+  const maxLeft = placeRight ? Math.max(pad, stage.clientWidth - maxW - pad) : Math.max(pad, stage.clientWidth - baseW - pad);
+  const minTop = placeBelow ? pad : pad + extraH;
+  const maxTop = placeBelow ? Math.max(pad, stage.clientHeight - maxH - pad) : Math.max(pad, stage.clientHeight - baseH - pad);
+  el.style.left = `${Math.min(Math.max(rawLeft, minLeft), maxLeft)}px`;
+  el.style.top = `${Math.min(Math.max(rawTop, minTop), maxTop)}px`;
 }
 
 function renderInspector(anchor = null) {
@@ -573,31 +587,75 @@ function renderInspector(anchor = null) {
   const graph = runtime.neuralGraph;
   if (!el || !graph) return;
   const id = runtime.hoveredServiceId || (runtime.inspectorPinned ? state.selectedId : null);
-  el.hidden = !id;
-  if (!id) return;
+
+  if (!id) {
+    if (el.hidden) return;
+    el.dataset.zoomed = 'false';
+    el.dataset.open = 'false';
+    if (runtime.reducedMotion) {
+      el.hidden = true;
+      runtime.inspectorRenderedId = null;
+      return;
+    }
+    if (!runtime.inspectorCloseTimer) {
+      runtime.inspectorCloseTimer = setTimeout(() => {
+        runtime.inspectorCloseTimer = null;
+        if (el.dataset.open !== 'true') {
+          el.hidden = true;
+          runtime.inspectorRenderedId = null;
+        }
+      }, INSPECTOR_CLOSE_MS);
+    }
+    return;
+  }
+
+  if (runtime.inspectorCloseTimer) {
+    clearTimeout(runtime.inspectorCloseTimer);
+    runtime.inspectorCloseTimer = null;
+  }
   const pack = t();
   const svc = graph.services.find((s) => s.id === id) ?? null;
   if (!svc) {
+    el.dataset.open = 'false';
+    el.dataset.zoomed = 'false';
     el.hidden = true;
+    runtime.inspectorRenderedId = null;
     return;
   }
-  el.innerHTML = renderInspectorHTML(svc, state.lang, {
-    emptyHint: pack.emptyHint,
-  });
-  const iconImg = el.querySelector('[data-svc-icon-img]');
-  if (iconImg) {
-    const fallback = el.querySelector('[data-svc-icon-fallback]');
-    const onIconLoad = () => fallback?.classList.add('svc-icon-fallback-hidden');
-    const onIconError = () => iconImg.remove();
-    if (iconImg.complete) {
-      if (iconImg.naturalWidth > 0) onIconLoad();
-      else onIconError();
-    } else {
-      iconImg.addEventListener('load', onIconLoad, { once: true });
-      iconImg.addEventListener('error', onIconError, { once: true });
+
+  const wasHidden = el.hidden;
+  if (runtime.inspectorRenderedId !== id || wasHidden) {
+    runtime.inspectorRenderedId = id;
+    el.innerHTML = renderInspectorHTML(svc, state.lang, {
+      emptyHint: pack.emptyHint,
+    });
+    const iconImg = el.querySelector('[data-svc-icon-img]');
+    if (iconImg) {
+      const fallback = el.querySelector('[data-svc-icon-fallback]');
+      const onIconLoad = () => fallback?.classList.add('svc-icon-fallback-hidden');
+      const onIconError = () => iconImg.remove();
+      if (iconImg.complete) {
+        if (iconImg.naturalWidth > 0) onIconLoad();
+        else onIconError();
+      } else {
+        iconImg.addEventListener('load', onIconLoad, { once: true });
+        iconImg.addEventListener('error', onIconError, { once: true });
+      }
     }
   }
-  positionInspector(id, anchor);
+
+  if (wasHidden) {
+    el.dataset.open = 'false';
+    el.dataset.zoomed = 'false';
+    el.hidden = false;
+    positionInspector(id, anchor);
+    // 첫 프레임에 닫힘 상태(scale 0.88, opacity 0)를 확정한 뒤 다음 프레임에 부드럽게 확대 전환
+    void el.offsetWidth;
+    el.dataset.open = 'true';
+  } else {
+    positionInspector(id, anchor);
+    el.dataset.open = 'true';
+  }
 }
 
 function renderServiceGrid() {
