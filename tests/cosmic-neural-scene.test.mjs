@@ -213,16 +213,14 @@ describe('galaxy particle data', () => {
     }
   });
 
-  test('품질 감지: 데스크톱 14,000~18,000개, 모바일/저사양 6,000개, 성운 250~400개', () => {
+  test('품질 감지: 데스크톱 24,000~32,000개, 모바일/저사양 10,000개', () => {
     const high = detectCosmicQuality({ width: 1440, hardwareConcurrency: 8 });
     assert.equal(high.tier, 'high');
-    assert.ok(high.galaxyCount >= 14000 && high.galaxyCount <= 18000);
-    assert.ok(high.nebulaCount >= 250 && high.nebulaCount <= 400);
+    assert.ok(high.galaxyCount >= 24000 && high.galaxyCount <= 32000);
     assert.ok(high.farStarCount >= 1200 && high.farStarCount <= 1800);
     const lowMobile = detectCosmicQuality({ width: 375, hardwareConcurrency: 8 });
     assert.equal(lowMobile.tier, 'low');
-    assert.equal(lowMobile.galaxyCount, 6000);
-    assert.ok(lowMobile.nebulaCount >= 250 && lowMobile.nebulaCount <= 400);
+    assert.equal(lowMobile.galaxyCount, 10000);
     const lowCpu = detectCosmicQuality({ width: 1280, hardwareConcurrency: 2 });
     assert.equal(lowCpu.tier, 'low');
   });

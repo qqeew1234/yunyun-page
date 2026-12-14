@@ -217,8 +217,8 @@ export function assignGalaxyAnchors(services = []) {
 /** 모바일/저사양 GPU 감지 시 입자 수를 낮춘다. */
 export function detectCosmicQuality({ width = 1024, hardwareConcurrency = 8 } = {}) {
   const low = width < 768 || hardwareConcurrency <= 4;
-  if (low) return { tier: 'low', galaxyCount: 6000, nebulaCount: 260, farStarCount: 900 };
-  return { tier: 'high', galaxyCount: 16000, nebulaCount: 360, farStarCount: 1500 };
+  if (low) return { tier: 'low', galaxyCount: 10000, nebulaCount: 260, farStarCount: 900 };
+  return { tier: 'high', galaxyCount: 28000, nebulaCount: 360, farStarCount: 1600 };
 }
 
 // Layer 1 성운 가스 팔레트 (중심 피치-코랄 → 나선팔 메인 코랄 → 외곽 딥 버건디·와인)
@@ -365,24 +365,30 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
   for (let i = 0; i < count; i++) {
     const arm = Math.floor(rng() * GALAXY_CONFIG.arms);
     const regionRoll = rng();
-    const isBulge = regionRoll < 0.16;
-    const isSpurOrHalo = !isBulge && regionRoll < 0.34;
+    const isBulge = regionRoll < 0.18;
+    const isSpurOrHalo = !isBulge && regionRoll < 0.36;
     let rr;
     let th;
+    let inDustLane = false;
     if (isBulge) {
-      // 3D 지수 중심핵 벌지 (16%): 중앙에 타원체로 밀집된 백열 항성
-      rr = 0.15 + 2.55 * Math.pow(rng(), 1.85);
+      // 3D 지수 중심핵 벌지 (18%): 중앙에 타원체로 밀집된 백열 도트 항성
+      rr = 0.12 + 2.65 * Math.pow(rng(), 1.9);
       th = rng() * Math.PI * 2;
     } else if (!isSpurOrHalo) {
-      // 메인 나선팔 (66%): 멱법칙 산란(Math.pow(rng, 2.4) * spread)으로 팔 중심 고밀도 + 외곽 유기적 확산
-      const radius = 0.95 + (GALAXY_CONFIG.maxRadius - 0.95) * Math.pow(rng(), 1.06);
+      // 메인 나선팔 (64%): 멱법칙 산란 + 안쪽 가장자리 암흑 먼지 띠(희박 구간) 조각
+      const radius = 0.9 + (GALAXY_CONFIG.maxRadius - 0.9) * Math.pow(rng(), 1.05);
       const rNorm = radius / GALAXY_CONFIG.maxRadius;
       const sign = rng() < 0.5 ? -1 : 1;
-      const angSpread = 0.34 + rNorm * 0.52;
-      const perpAngle = sign * Math.pow(rng(), 2.4) * angSpread;
+      const angSpread = 0.32 + rNorm * 0.50;
+      let perpAngle = sign * Math.pow(rng(), 2.35) * angSpread;
+      // 나선팔 안쪽 가장자리(0.14~0.28 rad)를 희박하게 비워 도트 밀도만으로 암흑 띠 형성
+      if (perpAngle > 0.14 && perpAngle < 0.28 && rNorm > 0.14 && rNorm < 0.78 && rng() < 0.72) {
+        inDustLane = true;
+        perpAngle += 0.16 * (rng() < 0.5 ? 1 : -1);
+      }
       const rSign = rng() < 0.5 ? -1 : 1;
-      const rScatter = rSign * Math.pow(rng(), 2.4) * (0.42 + radius * 0.12);
-      rr = clamp(radius + rScatter, 0.55, GALAXY_CONFIG.maxRadius + 0.5);
+      const rScatter = rSign * Math.pow(rng(), 2.35) * (0.40 + radius * 0.12);
+      rr = clamp(radius + rScatter, 0.5, GALAXY_CONFIG.maxRadius + 0.5);
       th = spiralAngle(radius, arm) + perpAngle;
     } else if (rng() < 0.5) {
       // 팔 사이 지류(Spur, 9%)
@@ -397,7 +403,7 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
     }
 
     const r01 = Math.min(1, rr / GALAXY_CONFIG.maxRadius);
-    const bulgeH = isBulge ? 0.92 * Math.exp(-rr * 0.52) : 0.46 * Math.exp(-rr * 0.38);
+    const bulgeH = isBulge ? 0.95 * Math.exp(-rr * 0.52) : 0.44 * Math.exp(-rr * 0.38);
     const diskH = 0.14 + rr * 0.030;
     const y = (rng() + rng() - 1) * (bulgeH + diskH) * (isSpurOrHalo ? 1.25 : 1.0);
 
@@ -407,11 +413,11 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
 
     // 외곽 부드러운 감쇠
     const edgeFade = r01 > 0.8 ? 1 - ((r01 - 0.8) / 0.2) * 0.65 : 1;
-    const spurDim = isSpurOrHalo ? 0.68 : 1.0;
+    const spurDim = isSpurOrHalo ? 0.64 : inDustLane ? 0.42 : 1.0;
 
-    // 3단계 항성 크기·색상 강약 (85% 먼지 / 12% 중간 별 / 3% 핵심 항성)
+    // 3단계 도트 픽셀 크기·색상 강약 (85% 미세 도트 / 12% 중간 도트 / 3% 핵심 도트)
     const tier = rng();
-    const isOuterYoung = !isBulge && r01 > 0.34 && rng() < 0.14;
+    const isOuterYoung = !isBulge && r01 > 0.32 && rng() < 0.15;
     let rgb;
     if (tier < 0.85) {
       sizes[i] = 1.0 + rng() * 0.5;
@@ -425,7 +431,7 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
       } else {
         rgb = dustStarColor(r01);
       }
-      alphas[i] = Math.min(0.48, (0.12 + Math.pow(1 - r01, 1.35) * 0.35) * (0.65 + rng() * 0.35)) * spurDim * edgeFade;
+      alphas[i] = Math.min(0.56, (0.15 + Math.pow(1 - r01, 1.25) * 0.40) * (0.65 + rng() * 0.35)) * spurDim * edgeFade;
     } else if (tier < 0.97) {
       sizes[i] = 1.6 + rng() * 0.7;
       if (isOuterYoung) {
@@ -440,11 +446,11 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
           midStarRgb[2] + (midCoreRgb[2] - midStarRgb[2]) * coreMix,
         ];
       }
-      alphas[i] = Math.min(0.68, (0.30 + Math.pow(1 - r01, 1.15) * 0.36) * (0.72 + rng() * 0.28)) * spurDim * edgeFade;
+      alphas[i] = Math.min(0.76, (0.34 + Math.pow(1 - r01, 1.1) * 0.42) * (0.72 + rng() * 0.28)) * spurDim * edgeFade;
     } else {
       sizes[i] = 2.5 + rng() * 1.0;
       rgb = isOuterYoung ? youngStarRgb : heroStarRgb;
-      alphas[i] = Math.min(0.92, (0.55 + Math.pow(1 - r01, 1.0) * 0.35) * (0.8 + rng() * 0.2)) * spurDim * edgeFade;
+      alphas[i] = Math.min(0.94, (0.58 + Math.pow(1 - r01, 0.95) * 0.36) * (0.8 + rng() * 0.2)) * spurDim * edgeFade;
     }
 
     colors[i * 3] = rgb[0];
@@ -539,11 +545,11 @@ void main() {
 const FAR_STAR_FRAGMENT = /* glsl */ `
 varying vec3 vColor;
 void main() {
-  vec2 pc = gl_PointCoord * 2.0 - 1.0;
-  float d2 = dot(pc, pc);
-  if (d2 > 1.0) discard;
-  float a = exp(-d2 * 4.0);
-  gl_FragColor = vec4(vColor * a, a);
+  vec2 a = abs(gl_PointCoord - 0.5);
+  float m = max(a.x, a.y);
+  if (m > 0.5) discard;
+  float alpha = 1.0 - smoothstep(0.32, 0.50, m);
+  gl_FragColor = vec4(vColor, alpha);
 }
 `;
 
@@ -800,11 +806,12 @@ const GALAXY_FRAGMENT = /* glsl */ `
 varying vec3 vColor;
 varying float vAlpha;
 void main() {
-  vec2 pc = gl_PointCoord * 2.0 - 1.0;
-  float d2 = dot(pc, pc);
-  if (d2 > 1.0) discard;
-  float a = exp(-d2 * 4.5);
-  gl_FragColor = vec4(vColor, vAlpha * a);
+  // 고정밀 마이크로 도트 픽셀 (안개/블러 없이 또렷한 픽셀 도트)
+  vec2 a = abs(gl_PointCoord - 0.5);
+  float m = max(a.x, a.y);
+  if (m > 0.5) discard;
+  float edge = 1.0 - smoothstep(0.34, 0.50, m);
+  gl_FragColor = vec4(vColor, vAlpha * edge);
 }
 `;
 
@@ -858,12 +865,11 @@ const CLUSTER_FRAGMENT = /* glsl */ `
 varying vec3 vColor;
 varying float vAlpha;
 void main() {
-  vec2 pc = gl_PointCoord * 2.0 - 1.0;
-  float d2 = dot(pc, pc);
-  if (d2 > 1.0) discard;
-  float edge = 1.0 - d2;
-  float a = exp(-d2 * 3.4) * edge * edge;
-  gl_FragColor = vec4(vColor, vAlpha * a);
+  vec2 a = abs(gl_PointCoord - 0.5);
+  float m = max(a.x, a.y);
+  if (m > 0.5) discard;
+  float edge = 1.0 - smoothstep(0.30, 0.50, m);
+  gl_FragColor = vec4(vColor, vAlpha * edge);
 }
 `;
 
@@ -998,9 +1004,6 @@ export class CosmicNeuralScene {
 
     this._buildBackground();
     this._buildFarStars();
-    this._buildSpiralDisk();
-    this._buildNebula();
-    this._buildCoreGlow();
     this._buildGalaxy();
     this.composer = new EffectComposer(renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
@@ -1307,13 +1310,13 @@ export class CosmicNeuralScene {
 
     entries.forEach((entry, nIdx) => {
       const rng = mulberry32(Math.floor(hash01(entry.id) * 100000) + nIdx * 97 + 13);
-      // 0번: 노드를 감싸는 부드러운 3D H-II 성운 포켓
+      // 0번: 노드 중심 미세 도트 앵커 (블러 안개 제거, 1~10번 미세 공전 도트 별무리)
       const baseIdx = nIdx * perNode;
-      sizes[baseIdx] = 36;
+      sizes[baseIdx] = 2.8;
       colors[baseIdx * 3] = haloRgb[0];
       colors[baseIdx * 3 + 1] = haloRgb[1];
       colors[baseIdx * 3 + 2] = haloRgb[2];
-      alphas[baseIdx] = 0.22;
+      alphas[baseIdx] = 0.35;
       meta.push({ entry, isHalo: true, idx: baseIdx });
 
       // 1~10번: 노드 주변을 3D로 천천히 감도는 미세 성단 별무리
