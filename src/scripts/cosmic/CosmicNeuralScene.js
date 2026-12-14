@@ -34,6 +34,21 @@ export function differentialAngularSpeed(radius) {
   return GALAXY_FLOW_SPEED / (0.6 + r * 0.45);
 }
 
+/**
+ * 셰이더(NEBULA_VERTEX / GALAXY_VERTEX)와 완전히 동일한 차등 공전 변환.
+ * 배경 성운·항성과 서비스 노드가 같은 반경에서 동일한 각속도로 함께 회전하도록 맞춘다.
+ */
+export function rotatePositionByFlow(basePos, flowTime = 0) {
+  const x = basePos[0];
+  const y = basePos[1];
+  const z = basePos[2];
+  const radius = Math.hypot(x, z);
+  const ang = (flowTime || 0) * differentialAngularSpeed(radius);
+  const ca = Math.cos(ang);
+  const sa = Math.sin(ang);
+  return [ca * x + sa * z, y, -sa * x + ca * z];
+}
+
 /** 서비스 노드(그룹) 공전 진행 여부: reduced-motion·드래그·호버/선택 시 정지 */
 export function shouldAdvanceNodeFlow({ reducedMotion = false, dragging = false, flowPaused = false } = {}) {
   return !reducedMotion && !dragging && !flowPaused;
@@ -498,6 +513,7 @@ attribute float aAlpha;
 attribute float aArm;
 attribute float aPhase;
 uniform float uTime;
+uniform float uFlowTime;
 uniform float uPixelRatio;
 uniform float uFlowSpeed;
 uniform float uCamDist;
@@ -508,14 +524,24 @@ varying vec3 vColor;
 varying float vAlpha;
 void main() {
   float radius = length(position.xz);
-  float ang = uTime * uFlowSpeed / (0.6 + radius * 0.45);
+  // 입자별 각속도 편차 + 미세 난류 표류(한 덩어리처럼 굳어 보이지 않게 유기적 흐름 부여)
+  float pHash = fract(sin(aPhase * 12.9898) * 43758.5453);
+  float speedJitter = 0.68 + 0.48 * pHash;
+  float ang = uFlowTime * (uFlowSpeed * speedJitter) / (0.6 + radius * 0.45);
   float ca = cos(ang);
   float sa = sin(ang);
-  vec3 pos = vec3(ca * position.x + sa * position.z, position.y, -sa * position.x + ca * position.z);
+  float swirlR = sin(uTime * (0.20 + 0.14 * pHash) + aPhase) * (0.32 + radius * 0.035);
+  float swirlY = cos(uTime * (0.24 + 0.12 * fract(pHash * 3.1)) + aPhase * 1.4) * 0.20;
+  float scaleR = (radius + swirlR) / max(radius, 0.001);
+  vec3 pos = vec3(
+    (ca * position.x + sa * position.z) * scaleR,
+    position.y + swirlY,
+    (-sa * position.x + ca * position.z) * scaleR
+  );
   float armBoost = uArmBoost2;
   if (aArm < 0.5) armBoost = uArmBoost0;
   else if (aArm < 1.5) armBoost = uArmBoost1;
-  float breathe = 0.92 + 0.08 * sin(uTime * 0.45 + aPhase);
+  float breathe = 0.88 + 0.12 * sin(uTime * (0.35 + 0.25 * pHash) + aPhase);
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
   float viewDist = max(-mv.z, 1.0);
   float depthRatio = clamp(uCamDist / viewDist, 0.56, 1.58);
@@ -568,6 +594,7 @@ attribute float aAlpha;
 attribute float aArm;
 attribute float aPhase;
 uniform float uTime;
+uniform float uFlowTime;
 uniform float uPixelRatio;
 uniform float uFlowSpeed;
 uniform float uCamDist;
@@ -578,17 +605,27 @@ uniform float uArmBoostBulge;
 varying vec3 vColor;
 varying float vAlpha;
 void main() {
-  // 차등 공전: 중심에서 빠르게, 외곽에서 느리게 (셰이더에서 입자만 회전, 노드 그룹은 별도 저속 공전)
+  // 개별 항성 차등 공전 + 미세 주전원(epicyclic) 반경·수직 진동으로 유기적 은하 유동 구현
   float radius = length(position.xz);
-  float ang = uTime * uFlowSpeed / (0.6 + radius * 0.45);
+  float pHash = fract(sin(aPhase * 12.9898) * 43758.5453);
+  float pHash2 = fract(sin(aPhase * 78.233) * 43758.5453);
+  float speedJitter = 0.84 + 0.34 * pHash;
+  float ang = uFlowTime * (uFlowSpeed * speedJitter) / (0.6 + radius * 0.45);
   float ca = cos(ang);
   float sa = sin(ang);
-  vec3 pos = vec3(ca * position.x + sa * position.z, position.y, -sa * position.x + ca * position.z);
+  float radialDrift = sin(uTime * (0.25 + 0.20 * pHash2) + aPhase) * (0.14 + radius * 0.024);
+  float verticalDrift = cos(uTime * (0.32 + 0.24 * pHash) + aPhase * 1.37) * (0.09 + radius * 0.012);
+  float scaleR = (radius + radialDrift) / max(radius, 0.001);
+  vec3 pos = vec3(
+    (ca * position.x + sa * position.z) * scaleR,
+    position.y + verticalDrift,
+    (-sa * position.x + ca * position.z) * scaleR
+  );
   float armBoost = uArmBoostBulge;
   if (aArm < 0.5) armBoost = uArmBoost0;
   else if (aArm < 1.5) armBoost = uArmBoost1;
   else if (aArm < 2.5) armBoost = uArmBoost2;
-  float tw = 0.88 + 0.12 * sin(uTime * 0.9 + aPhase);
+  float tw = 0.84 + 0.16 * sin(uTime * (0.7 + 0.6 * pHash2) + aPhase);
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
   // 3D 원근 감쇠 강화: 전경(가까운 팔)은 더 크고 선명, 후경(먼 팔)은 작고 어둡게
   float viewDist = max(-mv.z, 1.0);
@@ -704,6 +741,7 @@ export class CosmicNeuralScene {
     this._tmpV = new THREE.Vector3();
     this._tmpV2 = new THREE.Vector3();
     this._sharedTime = { value: 0 };
+    this._sharedFlowTime = { value: 0 };
     this._sharedPixelRatio = { value: renderer.getPixelRatio() };
     this._sharedCamDist = { value: 26 };
     this._sharedCorePulse = { value: 0 };
@@ -712,6 +750,8 @@ export class CosmicNeuralScene {
     this._winH = Math.max(window.innerHeight || 1, 1);
     this._stageRect = null;
     this._time = 0;
+    this._flowTime = 0;
+    this._flowScale = 1;
 
     // 궤도 카메라 상태
     this._azimuth = -0.7;
@@ -841,6 +881,7 @@ export class CosmicNeuralScene {
     geom.setAttribute('aPhase', new THREE.BufferAttribute(data.phases, 1));
     this._nebulaUniforms = {
       uTime: this._sharedTime,
+      uFlowTime: this._sharedFlowTime,
       uPixelRatio: this._sharedPixelRatio,
       uFlowSpeed: { value: GALAXY_FLOW_SPEED },
       uCamDist: this._sharedCamDist,
@@ -892,6 +933,7 @@ export class CosmicNeuralScene {
     geom.setAttribute('aPhase', new THREE.BufferAttribute(data.phases, 1));
     this._galaxyUniforms = {
       uTime: this._sharedTime,
+      uFlowTime: this._sharedFlowTime,
       uPixelRatio: this._sharedPixelRatio,
       uFlowSpeed: { value: GALAXY_FLOW_SPEED },
       uCamDist: this._sharedCamDist,
@@ -925,11 +967,14 @@ export class CosmicNeuralScene {
     this.projectedNodes = new Map();
     for (const [id, anchor] of anchors) {
       const svc = services.find((s) => s.id === id);
+      const basePos = [anchor.position[0], anchor.position[1], anchor.position[2]];
+      const curPos = rotatePositionByFlow(basePos, this._flowTime);
       const entry = {
         id,
         arm: anchor.arm,
         radius: anchor.radius,
-        local: new THREE.Vector3(anchor.position[0], anchor.position[1], anchor.position[2]),
+        baseLocal: basePos,
+        local: new THREE.Vector3(curPos[0], curPos[1], curPos[2]),
         projected: { x: 0, y: 0, scale: 1, alpha: 1 },
         colorHex: typeof svc?.nodeColor === 'string' ? svc.nodeColor : '#FF6363',
       };
@@ -946,30 +991,19 @@ export class CosmicNeuralScene {
       const curve = new THREE.CubicBezierCurve3(
         a.clone(), new THREE.Vector3(), new THREE.Vector3(), b.clone(),
       );
-      // 나선 곡률을 따라 휘는 제어점 (은하 로컬 XZ 평면 + 미세한 y 리프트)
-      const dx = b.x - a.x;
-      const dz = b.z - a.z;
-      const len = Math.hypot(dx, dz) || 0.001;
-      const px = -dz / len;
-      const pz = dx / len;
       const bendSign = ((edgeIdx * 37) % 10) / 10 - 0.5 >= 0 ? 1 : -1;
-      const bendAmt = len * (0.045 + ((edgeIdx * 29) % 10) / 10 * 0.05) * bendSign;
+      const bendFactor = (0.045 + ((edgeIdx * 29) % 10) / 10 * 0.05) * bendSign;
       const lift = 0.14 + ((edgeIdx * 13) % 10) / 10 * 0.26;
-      curve.v1.set(a.x + dx * 0.33 + px * bendAmt, a.y + (b.y - a.y) * 0.33 + lift, a.z + dz * 0.33 + pz * bendAmt);
-      curve.v2.set(a.x + dx * 0.66 - px * bendAmt * 0.55, a.y + (b.y - a.y) * 0.66 + lift * 0.6, a.z + dz * 0.66 - pz * bendAmt * 0.55);
 
       const positions = new Float32Array((FILAMENT_SEGMENTS + 1) * 3);
       const ts = new Float32Array(FILAMENT_SEGMENTS + 1);
-      const tmp = this._tmpV;
       for (let i = 0; i <= FILAMENT_SEGMENTS; i++) {
         ts[i] = i / FILAMENT_SEGMENTS;
-        curve.getPoint(ts[i], tmp);
-        positions[i * 3] = tmp.x;
-        positions[i * 3 + 1] = tmp.y;
-        positions[i * 3 + 2] = tmp.z;
       }
       const geom = new THREE.BufferGeometry();
-      geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const posAttr = new THREE.BufferAttribute(positions, 3);
+      posAttr.setUsage(THREE.DynamicDrawUsage);
+      geom.setAttribute('position', posAttr);
       geom.setAttribute('aT', new THREE.BufferAttribute(ts, 1));
       // Signal Coral 단색 통일
       const baseColor = new THREE.Color('#FF7A7A');
@@ -995,9 +1029,12 @@ export class CosmicNeuralScene {
         sourceId: edge.source,
         targetId: edge.target,
         weight: edge.weight ?? 0.3,
+        bendFactor,
+        lift,
         curve,
         line,
         geom,
+        posAttr,
         mat,
         baseColor: baseColor.clone(),
         boost: 0,
@@ -1005,6 +1042,7 @@ export class CosmicNeuralScene {
         dim: 1,
         targetDim: 1,
       };
+      this._syncFilamentGeometry(fil);
       filaments.push(fil);
       for (let p = 0; p < PULSES_PER_EDGE; p++) {
         particles.push({
@@ -1027,6 +1065,41 @@ export class CosmicNeuralScene {
   _endpointLocal(id) {
     if (id === CORE_NODE_ID) return this._origin;
     return this._nodeEntries.get(id)?.local ?? null;
+  }
+
+  _syncFilamentGeometry(fil) {
+    const a = this._endpointLocal(fil.sourceId);
+    const b = this._endpointLocal(fil.targetId);
+    if (!a || !b) return;
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const len = Math.hypot(dx, dz) || 0.001;
+    const px = -dz / len;
+    const pz = dx / len;
+    const bendAmt = len * fil.bendFactor;
+    fil.curve.v0.copy(a);
+    fil.curve.v3.copy(b);
+    fil.curve.v1.set(a.x + dx * 0.33 + px * bendAmt, a.y + (b.y - a.y) * 0.33 + fil.lift, a.z + dz * 0.33 + pz * bendAmt);
+    fil.curve.v2.set(a.x + dx * 0.66 - px * bendAmt * 0.55, a.y + (b.y - a.y) * 0.66 + fil.lift * 0.6, a.z + dz * 0.66 - pz * bendAmt * 0.55);
+    const posArr = fil.posAttr.array;
+    const tmp = this._tmpV;
+    for (let i = 0; i <= FILAMENT_SEGMENTS; i++) {
+      fil.curve.getPoint(i / FILAMENT_SEGMENTS, tmp);
+      posArr[i * 3] = tmp.x;
+      posArr[i * 3 + 1] = tmp.y;
+      posArr[i * 3 + 2] = tmp.z;
+    }
+    fil.posAttr.needsUpdate = true;
+  }
+
+  _syncFlowPositions() {
+    for (const entry of this._nodeEntries.values()) {
+      const next = rotatePositionByFlow(entry.baseLocal, this._flowTime);
+      entry.local.set(next[0], next[1], next[2]);
+    }
+    for (const fil of this._filaments) {
+      this._syncFilamentGeometry(fil);
+    }
   }
 
   _buildPulsePoints() {
@@ -1308,11 +1381,20 @@ export class CosmicNeuralScene {
     if (!this.reducedMotion) {
       this._time += dt;
       this._sharedTime.value = this._time;
+      // 배경 성운·항성과 서비스 노드·필라멘트가 동일한 차등 공전 시간(uFlowTime)을 공유
+      const flowActive = shouldAdvanceNodeFlow({
+        reducedMotion: this.reducedMotion,
+        dragging: this._dragging,
+        flowPaused: this._nodeFlowPaused,
+      });
+      const flowTarget = flowActive ? 1 : 0;
+      this._flowScale += (flowTarget - this._flowScale) * Math.min(1, dt * 6);
+      if (this._flowScale > 0.001) {
+        this._flowTime += dt * this._flowScale;
+        this._sharedFlowTime.value = this._flowTime;
+        this._syncFlowPositions();
+      }
       if (!this._dragging) {
-        // 노드 그룹은 아주 느리게만 공전 (호버/선택 시 일시 정지 — 입자 셰이더 차등 흐름은 유지)
-        if (shouldAdvanceNodeFlow({ reducedMotion: this.reducedMotion, dragging: this._dragging, flowPaused: this._nodeFlowPaused })) {
-          this._galaxyGroup.rotation.y += dt * 0.008;
-        }
         // 관성 감쇠
         if (Math.abs(this._velAz) > 0.0001 || Math.abs(this._velPol) > 0.0001) {
           this._targetAzimuth += this._velAz * dt;

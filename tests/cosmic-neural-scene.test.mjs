@@ -15,6 +15,7 @@ import {
   mulberry32,
   orbitPolarAfterDrag,
   orbitPolarVelocity,
+  rotatePositionByFlow,
   shouldAdvanceNodeFlow,
   spiralAngle,
 } from '../src/scripts/cosmic/CosmicNeuralScene.js';
@@ -125,6 +126,19 @@ describe('differential rotation', () => {
     assert.equal(shouldAdvanceNodeFlow({ reducedMotion: true }), false);
     assert.equal(shouldAdvanceNodeFlow({ dragging: true }), false);
     assert.equal(shouldAdvanceNodeFlow({ flowPaused: true }), false);
+  });
+
+  test('rotatePositionByFlow: 반경 보존 + 셰이더와 동일한 차등 공전 각도', () => {
+    const base = [4.2, 0.25, -3.1];
+    const r0 = Math.hypot(base[0], base[2]);
+    const t = 3.5;
+    const rotated = rotatePositionByFlow(base, t);
+    const r1 = Math.hypot(rotated[0], rotated[2]);
+    assert.ok(Math.abs(r1 - r0) < 1e-9, '반경 보존');
+    assert.equal(rotated[1], base[1], 'y 좌표 보존');
+    const ang = t * differentialAngularSpeed(r0);
+    assert.ok(Math.abs(rotated[0] - (Math.cos(ang) * base[0] + Math.sin(ang) * base[2])) < 1e-9);
+    assert.ok(Math.abs(rotated[2] - (-Math.sin(ang) * base[0] + Math.cos(ang) * base[2])) < 1e-9);
   });
 });
 
