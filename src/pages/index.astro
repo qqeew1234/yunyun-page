@@ -219,7 +219,7 @@ const bizData = {
     </div>
   </header>
 
-  <div class="ed-container">
+  <div class="ed-container ed-main-shell">
     <section class="ed-hero" aria-labelledby="ed-hero-title">
       <h1 id="ed-hero-title" class="ed-hero-title">윤윤의 웹 서비스</h1>
       <p id="ed-hero-desc" class="ed-hero-desc">
@@ -227,7 +227,7 @@ const bizData = {
       </p>
     </section>
 
-    <section aria-label="서비스 목록">
+    <section class="ed-directory-section" aria-label="서비스 목록">
       <div class="ed-controls">
         <div id="ed-category-chips" class="ed-chips" role="group" aria-label="카테고리 필터">
           <button type="button" class="ed-chip" data-category="" aria-pressed="true">
@@ -253,7 +253,7 @@ const bizData = {
 
       <ul id="ed-service-list" class="ed-index">
         {
-          services.map((svc) => (
+          services.slice(0, 8).map((svc) => (
             <li class="ed-row-item">
               <a
                 href={svc.url}
@@ -261,26 +261,28 @@ const bizData = {
                 rel="noopener noreferrer"
                 class="ed-row-link"
               >
-                <div class="ed-row-identity">
-                  <div class="ed-row-icon" aria-hidden="true">
-                    {svc.iconUrl ? (
-                      <img src={svc.iconUrl} alt="" width="24" height="24" loading="lazy" decoding="async" />
-                    ) : (
-                      <Fragment set:html={svc.iconSvg} />
-                    )}
+                <div class="ed-row-top">
+                  <div class="ed-row-identity">
+                    <div class="ed-row-icon" aria-hidden="true">
+                      {svc.iconUrl ? (
+                        <img src={svc.iconUrl} alt="" width="24" height="24" loading="lazy" decoding="async" />
+                      ) : (
+                        <Fragment set:html={svc.iconSvg} />
+                      )}
+                    </div>
+                    <div class="ed-row-name-wrap">
+                      <h2 class="ed-row-name">{svc.name.ko}</h2>
+                      <span class="ed-row-domain">{svc.domain}</span>
+                    </div>
                   </div>
-                  <div class="ed-row-name-wrap">
-                    <h2 class="ed-row-name">{svc.name.ko}</h2>
-                    <span class="ed-row-domain">{svc.domain}</span>
-                  </div>
-                </div>
-                <p class="ed-row-desc">{svc.description.ko}</p>
-                <div class="ed-row-meta">
-                  <span class="ed-row-cat">{svc.category.ko}</span>
                   <span class="ed-row-action">
                     <span class="ed-status-dot" data-status={svc.statusTone} title={svc.status.ko} />
                     <span>열기 <span class="ed-row-arrow" aria-hidden="true">↗</span></span>
                   </span>
+                </div>
+                <p class="ed-row-desc">{svc.description.ko}</p>
+                <div class="ed-row-meta">
+                  <span class="ed-row-cat">{svc.category.ko}</span>
                 </div>
               </a>
             </li>
@@ -294,6 +296,8 @@ const bizData = {
           필터 초기화
         </button>
       </div>
+
+      <nav id="ed-pagination" class="ed-pagination" aria-label="페이지 탐색" hidden></nav>
 
       <noscript>
         <ul class="sr-only">

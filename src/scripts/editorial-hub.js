@@ -46,6 +46,8 @@ const I18N = {
     bizRegLabel: '사업자등록번호',
     bizContactLabel: '문의',
     themeLabel: '테마 전환',
+    prevPage: '이전',
+    nextPage: '다음',
   },
   en: {
     docTitle: 'YunYun · Service Hub',
@@ -67,13 +69,18 @@ const I18N = {
     bizRegLabel: 'Reg. No.',
     bizContactLabel: 'Contact',
     themeLabel: 'Toggle color theme',
+    prevPage: 'Prev',
+    nextPage: 'Next',
   },
 };
+
+const PAGE_SIZE = 8;
 
 const state = {
   lang: document.documentElement.lang === 'en' ? 'en' : 'ko',
   category: null,
   query: '',
+  page: 1,
   syncing: false,
 };
 
@@ -239,6 +246,7 @@ function renderCategoryChips() {
 function renderServiceList() {
   const listEl = document.getElementById('ed-service-list');
   const emptyEl = document.getElementById('ed-empty-state');
+  const paginationEl = document.getElementById('ed-pagination');
   if (!listEl || !emptyEl) return;
 
   const t = I18N[state.lang];
@@ -250,6 +258,7 @@ function renderServiceList() {
   if (filtered.length === 0) {
     listEl.innerHTML = '';
     emptyEl.hidden = false;
+    if (paginationEl) paginationEl.hidden = true;
     const emptyMsg = document.getElementById('ed-empty-msg');
     const emptyBtn = document.getElementById('ed-empty-reset');
     if (emptyMsg) emptyMsg.textContent = t.emptyTitle;
@@ -258,7 +267,14 @@ function renderServiceList() {
   }
 
   emptyEl.hidden = true;
-  listEl.innerHTML = filtered
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  if (state.page > totalPages) state.page = totalPages;
+  if (state.page < 1) state.page = 1;
+
+  const start = (state.page - 1) * PAGE_SIZE;
+  const pageItems = filtered.slice(start, start + PAGE_SIZE);
+
+  listEl.innerHTML = pageItems
     .map((svc) => {
       const name = svc.name?.[state.lang] || svc.name?.ko || svc.id;
       const desc = svc.description?.[state.lang] || svc.description?.ko || '';
@@ -271,26 +287,42 @@ function renderServiceList() {
       return `
         <li class="ed-row-item">
           <a href="${escapeHtml(svc.url)}" target="_blank" rel="noopener noreferrer" class="ed-row-link">
-            <div class="ed-row-identity">
-              <div class="ed-row-icon" aria-hidden="true">${iconHtml}</div>
-              <div class="ed-row-name-wrap">
-                <h2 class="ed-row-name">${escapeHtml(name)}</h2>
-                <span class="ed-row-domain">${escapeHtml(svc.domain)}</span>
+            <div class="ed-row-top">
+              <div class="ed-row-identity">
+                <div class="ed-row-icon" aria-hidden="true">${iconHtml}</div>
+                <div class="ed-row-name-wrap">
+                  <h2 class="ed-row-name">${escapeHtml(name)}</h2>
+                  <span class="ed-row-domain">${escapeHtml(svc.domain)}</span>
+                </div>
               </div>
-            </div>
-            <p class="ed-row-desc">${escapeHtml(desc)}</p>
-            <div class="ed-row-meta">
-              <span class="ed-row-cat">${escapeHtml(cat)}</span>
               <span class="ed-row-action">
                 <span class="ed-status-dot" data-status="${escapeHtml(svc.statusTone || 'active')}" title="${escapeHtml(statusLabel)}"></span>
                 <span>${escapeHtml(t.openLabel)} <span class="ed-row-arrow" aria-hidden="true">↗</span></span>
               </span>
+            </div>
+            <p class="ed-row-desc">${escapeHtml(desc)}</p>
+            <div class="ed-row-meta">
+              <span class="ed-row-cat">${escapeHtml(cat)}</span>
             </div>
           </a>
         </li>
       `;
     })
     .join('');
+
+  if (paginationEl) {
+    if (totalPages <= 1) {
+      paginationEl.hidden = true;
+      paginationEl.innerHTML = '';
+    } else {
+      paginationEl.hidden = false;
+      paginationEl.innerHTML = `
+        <button type="button" class="ed-page-btn" data-action="prev-page" ${state.page <= 1 ? 'disabled' : ''}>← ${escapeHtml(t.prevPage)}</button>
+        <span class="ed-page-info">${state.page} / ${totalPages}</span>
+        <button type="button" class="ed-page-btn" data-action="next-page" ${state.page >= totalPages ? 'disabled' : ''}>${escapeHtml(t.nextPage)} →</button>
+      `;
+    }
+  }
 
   // Bind image error fallback without inline handlers
   listEl.querySelectorAll('img[data-fallback-icon]').forEach((img) => {
@@ -395,6 +427,7 @@ document.addEventListener('click', (event) => {
 
   if (target.dataset.category !== undefined) {
     state.category = target.dataset.category || null;
+    state.page = 1;
     renderCategoryChips();
     renderServiceList();
     return;
@@ -412,9 +445,18 @@ document.addEventListener('click', (event) => {
     toggleColorScheme();
   } else if (action === 'refresh-services') {
     refreshServices();
+  } else if (action === 'prev-page') {
+    if (state.page > 1) {
+      state.page -= 1;
+      renderServiceList();
+    }
+  } else if (action === 'next-page') {
+    state.page += 1;
+    renderServiceList();
   } else if (action === 'reset-filters') {
     state.category = null;
     state.query = '';
+    state.page = 1;
     const input = document.getElementById('ed-search-input');
     if (input) input.value = '';
     renderCategoryChips();
@@ -433,6 +475,7 @@ const searchInput = document.getElementById('ed-search-input');
 if (searchInput) {
   searchInput.addEventListener('input', (event) => {
     state.query = event.target.value;
+    state.page = 1;
     renderServiceList();
   });
 }
@@ -446,10 +489,24 @@ document.addEventListener('keydown', (event) => {
   } else if (event.key === 'Escape' && document.activeElement === input) {
     if (state.query) {
       state.query = '';
+      state.page = 1;
       input.value = '';
       renderServiceList();
     } else {
       input.blur();
+    }
+  } else if (document.activeElement !== input && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    if (event.key === 'ArrowLeft' && state.page > 1) {
+      state.page -= 1;
+      renderServiceList();
+    } else if (event.key === 'ArrowRight') {
+      const total = Math.ceil(
+        visibleServices(SERVICES, { categoryKey: state.category, query: state.query }).length / PAGE_SIZE
+      );
+      if (state.page < total) {
+        state.page += 1;
+        renderServiceList();
+      }
     }
   }
 });
