@@ -656,6 +656,19 @@ html:has(.hub-shell) {
   }
 }
 .svc-inspector[hidden] { display: none !important; }
+.svc-inspector:not([hidden]) {
+  animation: inspector-enter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes inspector-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
 .svc-inspector-empty {
   display: flex;
   align-items: center;

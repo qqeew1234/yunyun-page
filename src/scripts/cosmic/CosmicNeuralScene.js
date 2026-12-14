@@ -762,6 +762,10 @@ export class CosmicNeuralScene {
     this._targetPolar = this._polar;
     this._radius = 26;
     this._targetRadius = 26;
+    this._lookTarget = new THREE.Vector3(0, 0, 0);
+    this._targetLookTarget = new THREE.Vector3(0, 0, 0);
+    this._hoverZoomId = null;
+    this._preHoverRadius = null;
     this._userZoomed = false;
     this._dragging = false;
     this._velAz = 0;
@@ -1201,6 +1205,9 @@ export class CosmicNeuralScene {
     this._dragging = true;
     this._velAz = 0;
     this._velPol = 0;
+    this._hoverZoomId = null;
+    this._preHoverRadius = null;
+    this._targetLookTarget.set(0, 0, 0);
     this._dirty = true;
   }
 
@@ -1220,8 +1227,42 @@ export class CosmicNeuralScene {
 
   zoomBy(deltaY) {
     const d = deltaY || 0;
+    this._hoverZoomId = null;
+    this._preHoverRadius = null;
     this._targetRadius = clamp(this._targetRadius * Math.exp(d * 0.0011), GALAXY_CONFIG.zoomMin, GALAXY_CONFIG.zoomMax);
     this._userZoomed = true;
+    this._dirty = true;
+  }
+
+  /** 마우스 1초 호버 시 해당 노드로 부드럽게 확대·시선 집중 */
+  setHoverZoom(id) {
+    const entry = id ? this._nodeEntries.get(id) : null;
+    if (!entry || this._disposed) {
+      this.clearHoverZoom();
+      return;
+    }
+    if (this._hoverZoomId === null) {
+      this._preHoverRadius = this._targetRadius;
+    }
+    this._hoverZoomId = id;
+    const baseR = this._preHoverRadius ?? this._targetRadius;
+    this._targetRadius = clamp(baseR * 0.72, GALAXY_CONFIG.zoomMin, GALAXY_CONFIG.zoomMax);
+    this._galaxyGroup.updateMatrixWorld(true);
+    const tmp = this._tmpV.copy(entry.local);
+    this._galaxyGroup.localToWorld(tmp);
+    this._targetLookTarget.set(tmp.x * 0.28, tmp.y * 0.28, tmp.z * 0.28);
+    this._dirty = true;
+  }
+
+  /** 호버 해제 시 확대 전 카메라 거리·중심으로 부드럽게 복귀 */
+  clearHoverZoom() {
+    if (this._hoverZoomId === null && this._preHoverRadius === null) return;
+    this._hoverZoomId = null;
+    if (this._preHoverRadius !== null) {
+      this._targetRadius = this._preHoverRadius;
+      this._preHoverRadius = null;
+    }
+    this._targetLookTarget.set(0, 0, 0);
     this._dirty = true;
   }
 
@@ -1406,20 +1447,21 @@ export class CosmicNeuralScene {
       }
     }
 
-    // 궤도 카메라 damped lerp (마우스 패럴랙스 없음 — 드래그로만 회전)
-    const k = Math.min(1, dt * 5.5);
+    // 궤도 카메라 damped lerp (마우스 패럴랙스 없음 — 드래그로만 회전, 1초 호버 시 노드 확대 집중)
+    const k = Math.min(1, dt * 5.0);
     this._azimuth += (this._targetAzimuth - this._azimuth) * k;
     this._polar += (this._targetPolar - this._polar) * k;
     this._radius += (this._targetRadius - this._radius) * k;
+    this._lookTarget.lerp(this._targetLookTarget, Math.min(1, dt * 4.5));
     const az = this._azimuth;
     const pol = clamp(this._polar, GALAXY_CONFIG.polarMin, GALAXY_CONFIG.polarMax);
     const sp = Math.sin(pol);
     this.camera.position.set(
-      this._radius * sp * Math.sin(az),
-      this._radius * Math.cos(pol),
-      this._radius * sp * Math.cos(az),
+      this._lookTarget.x + this._radius * sp * Math.sin(az),
+      this._lookTarget.y + this._radius * Math.cos(pol),
+      this._lookTarget.z + this._radius * sp * Math.cos(az),
     );
-    this.camera.lookAt(0, 0, 0);
+    this.camera.lookAt(this._lookTarget);
 
     // 빌보드 배경/코어 광휘 + 원근 기준 거리 동기화
     this._sharedCamDist.value = this._radius;
