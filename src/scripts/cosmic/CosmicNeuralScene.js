@@ -35,18 +35,32 @@ export function differentialAngularSpeed(radius) {
 }
 
 /**
- * 셰이더(NEBULA_VERTEX / GALAXY_VERTEX)와 완전히 동일한 차등 공전 변환.
- * 배경 성운·항성과 서비스 노드가 같은 반경에서 동일한 각속도로 함께 회전하도록 맞춘다.
+ * 셰이더(NEBULA_VERTEX / GALAXY_VERTEX)와 조화를 이루는 차등 공전 변환.
+ * phase가 주어지면 노드별 고유 공전 속도 편차 + 미세 반경·수직 주전원 부유(epicyclic float)를
+ * 더해 기계적인 원판 회전 대신 살아 숨 쉬는 유기적 궤도 흐름을 만든다.
  */
-export function rotatePositionByFlow(basePos, flowTime = 0) {
+export function rotatePositionByFlow(basePos, flowTime = 0, phase = null) {
   const x = basePos[0];
   const y = basePos[1];
   const z = basePos[2];
   const radius = Math.hypot(x, z);
-  const ang = (flowTime || 0) * differentialAngularSpeed(radius);
+  const t = flowTime || 0;
+  const hasOrganic = typeof phase === 'number' && Number.isFinite(phase);
+  const speedScale = hasOrganic ? 0.86 + 0.28 * ((Math.sin(phase * 3.17) + 1) * 0.5) : 1;
+  const ang = t * differentialAngularSpeed(radius) * speedScale;
   const ca = Math.cos(ang);
   const sa = Math.sin(ang);
-  return [ca * x + sa * z, y, -sa * x + ca * z];
+  let rx = ca * x + sa * z;
+  let ry = y;
+  let rz = -sa * x + ca * z;
+  if (hasOrganic && radius > 0.001) {
+    const radialWave = Math.sin(t * 0.42 + phase) * (0.24 + radius * 0.032);
+    const scaleR = (radius + radialWave) / radius;
+    rx *= scaleR;
+    rz *= scaleR;
+    ry += Math.cos(t * 0.56 + phase * 1.37) * (0.26 + radius * 0.026);
+  }
+  return [rx, ry, rz];
 }
 
 /** 서비스 노드(그룹) 공전 진행 여부: reduced-motion·드래그·호버/선택 시 정지 */
@@ -524,14 +538,15 @@ varying vec3 vColor;
 varying float vAlpha;
 void main() {
   float radius = length(position.xz);
-  // 입자별 각속도 편차 + 미세 난류 표류(한 덩어리처럼 굳어 보이지 않게 유기적 흐름 부여)
+  // 입자별 각속도 편차 + 밀도파 수직 일렁임 + 미세 난류 표류
   float pHash = fract(sin(aPhase * 12.9898) * 43758.5453);
-  float speedJitter = 0.68 + 0.48 * pHash;
+  float speedJitter = 0.56 + 0.78 * pHash;
   float ang = uFlowTime * (uFlowSpeed * speedJitter) / (0.6 + radius * 0.45);
   float ca = cos(ang);
   float sa = sin(ang);
-  float swirlR = sin(uTime * (0.20 + 0.14 * pHash) + aPhase) * (0.32 + radius * 0.035);
-  float swirlY = cos(uTime * (0.24 + 0.12 * fract(pHash * 3.1)) + aPhase * 1.4) * 0.20;
+  float swirlR = sin(uTime * (0.24 + 0.18 * pHash) + aPhase) * (0.42 + radius * 0.045);
+  float diskWaveY = sin(atan(position.z, position.x) * 2.0 + radius * 0.42 - uTime * 0.36) * 0.28 * (radius / 11.5);
+  float swirlY = cos(uTime * (0.28 + 0.16 * fract(pHash * 3.1)) + aPhase * 1.4) * 0.24 + diskWaveY;
   float scaleR = (radius + swirlR) / max(radius, 0.001);
   vec3 pos = vec3(
     (ca * position.x + sa * position.z) * scaleR,
@@ -605,16 +620,17 @@ uniform float uArmBoostBulge;
 varying vec3 vColor;
 varying float vAlpha;
 void main() {
-  // 개별 항성 차등 공전 + 미세 주전원(epicyclic) 반경·수직 진동으로 유기적 은하 유동 구현
+  // 개별 항성 차등 공전 + 밀도파 원반 일렁임 + 주전원(epicyclic) 반경·수직 진동
   float radius = length(position.xz);
   float pHash = fract(sin(aPhase * 12.9898) * 43758.5453);
   float pHash2 = fract(sin(aPhase * 78.233) * 43758.5453);
-  float speedJitter = 0.84 + 0.34 * pHash;
+  float speedJitter = 0.72 + 0.62 * pHash;
   float ang = uFlowTime * (uFlowSpeed * speedJitter) / (0.6 + radius * 0.45);
   float ca = cos(ang);
   float sa = sin(ang);
-  float radialDrift = sin(uTime * (0.25 + 0.20 * pHash2) + aPhase) * (0.14 + radius * 0.024);
-  float verticalDrift = cos(uTime * (0.32 + 0.24 * pHash) + aPhase * 1.37) * (0.09 + radius * 0.012);
+  float radialDrift = sin(uTime * (0.28 + 0.24 * pHash2) + aPhase) * (0.20 + radius * 0.032);
+  float diskWaveY = sin(atan(position.z, position.x) * 2.0 + radius * 0.42 - uTime * 0.36) * 0.26 * (radius / 11.5);
+  float verticalDrift = cos(uTime * (0.36 + 0.28 * pHash) + aPhase * 1.37) * (0.14 + radius * 0.018) + diskWaveY;
   float scaleR = (radius + radialDrift) / max(radius, 0.001);
   vec3 pos = vec3(
     (ca * position.x + sa * position.z) * scaleR,
@@ -972,11 +988,13 @@ export class CosmicNeuralScene {
     for (const [id, anchor] of anchors) {
       const svc = services.find((s) => s.id === id);
       const basePos = [anchor.position[0], anchor.position[1], anchor.position[2]];
-      const curPos = rotatePositionByFlow(basePos, this._flowTime);
+      const flowPhase = hash01(`${id}:flow`) * Math.PI * 2;
+      const curPos = rotatePositionByFlow(basePos, this._flowTime, flowPhase);
       const entry = {
         id,
         arm: anchor.arm,
         radius: anchor.radius,
+        flowPhase,
         baseLocal: basePos,
         local: new THREE.Vector3(curPos[0], curPos[1], curPos[2]),
         projected: { x: 0, y: 0, scale: 1, alpha: 1 },
@@ -1098,7 +1116,7 @@ export class CosmicNeuralScene {
 
   _syncFlowPositions() {
     for (const entry of this._nodeEntries.values()) {
-      const next = rotatePositionByFlow(entry.baseLocal, this._flowTime);
+      const next = rotatePositionByFlow(entry.baseLocal, this._flowTime, entry.flowPhase);
       entry.local.set(next[0], next[1], next[2]);
     }
     for (const fil of this._filaments) {
