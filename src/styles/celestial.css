@@ -639,31 +639,26 @@ html:has(.hub-shell) {
   border-left: 2px solid #FF6363;
   border-radius: 0 6px 6px 0;
   padding: 14px 16px;
-  background: linear-gradient(90deg, rgba(11, 13, 18, 0.90) 0%, rgba(11, 13, 18, 0.76) 76%, rgba(11, 13, 18, 0.28) 100%);
+  background: linear-gradient(90deg, rgba(11, 13, 18, 0.92) 0%, rgba(11, 13, 18, 0.78) 76%, rgba(11, 13, 18, 0.30) 100%);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  box-shadow: -8px 0 24px -10px rgba(255, 99, 99, 0.35), 0 12px 36px rgba(0, 0, 0, 0.42);
+  box-shadow: -10px 0 32px -10px rgba(255, 99, 99, 0.44), 0 18px 46px rgba(0, 0, 0, 0.50);
   transform-origin: left top;
   opacity: 0;
-  transform: scale(0.88) translateY(6px);
+  transform: scale(0.62);
   will-change: transform, opacity;
+  /* 축소 모션: scale이 먼저 별점으로 수축하는 모습이 또렷이 보이도록 opacity 페이드를 70ms 지연 */
   transition:
-    opacity 0.22s cubic-bezier(0.32, 0.72, 0, 1),
-    transform 0.26s cubic-bezier(0.32, 0.72, 0, 1),
-    box-shadow 0.28s ease;
+    transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.21s ease 0.07s;
 }
 .svc-inspector[data-open="true"] {
   opacity: 1;
-  transform: scale(1) translateY(0);
+  transform: scale(1.12);
+  /* 확대 모션: 2단계 끊김 없이 별점에서 한 번에 부드럽게 펼쳐지는 단일 GPU 트랜지션 */
   transition:
-    opacity 0.26s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.34s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.32s ease;
-}
-.svc-inspector[data-open="true"][data-zoomed="true"] {
-  opacity: 1;
-  transform: scale(1.18) translateY(0);
-  box-shadow: -12px 0 36px -8px rgba(255, 99, 99, 0.55), 0 22px 54px rgba(0, 0, 0, 0.58);
+    transform 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.22s ease 0s;
 }
 @media (min-width: 1024px) {
   .svc-inspector {

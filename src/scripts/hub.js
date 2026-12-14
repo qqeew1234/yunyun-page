@@ -171,8 +171,8 @@ const runtime = {
 };
 
 const HOVER_ZOOM_DELAY_MS = 180;
-const INSPECTOR_ZOOM_SCALE = 1.18;
-const INSPECTOR_CLOSE_MS = 260;
+const INSPECTOR_ZOOM_SCALE = 1.12;
+const INSPECTOR_CLOSE_MS = 300;
 
 function clearHoverZoomTimer({ restoreZoom = true } = {}) {
   if (runtime.hoverDwellTimer) {
@@ -180,8 +180,6 @@ function clearHoverZoomTimer({ restoreZoom = true } = {}) {
     runtime.hoverDwellTimer = null;
   }
   runtime.dwellServiceId = null;
-  const inspector = cacheElements().serviceInspector;
-  if (inspector) inspector.dataset.zoomed = 'false';
   if (restoreZoom && runtime.cosmicScene) {
     runtime.cosmicScene.clearHoverZoom();
   }
@@ -410,10 +408,7 @@ function getNeuralRenderer() {
           runtime.hoverDwellTimer = null;
           if (runtime.hoveredServiceId !== id || state.viewMode !== 'galaxy') return;
           runtime.dwellServiceId = id;
-          const inspector = cacheElements().serviceInspector;
-          if (inspector) inspector.dataset.zoomed = 'true';
           if (runtime.cosmicScene) runtime.cosmicScene.setHoverZoom(id);
-          positionInspector(id);
         }, HOVER_ZOOM_DELAY_MS);
       }
     },
@@ -590,7 +585,6 @@ function renderInspector(anchor = null) {
 
   if (!id) {
     if (el.hidden) return;
-    el.dataset.zoomed = 'false';
     el.dataset.open = 'false';
     if (runtime.reducedMotion) {
       el.hidden = true;
@@ -617,7 +611,6 @@ function renderInspector(anchor = null) {
   const svc = graph.services.find((s) => s.id === id) ?? null;
   if (!svc) {
     el.dataset.open = 'false';
-    el.dataset.zoomed = 'false';
     el.hidden = true;
     runtime.inspectorRenderedId = null;
     return;
@@ -646,12 +639,14 @@ function renderInspector(anchor = null) {
 
   if (wasHidden) {
     el.dataset.open = 'false';
-    el.dataset.zoomed = 'false';
     el.hidden = false;
     positionInspector(id, anchor);
-    // 첫 프레임에 닫힘 상태(scale 0.88, opacity 0)를 확정한 뒤 다음 프레임에 부드럽게 확대 전환
-    void el.offsetWidth;
-    el.dataset.open = 'true';
+    // 첫 프레임에 축소 상태(scale 0.62, opacity 0)를 확정한 뒤 다음 프레임에 한 번에 부드럽게 확대
+    requestAnimationFrame(() => {
+      if (runtime.inspectorRenderedId === id && (runtime.hoveredServiceId === id || (runtime.inspectorPinned && state.selectedId === id))) {
+        el.dataset.open = 'true';
+      }
+    });
   } else {
     positionInspector(id, anchor);
     el.dataset.open = 'true';
@@ -817,10 +812,6 @@ function updateNeural(dt) {
       const cs = runtime.cosmicScene.coreScreen;
       badge.style.display = '';
       badge.style.transform = `translate(${cs.x.toFixed(1)}px, ${cs.y.toFixed(1)}px) translate(-50%, -50%) scale(${cs.scale.toFixed(3)})`;
-    }
-    const activeInspectorId = runtime.hoveredServiceId || (runtime.inspectorPinned ? state.selectedId : null);
-    if (activeInspectorId) {
-      positionInspector(activeInspectorId);
     }
     renderer.draw(runtime.simTime);
     return;
