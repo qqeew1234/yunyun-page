@@ -647,8 +647,8 @@ html:has(.hub-shell) {
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
 }
 .svc-inspector[data-zoomed="true"] {
-  transform: scale(1.08);
-  box-shadow: -10px 0 32px -8px rgba(255, 99, 99, 0.48), 0 18px 48px rgba(0, 0, 0, 0.52);
+  transform: scale(1.22);
+  box-shadow: -12px 0 36px -8px rgba(255, 99, 99, 0.55), 0 22px 54px rgba(0, 0, 0, 0.58);
 }
 @media (min-width: 1024px) {
   .svc-inspector {

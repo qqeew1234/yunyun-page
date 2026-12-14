@@ -502,7 +502,7 @@ export class NeuralCanvasRenderer {
       const ts = pScale * stageScale;
       const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
       const focusAlpha = !activeId ? 1 : node.id === activeId ? 1 : connectedToSelected.has(node.id) ? 0.78 : 0.38;
-      const orbR = (emphasized ? 16.5 : 15) * ts;
+      const orbR = (emphasized ? 18.5 : 15) * ts;
 
       ctx.save();
       ctx.globalAlpha = (dimmed ? 0.22 : 1) * pAlpha * focusAlpha;

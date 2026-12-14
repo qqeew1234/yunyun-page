@@ -554,8 +554,8 @@ function positionInspector(id, anchor = null) {
   const x = anchor?.x ?? projected?.x ?? (node ? node.x * stage.clientWidth : stage.clientWidth / 2);
   const y = anchor?.y ?? projected?.y ?? (node ? node.y * stage.clientHeight : stage.clientHeight / 2);
   const pad = 16;
-  const gap = 24;
-  const scaleFactor = el.dataset.zoomed === 'true' ? 1.08 : 1;
+  const gap = 28;
+  const scaleFactor = el.dataset.zoomed === 'true' ? 1.22 : 1;
   const width = el.offsetWidth * scaleFactor;
   const height = el.offsetHeight * scaleFactor;
   const left = x + gap + width <= stage.clientWidth - pad
