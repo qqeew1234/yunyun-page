@@ -199,8 +199,8 @@ describe('galaxy particle data', () => {
     }
     assert.ok(armSet.has(0) && armSet.has(1) && armSet.has(2), '팔 3개');
     assert.ok(dustCount / n > 0.80 && dustCount / n < 0.90, `dust ratio=${dustCount / n}`);
-    assert.ok(midCount / n > 0.08 && midCount / n < 0.16, `mid ratio=${midCount / n}`);
-    assert.ok(heroCount / n > 0.015 && heroCount / n < 0.05, `hero ratio=${heroCount / n}`);
+    assert.ok(midCount / n > 0.08 && midCount / n < 0.17, `mid ratio=${midCount / n}`);
+    assert.ok(heroCount / n > 0.010 && heroCount / n < 0.05, `hero ratio=${heroCount / n}`);
   });
 
   test('원경 별 데이터: 핀포인트 크기 범위', () => {

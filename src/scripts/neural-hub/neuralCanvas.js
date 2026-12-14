@@ -520,16 +520,16 @@ export class NeuralCanvasRenderer {
       ctx.save();
       ctx.globalAlpha = (dimmed ? 0.2 : 1) * pAlpha * focusAlpha;
 
-      // 서비스 고유 컬러 방사형 별빛 코로나 (코랄 은하 위에서 또렷한 색 대비)
-      const coronaR = (emphasized ? 36 : 25) * ts;
+      // 서비스 고유 컬러 방사형 별빛 코로나 (눈부심을 낮춘 은은한 발광)
+      const coronaR = (emphasized ? 34 : 23) * ts;
       const corona = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, coronaR);
       if (offTone) {
-        corona.addColorStop(0, 'rgba(168, 176, 192, 0.35)');
+        corona.addColorStop(0, 'rgba(168, 176, 192, 0.26)');
         corona.addColorStop(1, 'rgba(168, 176, 192, 0)');
       } else {
-        corona.addColorStop(0, emphasized ? 'rgba(255, 255, 255, 0.95)' : 'rgba(255, 255, 255, 0.72)');
-        corona.addColorStop(0.28, hexToRgba(accentHex, emphasized ? 0.72 : 0.48));
-        corona.addColorStop(0.65, hexToRgba(accentHex, emphasized ? 0.22 : 0.12));
+        corona.addColorStop(0, emphasized ? 'rgba(242, 246, 252, 0.68)' : 'rgba(232, 238, 246, 0.42)');
+        corona.addColorStop(0.3, hexToRgba(accentHex, emphasized ? 0.46 : 0.28));
+        corona.addColorStop(0.68, hexToRgba(accentHex, emphasized ? 0.14 : 0.07));
         corona.addColorStop(1, hexToRgba(accentHex, 0));
       }
       ctx.fillStyle = corona;
@@ -537,13 +537,13 @@ export class NeuralCanvasRenderer {
       ctx.arc(p.x, p.y, coronaR, 0, Math.PI * 2);
       ctx.fill();
 
-      // 미세 4방향 회절 별빛 플레어 (항성 느낌)
-      const flareLen = (emphasized ? 20 : 12) * ts;
+      // 미세 4방향 회절 별빛 플레어 (절제된 밝기)
+      const flareLen = (emphasized ? 18 : 11) * ts;
       ctx.save();
       ctx.strokeStyle = offTone
-        ? 'rgba(180, 188, 204, 0.25)'
-        : hexToRgba(accentHex, emphasized ? 0.82 : 0.48);
-      ctx.lineWidth = Math.max(0.95, 1.15 * ts);
+        ? 'rgba(180, 188, 204, 0.18)'
+        : hexToRgba(accentHex, emphasized ? 0.54 : 0.28);
+      ctx.lineWidth = Math.max(0.85, 1.0 * ts);
       ctx.beginPath();
       ctx.moveTo(p.x - flareLen, p.y);
       ctx.lineTo(p.x + flareLen, p.y);
@@ -555,21 +555,21 @@ export class NeuralCanvasRenderer {
       // 호버·선택 시 고유 컬러 궤도 링 점등
       if (emphasized) {
         ctx.save();
-        ctx.shadowColor = hexToRgba(accentHex, 0.85);
-        ctx.shadowBlur = 16;
+        ctx.shadowColor = hexToRgba(accentHex, 0.55);
+        ctx.shadowBlur = 10;
         ctx.beginPath();
         ctx.arc(p.x, p.y, 16 * ts, 0, Math.PI * 2);
-        ctx.strokeStyle = hexToRgba(accentHex, 0.92);
-        ctx.lineWidth = 1.35;
+        ctx.strokeStyle = hexToRgba(accentHex, 0.78);
+        ctx.lineWidth = 1.25;
         ctx.stroke();
         ctx.restore();
       }
 
-      // 백열 항성 코어 도트 (고유 컬러 발광 그림자)
+      // 소프트 항성 코어 도트 (순백 대신 차분한 오프화이트로 눈부심 억제)
       ctx.save();
-      ctx.shadowColor = offTone ? 'rgba(160, 170, 190, 0.5)' : hexToRgba(accentHex, 0.95);
-      ctx.shadowBlur = emphasized ? 18 : 12;
-      ctx.fillStyle = offTone ? '#a8b0c0' : '#ffffff';
+      ctx.shadowColor = offTone ? 'rgba(160, 170, 190, 0.35)' : hexToRgba(accentHex, 0.72);
+      ctx.shadowBlur = emphasized ? 11 : 7;
+      ctx.fillStyle = offTone ? '#9aa4b8' : (emphasized ? '#f4f6fa' : '#e4e8f0');
       ctx.beginPath();
       ctx.arc(p.x, p.y, dotR, 0, Math.PI * 2);
       ctx.fill();

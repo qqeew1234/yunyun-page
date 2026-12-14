@@ -226,13 +226,13 @@ const NEBULA_INNER_COLOR = '#FFB4A2';
 const NEBULA_MID_COLOR = '#FF6363';
 const NEBULA_OUTER_COLOR = '#6E1D2A';
 
-// Layer 2 항성 3단계 팔레트 (Signal Coral 메인 + 중심 백열 + 외곽 미세 청백색 대비)
-const CORE_BULGE_COLOR = '#FFF7F2';
-const DUST_INNER_COLOR = '#E05252';
-const DUST_OUTER_COLOR = '#9E2A35';
-const MID_STAR_COLOR = '#FF7A7A';
-const HERO_STAR_COLOR = '#FFF0ED';
-const YOUNG_STAR_COLOR = '#DCE6FF';
+// Layer 2 항성 3단계 팔레트 (눈부심 절제한 차분한 Signal Coral + 소프트 피치·슬레이트 대비)
+const CORE_BULGE_COLOR = '#D6A69B';
+const DUST_INNER_COLOR = '#CC4B4B';
+const DUST_OUTER_COLOR = '#8C2530';
+const MID_STAR_COLOR = '#E56C6C';
+const HERO_STAR_COLOR = '#D4C2BE';
+const YOUNG_STAR_COLOR = '#96A8C8';
 
 /** sRGB 0~1 값을 셰이더 선형 작업 공간 값으로 변환 (탁함 방지) */
 function toLinear(rgb) {
@@ -365,8 +365,8 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
   for (let i = 0; i < count; i++) {
     const arm = Math.floor(rng() * GALAXY_CONFIG.arms);
     const regionRoll = rng();
-    const isBulge = regionRoll < 0.18;
-    const isSpurOrHalo = !isBulge && regionRoll < 0.36;
+    const isBulge = regionRoll < 0.13;
+    const isSpurOrHalo = !isBulge && regionRoll < 0.31;
     let rr;
     let th;
     let inDustLane = false;
@@ -411,18 +411,18 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
     positions[i * 3 + 1] = y;
     positions[i * 3 + 2] = Math.sin(th) * rr;
 
-    // 외곽 부드러운 감쇠 + 중심 벌지 과포화 방지
+    // 외곽 부드러운 감쇠 + 중심 강착원반 눈부심 억제
     const edgeFade = r01 > 0.8 ? 1 - ((r01 - 0.8) / 0.2) * 0.65 : 1;
-    const spurDim = isSpurOrHalo ? 0.64 : inDustLane ? 0.42 : isBulge ? 0.78 : 1.0;
+    const spurDim = isSpurOrHalo ? 0.58 : inDustLane ? 0.38 : isBulge ? 0.54 : 1.0;
 
-    // 3단계 도트 픽셀 크기·색상 강약 (85% 1.4~2.1px / 12% 2.3~3.2px / 3% 3.6~4.6px)
+    // 3단계 도트 픽셀 크기·색상 강약 (85% 1.4~2.1px / 13.2% 2.3~3.2px / 1.8% 3.6~4.6px)
     const tier = rng();
-    const isOuterYoung = !isBulge && r01 > 0.32 && rng() < 0.15;
+    const isOuterYoung = !isBulge && r01 > 0.32 && rng() < 0.07;
     let rgb;
     if (tier < 0.85) {
       sizes[i] = 1.4 + rng() * 0.7;
       if (isBulge) {
-        const k = Math.min(1, rr / 2.5);
+        const k = Math.min(1, rr / 2.6);
         rgb = [
           coreBulgeRgb[0] + (midCoreRgb[0] - coreBulgeRgb[0]) * k,
           coreBulgeRgb[1] + (midCoreRgb[1] - coreBulgeRgb[1]) * k,
@@ -431,8 +431,8 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
       } else {
         rgb = dustStarColor(r01);
       }
-      alphas[i] = Math.min(0.52, (0.14 + Math.pow(1 - r01, 1.25) * 0.38) * (0.65 + rng() * 0.35)) * spurDim * edgeFade;
-    } else if (tier < 0.97) {
+      alphas[i] = Math.min(0.46, (0.12 + Math.pow(1 - r01, 1.25) * 0.34) * (0.65 + rng() * 0.35)) * spurDim * edgeFade;
+    } else if (tier < 0.982) {
       sizes[i] = 2.3 + rng() * 0.9;
       if (isOuterYoung) {
         rgb = youngStarRgb;
@@ -446,11 +446,11 @@ export function generateGalaxyData(count, rng = mulberry32(2026)) {
           midStarRgb[2] + (midCoreRgb[2] - midStarRgb[2]) * coreMix,
         ];
       }
-      alphas[i] = Math.min(0.72, (0.32 + Math.pow(1 - r01, 1.1) * 0.40) * (0.72 + rng() * 0.28)) * spurDim * edgeFade;
+      alphas[i] = Math.min(0.58, (0.26 + Math.pow(1 - r01, 1.1) * 0.32) * (0.72 + rng() * 0.28)) * spurDim * edgeFade;
     } else {
       sizes[i] = 3.6 + rng() * 1.0;
       rgb = isOuterYoung ? youngStarRgb : heroStarRgb;
-      alphas[i] = Math.min(0.92, (0.56 + Math.pow(1 - r01, 0.95) * 0.36) * (0.8 + rng() * 0.2)) * spurDim * edgeFade;
+      alphas[i] = Math.min(0.62, (0.38 + Math.pow(1 - r01, 0.95) * 0.24) * (0.8 + rng() * 0.2)) * spurDim * edgeFade;
     }
 
     colors[i * 3] = rgb[0];
@@ -794,9 +794,9 @@ void main() {
   float depthRatio = clamp(uCamDist / viewDist, 0.52, 1.68);
   float depthSize = pow(depthRatio, 1.25);
   float depthFactor = smoothstep(0.54, 1.48, depthRatio);
-  float perspBright = mix(0.38, 1.32, depthFactor);
-  vColor = aColor * (0.58 + armBoost * 0.68) * tw * perspBright;
-  vAlpha = aAlpha * (0.62 + armBoost * 0.42) * mix(0.54, 1.18, depthFactor);
+  float perspBright = mix(0.30, 0.96, depthFactor);
+  vColor = aColor * (0.50 + armBoost * 0.55) * tw * perspBright;
+  vAlpha = aAlpha * (0.58 + armBoost * 0.38) * mix(0.52, 1.08, depthFactor);
   gl_PointSize = clamp(aSize * uPixelRatio * depthSize, 1.2, 6.8 * uPixelRatio);
   gl_Position = projectionMatrix * mv;
 }
@@ -1008,12 +1008,12 @@ export class CosmicNeuralScene {
     this._buildGalaxy();
     this.composer = new EffectComposer(renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    // 절제된 블룸: 코어 광휘와 펄스만 은은하게
+    // 극도로 절제된 블룸 (눈부심 방지)
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(this._winW, this._winH),
-      0.1,
-      0.3,
-      0.95,
+      0.04,
+      0.25,
+      0.96,
     );
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(new OutputPass());
