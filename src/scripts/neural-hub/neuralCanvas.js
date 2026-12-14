@@ -220,10 +220,10 @@ export class NeuralCanvasRenderer {
         const svc = this._svcById.get(node.id);
         if (!svc) return;
         const textW = this.measureLabel(svc, this.view.lang || 'ko') * scale;
-        const inDot = d <= 18 * scale;
-        const inLabel = Math.abs(px - p.x) <= Math.max(textW / 2 + 10, 22 * scale)
-          && py >= p.y - 16 * scale
-          && py <= p.y + 28 * scale;
+        const inDot = d <= 22 * scale;
+        const inLabel = Math.abs(px - p.x) <= Math.max(textW / 2 + 10, 24 * scale)
+          && py >= p.y - 20 * scale
+          && py <= p.y + 32 * scale;
         if ((inDot || inLabel) && (!best || d < best.d)) {
           best = { type: 'node', id: node.id, idx, d };
         }
@@ -514,22 +514,22 @@ export class NeuralCanvasRenderer {
       const ts = pScale * stageScale;
       const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
       const focusAlpha = !activeId ? 1 : node.id === activeId ? 1 : connectedToSelected.has(node.id) ? 0.78 : 0.35;
-      const dotR = (emphasized ? 5.2 : 3.8) * ts;
+      const dotR = (emphasized ? 7.2 : 5.4) * ts;
       const accentHex = offTone ? '#8a94a8' : (svc.nodeColor || '#38BDF8');
 
       ctx.save();
       ctx.globalAlpha = (dimmed ? 0.2 : 1) * pAlpha * focusAlpha;
 
       // 서비스 고유 컬러 방사형 별빛 코로나 (코랄 은하 위에서 또렷한 색 대비)
-      const coronaR = (emphasized ? 28 : 18) * ts;
+      const coronaR = (emphasized ? 36 : 25) * ts;
       const corona = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, coronaR);
       if (offTone) {
         corona.addColorStop(0, 'rgba(168, 176, 192, 0.35)');
         corona.addColorStop(1, 'rgba(168, 176, 192, 0)');
       } else {
-        corona.addColorStop(0, emphasized ? 'rgba(255, 255, 255, 0.92)' : 'rgba(255, 255, 255, 0.65)');
-        corona.addColorStop(0.28, hexToRgba(accentHex, emphasized ? 0.68 : 0.44));
-        corona.addColorStop(0.65, hexToRgba(accentHex, emphasized ? 0.20 : 0.10));
+        corona.addColorStop(0, emphasized ? 'rgba(255, 255, 255, 0.95)' : 'rgba(255, 255, 255, 0.72)');
+        corona.addColorStop(0.28, hexToRgba(accentHex, emphasized ? 0.72 : 0.48));
+        corona.addColorStop(0.65, hexToRgba(accentHex, emphasized ? 0.22 : 0.12));
         corona.addColorStop(1, hexToRgba(accentHex, 0));
       }
       ctx.fillStyle = corona;
@@ -538,12 +538,12 @@ export class NeuralCanvasRenderer {
       ctx.fill();
 
       // 미세 4방향 회절 별빛 플레어 (항성 느낌)
-      const flareLen = (emphasized ? 15 : 8.5) * ts;
+      const flareLen = (emphasized ? 20 : 12) * ts;
       ctx.save();
       ctx.strokeStyle = offTone
         ? 'rgba(180, 188, 204, 0.25)'
-        : hexToRgba(accentHex, emphasized ? 0.78 : 0.42);
-      ctx.lineWidth = Math.max(0.85, 1.0 * ts);
+        : hexToRgba(accentHex, emphasized ? 0.82 : 0.48);
+      ctx.lineWidth = Math.max(0.95, 1.15 * ts);
       ctx.beginPath();
       ctx.moveTo(p.x - flareLen, p.y);
       ctx.lineTo(p.x + flareLen, p.y);
@@ -556,11 +556,11 @@ export class NeuralCanvasRenderer {
       if (emphasized) {
         ctx.save();
         ctx.shadowColor = hexToRgba(accentHex, 0.85);
-        ctx.shadowBlur = 14;
+        ctx.shadowBlur = 16;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 12.5 * ts, 0, Math.PI * 2);
-        ctx.strokeStyle = hexToRgba(accentHex, 0.9);
-        ctx.lineWidth = 1.25;
+        ctx.arc(p.x, p.y, 16 * ts, 0, Math.PI * 2);
+        ctx.strokeStyle = hexToRgba(accentHex, 0.92);
+        ctx.lineWidth = 1.35;
         ctx.stroke();
         ctx.restore();
       }
@@ -568,7 +568,7 @@ export class NeuralCanvasRenderer {
       // 백열 항성 코어 도트 (고유 컬러 발광 그림자)
       ctx.save();
       ctx.shadowColor = offTone ? 'rgba(160, 170, 190, 0.5)' : hexToRgba(accentHex, 0.95);
-      ctx.shadowBlur = emphasized ? 16 : 10;
+      ctx.shadowBlur = emphasized ? 18 : 12;
       ctx.fillStyle = offTone ? '#a8b0c0' : '#ffffff';
       ctx.beginPath();
       ctx.arc(p.x, p.y, dotR, 0, Math.PI * 2);
@@ -577,14 +577,14 @@ export class NeuralCanvasRenderer {
 
       // 보더리스 플로팅 서비스명 (별점 하단)
       ctx.save();
-      ctx.font = `${emphasized ? 600 : 500} ${Math.round((emphasized ? 13 : 12) * ts)}px "Pretendard Variable", Pretendard, sans-serif`;
+      ctx.font = `${emphasized ? 600 : 500} ${Math.round((emphasized ? 14 : 13) * ts)}px "Pretendard Variable", Pretendard, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.shadowColor = 'rgba(5, 7, 12, 0.96)';
       ctx.shadowBlur = 7;
       ctx.shadowOffsetY = 1;
       ctx.fillStyle = emphasized ? '#ffffff' : '#e6e8ee';
-      ctx.fillText(label, p.x, p.y + (emphasized ? 15 : 10) * ts);
+      ctx.fillText(label, p.x, p.y + (emphasized ? 19 : 13) * ts);
       ctx.restore();
 
       ctx.restore();
