@@ -835,6 +835,38 @@ void main() {
 }
 `;
 
+const CLUSTER_VERTEX = /* glsl */ `
+attribute float aSize;
+attribute vec3 aColor;
+attribute float aAlpha;
+uniform float uPixelRatio;
+uniform float uCamDist;
+varying vec3 vColor;
+varying float vAlpha;
+void main() {
+  vColor = aColor;
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  float viewDist = max(-mv.z, 1.0);
+  float depthRatio = clamp(uCamDist / viewDist, 0.55, 1.65);
+  vAlpha = aAlpha * mix(0.45, 1.25, smoothstep(0.55, 1.45, depthRatio));
+  gl_PointSize = clamp(aSize * uPixelRatio * depthRatio, 1.5, 54.0 * uPixelRatio);
+  gl_Position = projectionMatrix * mv;
+}
+`;
+
+const CLUSTER_FRAGMENT = /* glsl */ `
+varying vec3 vColor;
+varying float vAlpha;
+void main() {
+  vec2 pc = gl_PointCoord * 2.0 - 1.0;
+  float d2 = dot(pc, pc);
+  if (d2 > 1.0) discard;
+  float edge = 1.0 - d2;
+  float a = exp(-d2 * 3.4) * edge * edge;
+  gl_FragColor = vec4(vColor, vAlpha * a);
+}
+`;
+
 const PULSE_VERTEX = /* glsl */ `
 attribute float aSize;
 attribute vec3 aColor;
@@ -935,6 +967,13 @@ export class CosmicNeuralScene {
 
     this._filaments = [];
     this._nodeEntries = new Map();
+    this._clusterPoints = null;
+    this._clusterGeom = null;
+    this._clusterMat = null;
+    this._clusterPosAttr = null;
+    this._clusterColorAttr = null;
+    this._clusterAlphaAttr = null;
+    this._clusterMeta = [];
     this._pulseParticles = [];
     this._pulsePoints = null;
     this._pulseGeom = null;
@@ -1241,11 +1280,115 @@ export class CosmicNeuralScene {
     });
     this._filaments = filaments;
     this._pulseParticles = particles;
+    this._buildNodeClusters();
     this._buildPulsePoints();
     this._applyFocusTargets();
     this._galaxyGroup.updateMatrixWorld(true);
     this._updateProjections();
     this._dirty = true;
+  }
+
+  /** 각 서비스 노드 위치에 3D 로컬 성단(H-II 글로우 + 미세 공전 별무리)을 생성해 은하와 유기적으로 융합 */
+  _buildNodeClusters() {
+    const entries = [...this._nodeEntries.values()];
+    if (entries.length === 0) return;
+    const sparksPerNode = 10;
+    const perNode = 1 + sparksPerNode;
+    const total = entries.length * perNode;
+    const positions = new Float32Array(total * 3);
+    const colors = new Float32Array(total * 3);
+    const alphas = new Float32Array(total);
+    const sizes = new Float32Array(total);
+    const meta = [];
+
+    const haloRgb = toLinear(hexToRgb01('#FF7A7A'));
+    const sparkWarmRgb = toLinear(hexToRgb01('#FFF0ED'));
+    const sparkCoralRgb = toLinear(hexToRgb01('#FF6363'));
+
+    entries.forEach((entry, nIdx) => {
+      const rng = mulberry32(Math.floor(hash01(entry.id) * 100000) + nIdx * 97 + 13);
+      // 0번: 노드를 감싸는 부드러운 3D H-II 성운 포켓
+      const baseIdx = nIdx * perNode;
+      sizes[baseIdx] = 36;
+      colors[baseIdx * 3] = haloRgb[0];
+      colors[baseIdx * 3 + 1] = haloRgb[1];
+      colors[baseIdx * 3 + 2] = haloRgb[2];
+      alphas[baseIdx] = 0.22;
+      meta.push({ entry, isHalo: true, idx: baseIdx });
+
+      // 1~10번: 노드 주변을 3D로 천천히 감도는 미세 성단 별무리
+      for (let s = 0; s < sparksPerNode; s++) {
+        const idx = baseIdx + 1 + s;
+        const orbitR = 0.34 + rng() * 0.58;
+        const theta0 = rng() * Math.PI * 2;
+        const tiltY = (rng() - 0.5) * 0.38;
+        const speed = (0.35 + rng() * 0.55) * (s % 2 === 0 ? 1 : -1);
+        const isWarm = rng() < 0.45;
+        const rgb = isWarm ? sparkWarmRgb : sparkCoralRgb;
+        sizes[idx] = 1.6 + rng() * 1.8;
+        colors[idx * 3] = rgb[0];
+        colors[idx * 3 + 1] = rgb[1];
+        colors[idx * 3 + 2] = rgb[2];
+        alphas[idx] = 0.45 + rng() * 0.35;
+        meta.push({ entry, isHalo: false, idx, orbitR, theta0, tiltY, speed, baseAlpha: alphas[idx] });
+      }
+    });
+
+    this._clusterGeom = new THREE.BufferGeometry();
+    this._clusterPosAttr = new THREE.BufferAttribute(positions, 3);
+    this._clusterPosAttr.setUsage(THREE.DynamicDrawUsage);
+    this._clusterColorAttr = new THREE.BufferAttribute(colors, 3);
+    this._clusterAlphaAttr = new THREE.BufferAttribute(alphas, 1);
+    this._clusterAlphaAttr.setUsage(THREE.DynamicDrawUsage);
+    this._clusterGeom.setAttribute('position', this._clusterPosAttr);
+    this._clusterGeom.setAttribute('aColor', this._clusterColorAttr);
+    this._clusterGeom.setAttribute('aAlpha', this._clusterAlphaAttr);
+    this._clusterGeom.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    this._clusterMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uPixelRatio: this._sharedPixelRatio,
+        uCamDist: this._sharedCamDist,
+      },
+      vertexShader: CLUSTER_VERTEX,
+      fragmentShader: CLUSTER_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this._clusterPoints = new THREE.Points(this._clusterGeom, this._clusterMat);
+    this._clusterPoints.renderOrder = 2;
+    this._clusterPoints.frustumCulled = false;
+    this._clusterMeta = meta;
+    this._galaxyGroup.add(this._clusterPoints);
+    this._updateNodeClusters();
+  }
+
+  _updateNodeClusters() {
+    if (!this._clusterPoints || this._clusterMeta.length === 0) return;
+    const posArr = this._clusterPosAttr.array;
+    const alphaArr = this._clusterAlphaAttr.array;
+    const t = this._time;
+    const { activeId, selectedId, visibleIds } = this._focus;
+    for (const item of this._clusterMeta) {
+      const { entry, isHalo, idx } = item;
+      const p = entry.local;
+      const isFocused = activeId === entry.id || selectedId === entry.id;
+      const isHidden = visibleIds && !visibleIds.has(entry.id);
+      if (isHalo) {
+        posArr[idx * 3] = p.x;
+        posArr[idx * 3 + 1] = p.y;
+        posArr[idx * 3 + 2] = p.z;
+        alphaArr[idx] = isHidden ? 0.04 : isFocused ? 0.44 : 0.20;
+      } else {
+        const a = item.theta0 + t * item.speed;
+        posArr[idx * 3] = p.x + Math.cos(a) * item.orbitR;
+        posArr[idx * 3 + 1] = p.y + Math.sin(a * 0.7) * item.tiltY;
+        posArr[idx * 3 + 2] = p.z + Math.sin(a) * item.orbitR;
+        alphaArr[idx] = (isHidden ? 0.1 : isFocused ? 1.0 : 0.72) * item.baseAlpha;
+      }
+    }
+    this._clusterPosAttr.needsUpdate = true;
+    this._clusterAlphaAttr.needsUpdate = true;
   }
 
   _endpointLocal(id) {
@@ -1324,6 +1467,18 @@ export class CosmicNeuralScene {
       fil.mat.dispose();
     }
     this._filaments = [];
+    if (this._clusterPoints) {
+      this._galaxyGroup.remove(this._clusterPoints);
+      this._clusterGeom?.dispose();
+      this._clusterMat?.dispose();
+      this._clusterPoints = null;
+      this._clusterGeom = null;
+      this._clusterMat = null;
+      this._clusterPosAttr = null;
+      this._clusterColorAttr = null;
+      this._clusterAlphaAttr = null;
+      this._clusterMeta = [];
+    }
     if (this._pulsePoints) {
       this._galaxyGroup.remove(this._pulsePoints);
       this._pulseGeom?.dispose();
@@ -1516,26 +1671,28 @@ export class CosmicNeuralScene {
     if (this._disposed) return;
     const camPos = this.camera.position;
     const tmp = this._tmpV;
-    for (const entry of this._nodeEntries.values()) {
-      tmp.copy(entry.local);
-      this._galaxyGroup.localToWorld(tmp);
-      const dist = camPos.distanceTo(tmp);
-      const z = this._projectToStage(tmp, entry.projected);
-      // 3D 원근 깊이감 강화: 전경 노드는 크고 선명, 후경(먼 쪽) 노드는 자연스럽게 작고 은은하게
-      const depthRatio = this._radius / Math.max(dist, 0.001);
-      const scale = clamp(Math.pow(depthRatio, 1.05), 0.74, 1.26);
-      const alpha = clamp(0.45 + Math.pow(depthRatio, 1.35) * 0.55, 0.52, 1.0);
-      entry.projected.scale = scale;
-      entry.projected.alpha = alpha;
-      entry.projected.dist = dist;
-      entry.projected.behind = z > 1;
-    }
-    // 코어 (원점) 투영
     tmp.set(0, 0, 0);
     const coreDist = camPos.distanceTo(tmp);
     this._projectToStage(tmp, this.coreScreen);
     this.coreScreen.scale = clamp(this._radius / Math.max(coreDist, 0.001), 0.7, 1.3);
     this.coreScreen.alpha = 1;
+
+    for (const entry of this._nodeEntries.values()) {
+      tmp.copy(entry.local);
+      this._galaxyGroup.localToWorld(tmp);
+      const dist = camPos.distanceTo(tmp);
+      const z = this._projectToStage(tmp, entry.projected);
+      // 3D 원근 깊이감 + 중심핵 뒤쪽(후경) 성간 안개 감쇠
+      const depthRatio = this._radius / Math.max(dist, 0.001);
+      const scale = clamp(Math.pow(depthRatio, 1.08), 0.70, 1.28);
+      const behindCore = dist > coreDist + 1.2;
+      const baseAlpha = clamp(0.42 + Math.pow(depthRatio, 1.45) * 0.58, 0.44, 1.0);
+      entry.projected.scale = scale;
+      entry.projected.alpha = behindCore ? baseAlpha * 0.88 : baseAlpha;
+      entry.projected.dist = dist;
+      entry.projected.behindCore = behindCore;
+      entry.projected.behind = z > 1;
+    }
   }
 
   /* --------------------------- 리사이즈/루프 --------------------------- */
@@ -1681,6 +1838,7 @@ export class CosmicNeuralScene {
       fil.mat.uniforms.uBoost.value = fil.boost;
       fil.mat.uniforms.uDim.value = fil.dim;
     }
+    this._updateNodeClusters();
     this._updatePulses(dt);
     this._galaxyGroup.updateMatrixWorld(true);
     this._updateProjections();

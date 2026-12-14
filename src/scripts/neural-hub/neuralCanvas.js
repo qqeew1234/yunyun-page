@@ -514,33 +514,27 @@ export class NeuralCanvasRenderer {
       ctx.save();
       ctx.globalAlpha = (dimmed ? 0.22 : 1) * pAlpha * focusAlpha;
 
-      // 은은한 코랄 광륜 (은하 성단 위에 자연스럽게 융합)
-      const haloR = orbR * (emphasized ? 2.6 : 1.95);
-      const halo = ctx.createRadialGradient(p.x, p.y, orbR * 0.4, p.x, p.y, haloR);
-      halo.addColorStop(0, emphasized ? 'rgba(255, 99, 99, 0.34)' : 'rgba(255, 99, 99, 0.14)');
-      halo.addColorStop(0.6, emphasized ? 'rgba(255, 99, 99, 0.10)' : 'rgba(255, 99, 99, 0.03)');
-      halo.addColorStop(1, 'rgba(255, 99, 99, 0)');
-      ctx.fillStyle = halo;
+      // 유기적 성단 포켓: 딱딱한 불투명 원형 스티커 대신 중심에서 은하 성운으로 녹아드는 소프트 코어
+      const auraR = orbR * (emphasized ? 2.5 : 1.75);
+      const aura = ctx.createRadialGradient(p.x, p.y, orbR * 0.25, p.x, p.y, auraR);
+      aura.addColorStop(0, emphasized ? 'rgba(18, 12, 20, 0.78)' : 'rgba(10, 8, 15, 0.62)');
+      aura.addColorStop(0.55, emphasized ? 'rgba(255, 99, 99, 0.22)' : 'rgba(255, 99, 99, 0.08)');
+      aura.addColorStop(1, 'rgba(255, 99, 99, 0)');
+      ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, haloR, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, auraR, 0, Math.PI * 2);
       ctx.fill();
 
-      // 원형 다크 글라스 오브
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, orbR, 0, Math.PI * 2);
-      ctx.fillStyle = emphasized ? 'rgba(16, 19, 28, 0.90)' : 'rgba(11, 13, 18, 0.80)';
-      ctx.fill();
-
-      // 원형 미세 링 (호버/선택 시 Signal Coral 점등)
+      // 미세 발광 링 (비호버 시 은하 빛에 녹아드는 극미세 광륜, 호버 시 선명한 코랄 점등)
       ctx.save();
       if (emphasized) {
-        ctx.shadowColor = 'rgba(255, 99, 99, 0.65)';
-        ctx.shadowBlur = 12;
+        ctx.shadowColor = 'rgba(255, 99, 99, 0.72)';
+        ctx.shadowBlur = 14;
       }
       ctx.beginPath();
       ctx.arc(p.x, p.y, orbR, 0, Math.PI * 2);
-      ctx.strokeStyle = emphasized ? '#FF6363' : 'rgba(255, 130, 130, 0.32)';
-      ctx.lineWidth = emphasized ? 1.4 : 1;
+      ctx.strokeStyle = emphasized ? '#FF6363' : 'rgba(255, 160, 150, 0.18)';
+      ctx.lineWidth = emphasized ? 1.4 : 0.85;
       ctx.stroke();
       ctx.restore();
 
