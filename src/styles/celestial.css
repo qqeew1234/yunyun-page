@@ -647,17 +647,17 @@ html:has(.hub-shell) {
   opacity: 0;
   transform: scale(0.62);
   will-change: transform, opacity;
-  /* 축소 모션: scale이 먼저 별점으로 수축하는 모습이 또렷이 보이도록 opacity 페이드를 70ms 지연 */
+  /* 축소 모션: 3D 카메라 축소 복귀와 동일 타이밍(300ms)으로 별점으로 수축 */
   transition:
-    transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 0.21s ease 0.07s;
+    transform 0.30s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease 0.08s;
 }
 .svc-inspector[data-open="true"] {
   opacity: 1;
   transform: scale(1.12);
-  /* 확대 모션: 2단계 끊김 없이 별점에서 한 번에 부드럽게 펼쳐지는 단일 GPU 트랜지션 */
+  /* 확대 모션: 3D 카메라 확대(dt*8.5, ~350ms)와 동일 곡선으로 동시 확대 */
   transition:
-    transform 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.22s ease 0s;
 }
 @media (min-width: 1024px) {

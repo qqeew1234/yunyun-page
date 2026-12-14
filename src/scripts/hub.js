@@ -170,15 +170,10 @@ const runtime = {
   inspectorPinned: false
 };
 
-const HOVER_ZOOM_DELAY_MS = 180;
 const INSPECTOR_ZOOM_SCALE = 1.12;
-const INSPECTOR_CLOSE_MS = 300;
+const INSPECTOR_CLOSE_MS = 320;
 
-function clearHoverZoomTimer({ restoreZoom = true } = {}) {
-  if (runtime.hoverDwellTimer) {
-    clearTimeout(runtime.hoverDwellTimer);
-    runtime.hoverDwellTimer = null;
-  }
+function clearHoverZoom({ restoreZoom = true } = {}) {
   runtime.dwellServiceId = null;
   if (restoreZoom && runtime.cosmicScene) {
     runtime.cosmicScene.clearHoverZoom();
@@ -399,22 +394,20 @@ function getNeuralRenderer() {
     onSelect: (id, pointerType) => handleNodeActivate(id, pointerType),
     onHover: (id) => {
       if (id === runtime.hoveredServiceId) return;
-      clearHoverZoomTimer({ restoreZoom: true });
       runtime.hoveredServiceId = id;
+      runtime.dwellServiceId = id;
+      if (id && state.viewMode === 'galaxy') {
+        // 카드 확대와 3D 은하 뷰 확대를 지연 없이 완전히 같은 프레임에서 동시 시작
+        if (runtime.cosmicScene) runtime.cosmicScene.setHoverZoom(id);
+      } else {
+        clearHoverZoom({ restoreZoom: true });
+      }
       syncCanvasView();
       renderInspector();
-      if (id) {
-        runtime.hoverDwellTimer = setTimeout(() => {
-          runtime.hoverDwellTimer = null;
-          if (runtime.hoveredServiceId !== id || state.viewMode !== 'galaxy') return;
-          runtime.dwellServiceId = id;
-          if (runtime.cosmicScene) runtime.cosmicScene.setHoverZoom(id);
-        }, HOVER_ZOOM_DELAY_MS);
-      }
     },
     onCycle: (dir) => cycleSelection(dir),
     onDismiss: () => {
-      clearHoverZoomTimer({ restoreZoom: true });
+      clearHoverZoom({ restoreZoom: true });
       runtime.inspectorPinned = false;
       runtime.hoveredServiceId = null;
       syncCanvasView();
@@ -425,7 +418,7 @@ function getNeuralRenderer() {
     onActivateSelected: () => activateSelectedService(),
     onCoreActivate: () => { handleCoreActivate(); },
     onOrbitStart: () => {
-      clearHoverZoomTimer({ restoreZoom: false });
+      clearHoverZoom({ restoreZoom: false });
       runtime.hoveredServiceId = null;
       renderInspector();
       if (runtime.cosmicScene) runtime.cosmicScene.orbitStart();
@@ -677,7 +670,7 @@ function applyViewVisibility() {
     btn.classList.toggle('hub-view-on', on);
   });
   if (mode === 'grid') {
-    clearHoverZoomTimer({ restoreZoom: true });
+    clearHoverZoom({ restoreZoom: true });
     runtime.hoveredServiceId = null;
     renderInspector();
   }
