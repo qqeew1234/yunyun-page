@@ -220,10 +220,10 @@ export class NeuralCanvasRenderer {
         const svc = this._svcById.get(node.id);
         if (!svc) return;
         const textW = this.measureLabel(svc, this.view.lang || 'ko') * scale;
-        const inDot = d <= 22 * scale;
-        const inLabel = Math.abs(px - p.x) <= Math.max(textW / 2 + 10, 24 * scale)
-          && py >= p.y - 20 * scale
-          && py <= p.y + 32 * scale;
+        const inDot = d <= 26 * scale;
+        const inLabel = Math.abs(px - p.x) <= Math.max(textW / 2 + 10, 28 * scale)
+          && py >= p.y - 24 * scale
+          && py <= p.y + 38 * scale;
         if ((inDot || inLabel) && (!best || d < best.d)) {
           best = { type: 'node', id: node.id, idx, d };
         }
@@ -514,21 +514,21 @@ export class NeuralCanvasRenderer {
       const ts = pScale * stageScale;
       const label = svc.shortName?.[lang] || svc.shortName?.ko || svc.id;
       const focusAlpha = !activeId ? 1 : node.id === activeId ? 1 : connectedToSelected.has(node.id) ? 0.78 : 0.35;
-      const coreR = (emphasized ? 6.8 : 5.2) * ts;
+      const coreR = (emphasized ? 11.5 : 8.8) * ts;
       const accentHex = offTone ? '#8a94a8' : (svc.nodeColor || '#38BDF8');
 
       ctx.save();
       ctx.globalAlpha = (dimmed ? 0.2 : 1) * pAlpha * focusAlpha;
 
-      // 은은한 카테고리 컬러 배경 광휘 (원형 경계 없이 아주 옅게 확산)
-      const coronaR = (emphasized ? 30 : 20) * ts;
+      // 은은한 카테고리 컬러 배경 광휘 (눈부심 없이 크기만 확장)
+      const coronaR = (emphasized ? 40 : 28) * ts;
       const corona = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, coronaR);
       if (offTone) {
         corona.addColorStop(0, 'rgba(168, 176, 192, 0.20)');
         corona.addColorStop(1, 'rgba(168, 176, 192, 0)');
       } else {
-        corona.addColorStop(0, hexToRgba(accentHex, emphasized ? 0.36 : 0.22));
-        corona.addColorStop(0.55, hexToRgba(accentHex, emphasized ? 0.12 : 0.05));
+        corona.addColorStop(0, hexToRgba(accentHex, emphasized ? 0.34 : 0.20));
+        corona.addColorStop(0.55, hexToRgba(accentHex, emphasized ? 0.11 : 0.05));
         corona.addColorStop(1, hexToRgba(accentHex, 0));
       }
       ctx.fillStyle = corona;
@@ -537,12 +537,12 @@ export class NeuralCanvasRenderer {
       ctx.fill();
 
       // 또렷한 4방향 픽셀 십자 플레어
-      const flareLen = (emphasized ? 17 : 10.5) * ts;
+      const flareLen = (emphasized ? 25 : 16) * ts;
       ctx.save();
       ctx.strokeStyle = offTone
         ? 'rgba(180, 188, 204, 0.22)'
         : hexToRgba(accentHex, emphasized ? 0.62 : 0.34);
-      ctx.lineWidth = Math.max(1, 1.05 * ts);
+      ctx.lineWidth = Math.max(1.1, 1.3 * ts);
       ctx.beginPath();
       ctx.moveTo(p.x - flareLen, p.y);
       ctx.lineTo(p.x + flareLen, p.y);
@@ -553,12 +553,12 @@ export class NeuralCanvasRenderer {
 
       // 호버·선택 시 45° 다이아몬드 픽셀 레티클 점등
       if (emphasized) {
-        const retR = 14.5 * ts;
+        const retR = 21 * ts;
         ctx.save();
         ctx.shadowColor = hexToRgba(accentHex, 0.55);
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 12;
         ctx.strokeStyle = hexToRgba(accentHex, 0.85);
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.35;
         ctx.beginPath();
         ctx.moveTo(p.x, p.y - retR);
         ctx.lineTo(p.x + retR, p.y);
@@ -571,8 +571,8 @@ export class NeuralCanvasRenderer {
 
       // 외곽 45° 다이아몬드 픽셀 코어 (고유 카테고리 컬러)
       ctx.save();
-      ctx.shadowColor = offTone ? 'rgba(160, 170, 190, 0.35)' : hexToRgba(accentHex, 0.72);
-      ctx.shadowBlur = emphasized ? 11 : 7;
+      ctx.shadowColor = offTone ? 'rgba(160, 170, 190, 0.35)' : hexToRgba(accentHex, 0.68);
+      ctx.shadowBlur = emphasized ? 12 : 8;
       ctx.fillStyle = accentHex;
       ctx.beginPath();
       ctx.moveTo(p.x, p.y - coreR);
@@ -584,8 +584,8 @@ export class NeuralCanvasRenderer {
       ctx.restore();
 
       // 중심 정사각 픽셀 하이라이트 (배경 사각 도트와 100% 동일한 기하학 언어)
-      const innerS = (emphasized ? 4.6 : 3.4) * ts;
-      ctx.fillStyle = offTone ? '#c4cbd8' : (emphasized ? '#f6f8fc' : '#e4e8f0');
+      const innerS = (emphasized ? 7.6 : 5.8) * ts;
+      ctx.fillStyle = offTone ? '#c4cbd8' : (emphasized ? '#f4f6fa' : '#e2e6ef');
       ctx.fillRect(p.x - innerS / 2, p.y - innerS / 2, innerS, innerS);
 
       // 보더리스 플로팅 서비스명 (별점 하단)
@@ -597,7 +597,7 @@ export class NeuralCanvasRenderer {
       ctx.shadowBlur = 7;
       ctx.shadowOffsetY = 1;
       ctx.fillStyle = emphasized ? '#ffffff' : '#e6e8ee';
-      ctx.fillText(label, p.x, p.y + (emphasized ? 19 : 13) * ts);
+      ctx.fillText(label, p.x, p.y + (emphasized ? 24 : 17) * ts);
       ctx.restore();
 
       ctx.restore();
