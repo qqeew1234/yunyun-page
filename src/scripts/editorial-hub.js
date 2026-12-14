@@ -1,0 +1,448 @@
+import { resolveServiceStatus } from './service-status.js';
+import {
+  collectPrimaryCategoryTokens,
+  ensureNeuralFields,
+  resolveLocalizedPair,
+  visibleServices,
+} from './neural-hub/adapter.js';
+
+const PREFS_KEY = 'yunyun_hub_prefs_v1';
+const SCHEME_KEY = 'color-scheme';
+
+let SERVICES = [];
+try {
+  SERVICES = JSON.parse(document.getElementById('services-data')?.textContent || '[]').map((s) =>
+    ensureNeuralFields(s)
+  );
+} catch {
+  SERVICES = [];
+}
+
+let BIZ = {};
+try {
+  BIZ = JSON.parse(document.getElementById('biz-data')?.textContent || '{}');
+} catch {
+  BIZ = {};
+}
+
+const I18N = {
+  ko: {
+    docTitle: '윤윤 · 서비스 허브',
+    brandTitle: '윤윤',
+    heroTitle: '윤윤이 만들고 운영하는\n웹 서비스 디렉토리',
+    heroDesc: (n) => `일상·금융·AI·게임 영역의 ${n}개 웹 서비스를 yunyun.page에서 바로 열어볼 수 있습니다.`,
+    allCategory: '전체',
+    searchPlaceholder: '서비스 이름, 도메인, 태그 검색...',
+    openLabel: '열기',
+    emptyTitle: '일치하는 서비스가 없습니다.',
+    emptyReset: '필터 초기화',
+    syncLabel: (n) => `${n}개 운영 중`,
+    syncTitle: (label) => `최신 서비스 목록 새로고침 (마지막 동기화: ${label})`,
+    syncing: '최신 서비스 목록을 확인하는 중...',
+    syncDone: (n) => `최신 동기화 완료 (${n}개 서비스)`,
+    syncFail: '목록을 불러오지 못했습니다. 잠시 후 다시 시도하세요.',
+    copied: (email) => `${email} 주소를 복사했습니다.`,
+    bizNameLabel: '상호',
+    bizRegLabel: '사업자등록번호',
+    bizContactLabel: '문의',
+    themeLabel: '테마 전환',
+  },
+  en: {
+    docTitle: 'YunYun · Service Hub',
+    brandTitle: 'YunYun',
+    heroTitle: 'Web Services Built &\nOperated by YunYun',
+    heroDesc: (n) => `Browse and launch all ${n} live web services across finance, AI, gaming, and daily utilities.`,
+    allCategory: 'All',
+    searchPlaceholder: 'Search by name, domain, or tag...',
+    openLabel: 'Open',
+    emptyTitle: 'No matching services found.',
+    emptyReset: 'Reset filters',
+    syncLabel: (n) => `${n} live`,
+    syncTitle: (label) => `Refresh service directory (last synced: ${label})`,
+    syncing: 'Checking for latest services...',
+    syncDone: (n) => `Synced (${n} services)`,
+    syncFail: 'Could not refresh the directory. Try again shortly.',
+    copied: (email) => `Copied ${email} to clipboard.`,
+    bizNameLabel: 'Entity',
+    bizRegLabel: 'Reg. No.',
+    bizContactLabel: 'Contact',
+    themeLabel: 'Toggle color theme',
+  },
+};
+
+const state = {
+  lang: document.documentElement.lang === 'en' ? 'en' : 'ko',
+  category: null,
+  query: '',
+  syncing: false,
+};
+
+let toastTimer = null;
+
+function showToast(message) {
+  const el = document.getElementById('ed-toast');
+  if (!el) return;
+  el.textContent = message;
+  el.dataset.open = 'true';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.dataset.open = 'false';
+  }, 2400);
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function formatSyncShort(label) {
+  const m = /(\d{4})\. (\d{1,2})\. (\d{1,2})\. (\d{1,2}):(\d{2})/.exec(String(label || ''));
+  if (!m) return '';
+  return `${m[2].padStart(2, '0')}.${m[3].padStart(2, '0')} ${m[4].padStart(2, '0')}:${m[5]}`;
+}
+
+function saveLangPref(lang) {
+  try {
+    const prev = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {};
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ ...prev, lang }));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+/* --- 2-State Color Scheme Toggle (Modern Web Guidance) --- */
+function getSystemScheme() {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function getStoredScheme() {
+  try {
+    const v = localStorage.getItem(SCHEME_KEY);
+    return v === 'light' || v === 'dark' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function applySchemeMeta(scheme) {
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) {
+    meta.setAttribute('content', scheme ?? 'light dark');
+  }
+}
+
+function toggleColorScheme() {
+  const sys = getSystemScheme();
+  const current = getStoredScheme() ?? sys;
+  const target = current === 'dark' ? 'light' : 'dark';
+  const nextStored = target === sys ? null : target;
+  try {
+    if (nextStored) {
+      localStorage.setItem(SCHEME_KEY, nextStored);
+    } else {
+      localStorage.removeItem(SCHEME_KEY);
+    }
+  } catch {
+    // still apply to current page
+  }
+  applySchemeMeta(nextStored);
+}
+
+window.addEventListener('storage', (event) => {
+  if (event.key === SCHEME_KEY) {
+    applySchemeMeta(getStoredScheme());
+  }
+});
+
+/* --- Rendering --- */
+function renderHeaderAndHero() {
+  const t = I18N[state.lang];
+  document.documentElement.lang = state.lang;
+  document.title = t.docTitle;
+
+  const brandTitle = document.getElementById('ed-brand-title');
+  if (brandTitle) brandTitle.textContent = t.brandTitle;
+
+  const heroTitle = document.getElementById('ed-hero-title');
+  if (heroTitle) {
+    heroTitle.innerHTML = t.heroTitle.split('\n').map(escapeHtml).join('<br />');
+  }
+
+  const heroDesc = document.getElementById('ed-hero-desc');
+  if (heroDesc) heroDesc.textContent = t.heroDesc(SERVICES.length);
+
+  const searchInput = document.getElementById('ed-search-input');
+  if (searchInput) searchInput.setAttribute('placeholder', t.searchPlaceholder);
+
+  const syncCount = document.getElementById('ed-sync-count');
+  if (syncCount) syncCount.textContent = t.syncLabel(SERVICES.length);
+
+  const syncBtn = document.getElementById('ed-sync-btn');
+  if (syncBtn) syncBtn.setAttribute('title', t.syncTitle(BIZ.updatedLabel || ''));
+
+  const syncTime = document.getElementById('ed-sync-time');
+  const shortSync = formatSyncShort(BIZ.updatedLabel);
+  if (syncTime && shortSync) syncTime.textContent = `· ${shortSync}`;
+
+  document.querySelectorAll('[data-action="set-lang"]').forEach((btn) => {
+    const isActive = btn.dataset.lang === state.lang;
+    btn.dataset.active = String(isActive);
+    btn.setAttribute('aria-pressed', String(isActive));
+  });
+
+  const footerBiz = document.getElementById('ed-footer-biz');
+  if (footerBiz) {
+    const company = state.lang === 'en' ? BIZ.englishName || 'YunYun' : BIZ.companyName || '윤윤';
+    footerBiz.innerHTML = `
+      <span>${escapeHtml(t.bizNameLabel)} <strong>${escapeHtml(company)}</strong></span>
+      <span aria-hidden="true">·</span>
+      <span>${escapeHtml(t.bizRegLabel)} <span class="ed-footer-mono">${escapeHtml(BIZ.registrationNumber || '')}</span></span>
+      <span aria-hidden="true">·</span>
+      <span>${escapeHtml(t.bizContactLabel)} <button type="button" data-action="copy-email" data-email="${escapeHtml(BIZ.email || '')}" class="ed-copy-btn">${escapeHtml(BIZ.email || '')}</button></span>
+    `;
+  }
+}
+
+function renderCategoryChips() {
+  const container = document.getElementById('ed-category-chips');
+  if (!container) return;
+  const t = I18N[state.lang];
+  const tokens = collectPrimaryCategoryTokens(SERVICES);
+
+  const allPressed = state.category === null;
+  const chips = [
+    `<button type="button" class="ed-chip" data-category="" aria-pressed="${allPressed}">
+      <span>${escapeHtml(t.allCategory)}</span>
+      <span class="ed-chip-count">${SERVICES.length}</span>
+    </button>`,
+  ];
+
+  for (const tok of tokens) {
+    const label = state.lang === 'en' ? tok.en : tok.ko;
+    const count = SERVICES.filter((s) =>
+      s.categoryTokens?.some((c) => c.ko === tok.ko)
+    ).length;
+    const pressed = state.category === tok.ko;
+    chips.push(
+      `<button type="button" class="ed-chip" data-category="${escapeHtml(tok.ko)}" aria-pressed="${pressed}">
+        <span>${escapeHtml(label)}</span>
+        <span class="ed-chip-count">${count}</span>
+      </button>`
+    );
+  }
+
+  container.innerHTML = chips.join('');
+}
+
+function renderServiceList() {
+  const listEl = document.getElementById('ed-service-list');
+  const emptyEl = document.getElementById('ed-empty-state');
+  if (!listEl || !emptyEl) return;
+
+  const t = I18N[state.lang];
+  const filtered = visibleServices(SERVICES, {
+    category: state.category,
+    query: state.query,
+    lang: state.lang,
+  });
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = '';
+    emptyEl.hidden = false;
+    const emptyMsg = document.getElementById('ed-empty-msg');
+    const emptyBtn = document.getElementById('ed-empty-reset');
+    if (emptyMsg) emptyMsg.textContent = t.emptyTitle;
+    if (emptyBtn) emptyBtn.textContent = t.emptyReset;
+    return;
+  }
+
+  emptyEl.hidden = true;
+  listEl.innerHTML = filtered
+    .map((svc) => {
+      const name = svc.name?.[state.lang] || svc.name?.ko || svc.id;
+      const desc = svc.description?.[state.lang] || svc.description?.ko || '';
+      const cat = svc.category?.[state.lang] || svc.category?.ko || '';
+      const statusLabel = svc.status?.[state.lang] || svc.status?.ko || '';
+      const iconHtml = svc.iconUrl
+        ? `<img src="${escapeHtml(svc.iconUrl)}" alt="" width="24" height="24" loading="lazy" decoding="async" data-fallback-icon="${escapeHtml(svc.id)}" />`
+        : svc.iconSvg || '';
+
+      return `
+        <li class="ed-row-item">
+          <a href="${escapeHtml(svc.url)}" target="_blank" rel="noopener noreferrer" class="ed-row-link">
+            <div class="ed-row-identity">
+              <div class="ed-row-icon" aria-hidden="true">${iconHtml}</div>
+              <div class="ed-row-name-wrap">
+                <h2 class="ed-row-name">${escapeHtml(name)}</h2>
+                <span class="ed-row-domain">${escapeHtml(svc.domain)}</span>
+              </div>
+            </div>
+            <p class="ed-row-desc">${escapeHtml(desc)}</p>
+            <div class="ed-row-meta">
+              <span class="ed-row-cat">${escapeHtml(cat)}</span>
+              <span class="ed-row-action">
+                <span class="ed-status-dot" data-status="${escapeHtml(svc.statusTone || 'active')}" title="${escapeHtml(statusLabel)}"></span>
+                <span>${escapeHtml(t.openLabel)} ↗</span>
+              </span>
+            </div>
+          </a>
+        </li>
+      `;
+    })
+    .join('');
+
+  // Bind image error fallback without inline handlers
+  listEl.querySelectorAll('img[data-fallback-icon]').forEach((img) => {
+    img.addEventListener(
+      'error',
+      () => {
+        const svc = SERVICES.find((s) => s.id === img.dataset.fallbackIcon);
+        const parent = img.parentElement;
+        if (parent && svc?.iconSvg) {
+          parent.innerHTML = svc.iconSvg;
+        }
+      },
+      { once: true }
+    );
+  });
+}
+
+function renderAll() {
+  renderHeaderAndHero();
+  renderCategoryChips();
+  renderServiceList();
+}
+
+/* --- Live Sync --- */
+async function refreshServices() {
+  if (state.syncing) return;
+  const t = I18N[state.lang];
+  const syncBtn = document.getElementById('ed-sync-btn');
+  state.syncing = true;
+  if (syncBtn) syncBtn.dataset.syncing = 'true';
+  showToast(t.syncing);
+
+  try {
+    const res = await fetch('/projects.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!Array.isArray(data.projects)) throw new Error('Invalid payload');
+
+    const prevById = new Map(SERVICES.map((s) => [s.id, s]));
+    SERVICES = data.projects.map((p) => {
+      const id = p.id === 'sundaynotification' ? 'sunday' : p.id;
+      const prev = prevById.get(id);
+      const resolved = resolveServiceStatus(p.status);
+      const name = resolveLocalizedPair(p.name, id);
+      const category = { ko: p.category, en: prev?.category?.en ?? p.category };
+      return ensureNeuralFields({
+        id,
+        name,
+        shortName: prev?.shortName ?? name,
+        category,
+        tags: prev?.tags,
+        status: resolved.label,
+        statusTone: resolved.tone,
+        description: { ko: p.description, en: prev?.description?.en ?? p.description },
+        domain: p.hostname || new URL(p.url).hostname,
+        url: p.url,
+        platforms: Array.isArray(p.platforms) ? p.platforms : ['Web'],
+        iconSvg: prev?.iconSvg || '',
+        iconUrl: typeof p.icon === 'string' ? p.icon : prev?.iconUrl || '',
+      });
+    });
+
+    if (data.updatedAt) {
+      BIZ.updatedLabel = new Intl.DateTimeFormat('ko-KR', {
+        timeZone: 'Asia/Seoul',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(new Date(data.updatedAt));
+    }
+
+    renderAll();
+    showToast(I18N[state.lang].syncDone(SERVICES.length));
+  } catch {
+    showToast(I18N[state.lang].syncFail);
+  } finally {
+    state.syncing = false;
+    if (syncBtn) syncBtn.dataset.syncing = 'false';
+  }
+}
+
+/* --- Events --- */
+document.addEventListener('click', (event) => {
+  const target = event.target.closest('[data-action], [data-category]');
+  if (!target) return;
+
+  if (target.dataset.category !== undefined) {
+    state.category = target.dataset.category || null;
+    renderCategoryChips();
+    renderServiceList();
+    return;
+  }
+
+  const action = target.dataset.action;
+  if (action === 'set-lang') {
+    const nextLang = target.dataset.lang === 'en' ? 'en' : 'ko';
+    if (nextLang !== state.lang) {
+      state.lang = nextLang;
+      saveLangPref(nextLang);
+      renderAll();
+    }
+  } else if (action === 'toggle-theme') {
+    toggleColorScheme();
+  } else if (action === 'refresh-services') {
+    refreshServices();
+  } else if (action === 'reset-filters') {
+    state.category = null;
+    state.query = '';
+    const input = document.getElementById('ed-search-input');
+    if (input) input.value = '';
+    renderCategoryChips();
+    renderServiceList();
+  } else if (action === 'copy-email') {
+    const email = target.dataset.email || BIZ.email;
+    if (email && navigator.clipboard) {
+      navigator.clipboard.writeText(email).then(() => {
+        showToast(I18N[state.lang].copied(email));
+      });
+    }
+  }
+});
+
+const searchInput = document.getElementById('ed-search-input');
+if (searchInput) {
+  searchInput.addEventListener('input', (event) => {
+    state.query = event.target.value;
+    renderServiceList();
+  });
+}
+
+document.addEventListener('keydown', (event) => {
+  const input = document.getElementById('ed-search-input');
+  if (!input) return;
+  if (event.key === '/' && document.activeElement !== input && !event.metaKey && !event.ctrlKey) {
+    event.preventDefault();
+    input.focus();
+  } else if (event.key === 'Escape' && document.activeElement === input) {
+    if (state.query) {
+      state.query = '';
+      input.value = '';
+      renderServiceList();
+    } else {
+      input.blur();
+    }
+  }
+});
+
+// Initial hydration
+renderAll();

@@ -11,13 +11,12 @@ import {
   resolveLocalizedPair,
   resolveLocalizedShortName,
 } from '../scripts/neural-hub/adapter.js';
-import '../styles/celestial.css';
+import '../styles/editorial.css';
 
 type Localized = { ko: string; en: string };
-
 type StatusTone = 'active' | 'inactive' | 'standby' | 'error';
 
-interface CelestialService {
+interface HubService {
   id: string;
   name: Localized;
   shortName: Localized;
@@ -31,20 +30,19 @@ interface CelestialService {
   url: string;
   platforms: string[];
   nodeColor: string;
-  iconClass: string;
   iconSvg: string;
   iconUrl: string;
 }
 
 const ICONS = {
   derm:
-    '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg>',
+    '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg>',
   feedlog:
-    '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 7h14M5 12h10M5 17h12"/></svg>',
+    '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 7h14M5 12h10M5 17h12"/></svg>',
   sunday:
-    '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 11-6 0h6z"/></svg>',
-  ai:
-    '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>',
+    '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 11-6 0h6z"/></svg>',
+  default:
+    '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>',
 } as const;
 
 const SERVICE_META: Record<
@@ -54,7 +52,6 @@ const SERVICE_META: Record<
     descriptionEn: string;
     tags: string[];
     nodeColor: string;
-    iconClass: string;
     icon: string;
   }
 > = {
@@ -64,7 +61,6 @@ const SERVICE_META: Record<
       'Map and location search for board-certified dermatology clinics powered by HIRA public data.',
     tags: ['의료', '지도', '공공데이터', 'pwa'],
     nodeColor: '#34D399',
-    iconClass: 'svc-icon--derm',
     icon: ICONS.derm,
   },
   feedlog: {
@@ -73,7 +69,6 @@ const SERVICE_META: Record<
       'Public knowledge archive collecting technical notes and industry news along a timeline.',
     tags: ['콘텐츠', '아카이브', '기술노트', 'rss'],
     nodeColor: '#60A5FA',
-    iconClass: 'svc-icon--feedlog',
     icon: ICONS.feedlog,
   },
   sundaynotification: {
@@ -81,7 +76,6 @@ const SERVICE_META: Record<
     descriptionEn: 'Weekly alert hub for Sunday Maple events and push notifications at a glance.',
     tags: ['게임', '알림', '메이플', 'pwa'],
     nodeColor: '#A78BFA',
-    iconClass: 'svc-icon--sunday',
     icon: ICONS.sunday,
   },
   'valuerate-ai': {
@@ -90,15 +84,13 @@ const SERVICE_META: Record<
       'Directory comparing verified low-cost AI routers and value AI models against primary official sources.',
     tags: ['ai', '가격비교', '가성비', '라우터', '모델'],
     nodeColor: '#38BDF8',
-    iconClass: 'svc-icon--default',
-    icon: ICONS.ai,
+    icon: ICONS.default,
   },
   maplepatch: {
     categoryEn: 'Gaming · Patch Notes',
     descriptionEn: 'Summaries of key changes and rewards from MapleStory update patch notes.',
     tags: ['게임', '메이플스토리', '패치노트', '업데이트'],
     nodeColor: '#C084FC',
-    iconClass: 'svc-icon--default',
     icon: ICONS.feedlog,
   },
   dotway: {
@@ -107,8 +99,7 @@ const SERVICE_META: Record<
       'Instant USD ETF allocation and bond hold-vs-switch calculator grounded in the latest FOMC Dot Plot and US Treasury yields.',
     tags: ['금융', 'etf', '채권', '포트폴리오'],
     nodeColor: '#FBBF24',
-    iconClass: 'svc-icon--default',
-    icon: ICONS.ai,
+    icon: ICONS.default,
   },
   honestfruit: {
     categoryEn: 'Tech · Specs',
@@ -116,8 +107,7 @@ const SERVICE_META: Record<
       'Compares official Apple device specifications with verified measured values — never filling unconfirmed values with zeros or guesses.',
     tags: ['it', '기기', '스펙', 'apple', '공식사양'],
     nodeColor: '#93C5FD',
-    iconClass: 'svc-icon--default',
-    icon: ICONS.ai,
+    icon: ICONS.default,
   },
   pulse: {
     categoryEn: 'AI · Tracker',
@@ -125,8 +115,7 @@ const SERVICE_META: Record<
       'Signal-first tracker for official AI releases, SDK updates, and industry signals from OpenAI, Anthropic, Google, Cursor, Ollama, and more.',
     tags: ['ai', '릴리즈', 'sdk', '트래커'],
     nodeColor: '#22D3EE',
-    iconClass: 'svc-icon--default',
-    icon: ICONS.ai,
+    icon: ICONS.default,
   },
   tempus: {
     categoryEn: 'Lifestyle · Weather',
@@ -134,8 +123,7 @@ const SERVICE_META: Record<
       'Interactive web experience where the sky and atmosphere move with your local time, sun altitude, and weather.',
     tags: ['생활', '날씨', '하늘', '실시간'],
     nodeColor: '#2DD4BF',
-    iconClass: 'svc-icon--default',
-    icon: ICONS.ai,
+    icon: ICONS.default,
   },
   valueprism: {
     categoryEn: 'Finance · Investing',
@@ -143,8 +131,7 @@ const SERVICE_META: Record<
       'Tracks 7 global developed-market value ETFs across 23 MSCI World markets with prices, filings, news, and AI research.',
     tags: ['금융', 'etf', '밸류', '투자', 'msci'],
     nodeColor: '#F59E0B',
-    iconClass: 'svc-icon--default',
-    icon: ICONS.ai,
+    icon: ICONS.default,
   },
 };
 
@@ -157,7 +144,7 @@ function projectDomain(project: { hostname?: string; url: string }): string {
   }
 }
 
-const services: CelestialService[] = projectsData.projects.map((project) => {
+const services: HubService[] = projectsData.projects.map((project) => {
   const meta = SERVICE_META[project.id];
   const resolved = resolveServiceStatus(project.status);
   const projectInput = project as unknown as { name?: unknown; shortName?: unknown; icon?: unknown };
@@ -178,8 +165,7 @@ const services: CelestialService[] = projectsData.projects.map((project) => {
     url: project.url,
     platforms,
     nodeColor: meta?.nodeColor ?? DEFAULT_NODE_COLOR,
-    iconClass: meta?.iconClass ?? 'svc-icon--default',
-    iconSvg: meta?.icon ?? ICONS.ai,
+    iconSvg: meta?.icon ?? ICONS.default,
     iconUrl: typeof projectInput.icon === 'string' ? projectInput.icon : '',
   };
 });
@@ -205,17 +191,7 @@ const bizData = {
   companyName: BUSINESS.companyName,
   englishName: BUSINESS.englishName,
   registrationNumber: BUSINESS.registrationNumber,
-  openingDate: BUSINESS.openingDate,
-  openingDateEn: new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'Asia/Seoul',
-  }).format(new Date(BUSINESS.openingDateIso)),
   email: BUSINESS.email,
-  businessCategory: BUSINESS.businessCategory,
-  businessItem: BUSINESS.businessItem,
-  businessTypeEn: 'Information & Communications · Application Software Development & Supply',
   updatedLabel,
   year: currentYear,
 };
@@ -223,17 +199,22 @@ const bizData = {
 
 <BaseLayout
   titleOverride={`${SITE.name} · 서비스 허브`}
-  description="윤윤이 직접 만들고 운영하는 웹 서비스와 앱을 우주적 뉴럴 허브 yunyun.page에서 한눈에 확인하고 실행하세요."
+  description="윤윤이 직접 만들고 운영하는 웹 서비스와 앱을 공식 디렉토리 yunyun.page에서 한눈에 확인하고 실행하세요."
   chrome={false}
   themeInit={false}
-  themeColor="#05070c"
-  bodyClass="cosmic-hub font-sans antialiased min-h-screen overflow-hidden transition-colors duration-500 selection:bg-[#FF6363]/30"
+  themeColor="#f9fafb"
+  bodyClass="editorial-hub"
 >
   <Fragment slot="head">
-    <!-- 첫 페인트 전에 저장된 언어로 탭 제목/문서 언어를 맞춰 한국어 제목이 깜빡이지 않게 함 -->
+    <meta name="color-scheme" content="light dark" />
     <script is:inline>
       (function () {
         try {
+          var s = localStorage.getItem('color-scheme');
+          if (s === 'light' || s === 'dark') {
+            var m = document.querySelector('meta[name="color-scheme"]');
+            if (m) m.setAttribute('content', s);
+          }
           var saved = JSON.parse(localStorage.getItem('yunyun_hub_prefs_v1') || 'null');
           var lang =
             saved && (saved.lang === 'ko' || saved.lang === 'en')
@@ -248,241 +229,202 @@ const bizData = {
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- 본문은 전역 Pretendard Variable로 통일하고, 수치/시간용 JetBrains Mono만 로딩 -->
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
   </Fragment>
 
-  <!-- Three.js 심우주 배경 (성운 가스 스프라이트·항성 입자·3D 시냅스). 100vw×100vh 풀스크린 고정, 포인터 통과 -->
-  <div class="cosmic-bg fixed inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
-    <canvas id="cosmic-canvas" class="block w-full h-full"></canvas>
-  </div>
+  <header class="ed-header">
+    <div class="ed-container ed-header-inner">
+      <a href="/" class="ed-brand">
+        <BrandMark class="w-8 h-8 shrink-0" />
+        <span id="ed-brand-title">{SITE.name}</span>
+        <span class="ed-brand-domain">{SITE.domain}</span>
+      </a>
 
-  <!-- 2D 노드·라벨·상호작용 캔버스 (Three.js와 동일한 100vw×100vh 풀스크린 좌표계 공유) -->
-  <div id="neural-layout" class="neural-layout" data-blurred="false">
-    <div id="neural-stage-wrap" class="neural-stage-wrap">
-      <canvas
-        id="neural-canvas"
-        class="neural-canvas"
-        tabindex="0"
-        role="application"
-        aria-label="서비스 뉴럴 은하. 빈 공간을 드래그해 은하를 회전하고 휠로 확대할 수 있습니다. 방향키로 서비스를 선택하고 Enter로 열 수 있습니다. 중앙 로고는 최신 데이터를 다시 불러옵니다."
-      ></canvas>
-      <p id="neural-hint" class="sr-only">빈 공간 드래그로 은하 회전 · 휠 줌 · 노드 클릭 또는 ← → 키로 탐색 · 중앙 로고 = 최신 데이터 조회</p>
-      <button type="button" id="core-badge" class="core-badge" data-action="core-refresh" aria-label="최신 데이터 새로 불러오기">
-        <img src="/logo-mark.svg" alt="" width="46" height="46" />
-      </button>
-      <aside id="service-inspector" class="ui-surface-strong svc-inspector" aria-label="선택한 서비스 정보" hidden></aside>
-    </div>
-  </div>
-
-  <!-- 메인 반응형 레이아웃 컨테이너 -->
-  <div class="hub-shell w-full flex flex-col overflow-hidden">
-    <!-- 상단 보더리스 헤더 -->
-    <header id="top-nav-header" class="ui-dock-top sticky top-0 z-30 w-full shrink-0">
-      <div class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 sm:gap-4">
-        <a
-          href="#"
-          data-action="scroll-top"
-          class="flex items-center gap-3 sm:gap-3.5 shrink-0"
+      <div class="ed-header-actions">
+        <button
+          type="button"
+          id="ed-sync-btn"
+          class="ed-sync-btn"
+          data-action="refresh-services"
+          data-syncing="false"
+          title={`최신 서비스 목록 새로고침 (마지막 동기화: ${updatedLabel})`}
         >
-          <BrandMark class="w-10 h-10 sm:w-11 sm:h-11 shrink-0" />
-          <span id="brand-title" class="ui-ink font-bold text-xl sm:text-[22px] tracking-tight whitespace-nowrap">{SITE.name}</span>
-        </a>
+          <span class="ed-sync-dot" aria-hidden="true"></span>
+          <span id="ed-sync-count">{services.length}개 운영 중</span>
+          <span id="ed-sync-time" class="ed-sync-time">· {syncShortLabel}</span>
+        </button>
 
-        <div class="flex flex-wrap items-center justify-end min-w-0 flex-1 gap-4 sm:gap-6">
+        <span class="ed-divider-v" aria-hidden="true"></span>
 
-          <!-- 우주 뉴럴 상태 배지 (완전 보더리스 · 실제 동기화 시각 통합) -->
-          <div id="neural-status-badge" class="neural-status-badge inline-flex items-center gap-2 shrink-0 whitespace-nowrap" title={`매일 00:00 자동 동기화 · ${updatedLabel}`}>
-            <span id="neural-status-pulse" class="live-dot" data-tone="live" aria-hidden="true"></span>
-            <span id="neural-status-text" class="font-mono text-[10px] sm:text-[11px] tracking-[0.04em] sm:tracking-[0.08em]">{services.length} NODES ONLINE</span><span id="neural-status-sync" class="hidden sm:inline font-mono text-[11px] tracking-[0.08em]"> · SYNC {syncShortLabel}</span>
-          </div>
+        <div class="ed-lang-group" role="group" aria-label="언어 선택">
+          <button
+            type="button"
+            class="ed-lang-btn"
+            data-action="set-lang"
+            data-lang="ko"
+            data-active="true"
+            aria-pressed="true"
+          >
+            한글
+          </button>
+          <button
+            type="button"
+            class="ed-lang-btn"
+            data-action="set-lang"
+            data-lang="en"
+            data-active="false"
+            aria-pressed="false"
+          >
+            EN
+          </button>
+        </div>
 
-          <!-- 한/EN 언어 선택 (완전 보더리스 텍스트 토글) -->
-          <div class="hub-lang-group inline-flex items-center shrink-0" role="group" aria-label="언어 선택">
-            <button
-              type="button"
-              id="lang-ko-btn"
-              data-action="set-lang"
-              data-lang="ko"
-              data-active="true"
-              aria-pressed="true"
-              class="hub-ghost-btn min-w-[36px] h-10 inline-flex flex-col items-center justify-center gap-1 text-sm sm:text-[15px] font-medium tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
-              title="한국어"
-            >
-              <span class="whitespace-nowrap leading-none">한글</span>
-              <span class="hub-ghost-indicator" aria-hidden="true"></span>
-            </button>
-            <span class="w-px h-3 bg-white/[0.18] shrink-0 mx-1 -mt-1" aria-hidden="true"></span>
-            <button
-              type="button"
-              id="lang-en-btn"
-              data-action="set-lang"
-              data-lang="en"
-              data-active="false"
-              aria-pressed="false"
-              class="hub-ghost-btn min-w-[32px] h-10 inline-flex flex-col items-center justify-center gap-1 text-sm sm:text-[15px] font-medium tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
-              title="English"
-            >
-              <span class="whitespace-nowrap leading-none">EN</span>
-              <span class="hub-ghost-indicator" aria-hidden="true"></span>
-            </button>
-          </div>
+        <button
+          type="button"
+          class="ed-icon-btn"
+          data-action="toggle-theme"
+          aria-label="테마 전환"
+          title="테마 전환"
+        >
+          <span class="ed-theme-icon-light" aria-hidden="true">
+            <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+            </svg>
+          </span>
+          <span class="ed-theme-icon-dark" aria-hidden="true">
+            <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4" />
+              <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+            </svg>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="ed-container">
+    <section class="ed-hero" aria-labelledby="ed-hero-title">
+      <h1 id="ed-hero-title" class="ed-hero-title">
+        윤윤이 만들고 운영하는<br />웹 서비스 디렉토리
+      </h1>
+      <p id="ed-hero-desc" class="ed-hero-desc">
+        일상·금융·AI·게임 영역의 {services.length}개 웹 서비스를 yunyun.page에서 바로 열어볼 수 있습니다.
+      </p>
+    </section>
+
+    <section aria-label="서비스 목록">
+      <div class="ed-controls">
+        <div id="ed-category-chips" class="ed-chips" role="group" aria-label="카테고리 필터">
+          <button type="button" class="ed-chip" data-category="" aria-pressed="true">
+            <span>전체</span>
+            <span class="ed-chip-count">{services.length}</span>
+          </button>
+        </div>
+
+        <div class="ed-search-wrap">
+          <svg class="ed-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input
+            id="ed-search-input"
+            type="search"
+            class="ed-search-input"
+            placeholder="서비스 이름, 도메인, 태그 검색..."
+            aria-label="서비스 검색"
+          />
+          <kbd class="ed-search-kbd" aria-hidden="true">/</kbd>
         </div>
       </div>
-    </header>
 
-    <!-- 중앙 메인 프레임 (상단·하단 독 사이 전체 영역) -->
-    <div id="main-frame" class="relative z-10 w-full flex-1 min-h-0 flex flex-col">
-      <!-- 중앙 콘텐츠 영역 -->
-      <div id="main-stage-content" data-blurred="false" class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 pt-1 sm:pt-2 pb-2.5 sm:pb-3 flex-1 min-h-0 flex flex-col">
-      <!-- SEO·접근성용 숨김 제목 -->
-      <h1 id="hero-title" class="sr-only">윤윤의 웹 서비스와 앱</h1>
-
-      <!-- 뉴럴 은하수 서비스 허브: 뷰 토글·캔버스·인스펙터·그리드 폴백 -->
-      <section id="neural-hub-section" class="mt-0 mb-1.5 flex-1 min-h-0 flex flex-col" aria-label="서비스 뉴럴 은하">
-        <div class="hub-toolbar hero-readable shrink-0">
-          <div class="inline-flex items-center gap-1 shrink-0" role="group" aria-label="보기 모드" id="hub-view-toggle">
-            <button type="button" data-view-mode="galaxy" aria-pressed="true" class="hub-view-btn hub-view-on">뉴럴 은하</button>
-            <button type="button" data-view-mode="grid" aria-pressed="false" class="hub-view-btn">관계 그리드</button>
-          </div>
-          <span class="hub-divider" aria-hidden="true"></span>
-          <div id="hub-category-chips" class="flex flex-wrap items-center gap-1.5 min-w-0" role="group" aria-label="카테고리 필터"></div>
-          <input
-            id="hub-search-input"
-            type="search"
-            placeholder="이름·도메인·태그로 검색..."
-            aria-label="서비스 필터 검색"
-            class="hub-search-input"
-          />
-        </div>
-
-        <!-- 그리드 폴백 (B안): SSR 초기 렌더링, JS가 언어·필터에 맞게 다시 그린다 -->
-        <div id="service-grid" class="svc-grid" hidden>
-          {
-            services.map((svc) => (
+      <ul id="ed-service-list" class="ed-index">
+        {
+          services.map((svc) => (
+            <li class="ed-row-item">
               <a
                 href={svc.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                data-service-link
-                data-svc-id={svc.id}
-                data-status={svc.statusTone}
-                class="svc-grid-card group"
+                class="ed-row-link"
               >
-                <div class="flex items-start justify-between gap-2.5">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <div class:list={['w-10 h-10 rounded-[6px] svc-icon flex items-center justify-center shrink-0', svc.iconClass]} set:html={svc.iconSvg} />
-                    <div class="min-w-0">
-                      <div class="text-[11px] ui-ink-muted truncate">{svc.category.ko}</div>
-                      <h3 class="text-base font-bold ui-ink tracking-tight truncate">{svc.name.ko}</h3>
-                    </div>
+                <div class="ed-row-identity">
+                  <div class="ed-row-icon" aria-hidden="true">
+                    {svc.iconUrl ? (
+                      <img src={svc.iconUrl} alt="" width="24" height="24" loading="lazy" decoding="async" />
+                    ) : (
+                      <Fragment set:html={svc.iconSvg} />
+                    )}
                   </div>
-                  <span class="status-lifecycle-chip shrink-0 mt-1" data-status={svc.statusTone}>{svc.status.ko}</span>
+                  <div class="ed-row-name-wrap">
+                    <h2 class="ed-row-name">{svc.name.ko}</h2>
+                    <span class="ed-row-domain">{svc.domain}</span>
+                  </div>
                 </div>
-                <p class="mt-3 text-[13px] ui-ink-sub leading-relaxed line-clamp-2">{svc.description.ko}</p>
-                <div class="mt-4 pt-3.5 border-t ui-divider flex items-center justify-between gap-2">
-                  <span class="text-[11px] font-mono ui-ink-muted truncate">{svc.domain}</span>
-                  <span class="text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 ui-ink-sub">열기 ↗</span>
+                <p class="ed-row-desc">{svc.description.ko}</p>
+                <div class="ed-row-meta">
+                  <span class="ed-row-cat">{svc.category.ko}</span>
+                  <span class="ed-row-action">
+                    <span class="ed-status-dot" data-status={svc.statusTone} title={svc.status.ko} />
+                    <span>열기 ↗</span>
+                  </span>
                 </div>
               </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <div id="ed-empty-state" class="ed-empty" hidden>
+        <p id="ed-empty-msg">일치하는 서비스가 없습니다.</p>
+        <button type="button" id="ed-empty-reset" class="ed-empty-btn" data-action="reset-filters">
+          필터 초기화
+        </button>
+      </div>
+
+      <noscript>
+        <ul class="sr-only">
+          {
+            services.map((svc) => (
+              <li>
+                <a href={svc.url} target="_blank" rel="noopener noreferrer">
+                  {svc.name.ko} — {svc.domain}
+                </a>
+              </li>
             ))
           }
-        </div>
-
-        <!-- No-JS 폴백: 그리드(SSR)를 노출하고 캔버스/툴바를 숨긴다. 숨은 목록은 빌드 검증용 링크 보존 -->
-        <noscript>
-          <style>
-            #service-grid { display: grid !important; }
-            #neural-layout, .hub-toolbar { display: none !important; }
-          </style>
-          <ul class="hidden">
-            {
-              services.map((svc) => (
-                <li>
-                  <a href={svc.url} target="_blank" rel="noopener noreferrer">
-                    {svc.name.ko} — {svc.domain}
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
-        </noscript>
-
-        {
-          services.length === 0 && (
-            <p class="mt-6 text-sm ui-ink-sub">표시할 서비스가 없습니다. 잠시 후 다시 확인해 주세요.</p>
-          )
-        }
-      </section>
-      </div>
-
-      <!-- 메인 프레임 전체 보더리스 검색 오버레이 (상단·하단 바 제외) -->
-      <div
-        id="cmd-modal"
-        class="cmd-stage-overlay hidden absolute inset-0 z-[70] flex-col items-center justify-center px-4 sm:px-6 py-8"
-        role="dialog"
-        aria-modal="true"
-        aria-label="서비스 빠른 검색"
-      >
-        <div class="w-full max-w-2xl mx-auto flex flex-col">
-          <div class="cmd-input-row flex items-center gap-3.5 pb-3.5">
-            <svg class="w-5 h-5 text-[#FF6363] shrink-0 opacity-90" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-            </svg>
-            <input
-              id="cmd-input"
-              type="text"
-              placeholder="서비스 이름, 도메인으로 검색..."
-              aria-label="서비스 검색"
-              class="w-full min-w-0 bg-transparent text-lg sm:text-xl font-medium ui-ink placeholder-[var(--ink-muted)] focus:outline-none"
-            />
-            <button type="button" data-action="close-search" class="footer-ghost-btn px-1 text-xs font-mono tracking-wider whitespace-nowrap shrink-0 cursor-pointer">ESC</button>
-          </div>
-          <div id="cmd-results" class="mt-4 h-[280px] overflow-y-auto space-y-1.5"></div>
-          <div id="cmd-footer" class="mt-3 pt-3 border-t border-white/10 flex items-center justify-between text-xs ui-ink-muted">
-            <span>클릭하여 서비스 바로 열기</span>
-            <span class="font-mono">yunyun.page</span>
-          </div>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- 하단 풀-와이드 반투명 독 -->
-    <footer class="ui-dock-bottom relative z-30 w-full shrink-0">
-      <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-3">
-        <div id="footer-line" class="flex flex-wrap sm:flex-nowrap items-center justify-center gap-x-2.5 gap-y-0.5 text-[11px] sm:text-xs ui-ink-sub leading-relaxed">
-          <span class="whitespace-nowrap"><span class="ui-ink-muted">상호:</span> <strong class="font-semibold ui-ink">{BUSINESS.companyName}</strong></span>
-          <span aria-hidden="true" class="ui-ink-muted shrink-0">·</span>
-          <span class="whitespace-nowrap"><span class="ui-ink-muted">사업자등록번호:</span> <span class="font-mono">{BUSINESS.registrationNumber}</span></span>
-          <span aria-hidden="true" class="hidden sm:inline ui-ink-muted shrink-0">·</span>
-          <span class="inline-flex items-center gap-1 whitespace-nowrap shrink-0">
-            <span class="ui-ink-muted">문의:</span>
-            <button type="button" data-action="copy-email" data-email={BUSINESS.email} class="footer-ghost-btn font-medium cursor-pointer">{BUSINESS.email}</button>
-          </span>
-          <span aria-hidden="true" class="ui-ink-muted shrink-0">·</span>
-          <span class="whitespace-nowrap">© {currentYear} {BUSINESS.companyName}. All rights reserved.</span>
-        </div>
-      </div>
-    </footer>
+        </ul>
+      </noscript>
+    </section>
   </div>
 
-  <!-- 알림 토스트 -->
-  <div id="toast" role="status" aria-live="polite" class="fixed bottom-16 sm:bottom-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
-    <div class="ui-surface-strong px-4 py-2 rounded-[6px] text-xs font-medium ui-ink flex items-center gap-2 whitespace-nowrap">
-      <span class="live-dot" aria-hidden="true"></span>
-      <span id="toast-message">알림</span>
+  <footer class="ed-footer">
+    <div class="ed-container ed-footer-inner">
+      <div id="ed-footer-biz" class="ed-footer-biz">
+        <span>상호 <strong>{BUSINESS.companyName}</strong></span>
+        <span aria-hidden="true">·</span>
+        <span>사업자등록번호 <span class="ed-footer-mono">{BUSINESS.registrationNumber}</span></span>
+        <span aria-hidden="true">·</span>
+        <span>
+          문의{' '}
+          <button
+            type="button"
+            data-action="copy-email"
+            data-email={BUSINESS.email}
+            class="ed-copy-btn"
+          >
+            {BUSINESS.email}
+          </button>
+        </span>
+      </div>
+      <span>© {currentYear} {BUSINESS.companyName}</span>
     </div>
-  </div>
+  </footer>
 
-  <!-- 서비스 데이터 (빌드 시 프로젝트 목록에서 생성) -->
+  <div id="ed-toast" class="ed-toast" role="status" aria-live="polite" data-open="false"></div>
+
   <script id="services-data" type="application/json" set:html={JSON.stringify(services)}></script>
   <script id="biz-data" type="application/json" set:html={JSON.stringify(bizData)}></script>
-
-  <script src="../scripts/hub.js"></script>
-
-
+  <script src="../scripts/editorial-hub.js"></script>
 </BaseLayout>
