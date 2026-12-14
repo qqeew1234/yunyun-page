@@ -29,8 +29,8 @@ const I18N = {
   ko: {
     docTitle: '윤윤 · 서비스 허브',
     brandTitle: '윤윤',
-    heroTitle: '윤윤이 만들고 운영하는\n웹 서비스 디렉토리',
-    heroDesc: (n) => `일상·금융·AI·게임 영역의 ${n}개 웹 서비스를 yunyun.page에서 바로 열어볼 수 있습니다.`,
+    heroTitle: '윤윤의 웹 서비스',
+    heroDesc: () => '직접 만들고 운영하는 서비스를 한곳에 모았습니다.',
     allCategory: '전체',
     searchPlaceholder: '서비스 이름, 도메인, 태그 검색...',
     openLabel: '열기',
@@ -50,8 +50,8 @@ const I18N = {
   en: {
     docTitle: 'YunYun · Service Hub',
     brandTitle: 'YunYun',
-    heroTitle: 'Web Services Built &\nOperated by YunYun',
-    heroDesc: (n) => `Browse and launch all ${n} live web services across finance, AI, gaming, and daily utilities.`,
+    heroTitle: 'Services by YunYun',
+    heroDesc: () => 'Web services built and operated by YunYun.',
     allCategory: 'All',
     searchPlaceholder: 'Search by name, domain, or tag...',
     openLabel: 'Open',
