@@ -4,8 +4,8 @@
     "name": "윤윤",
     "url": "https://yunyun.page"
   },
-  "updatedAt": "2026-12-14T11:32:25.676Z",
-  "source": "registry-fallback",
+  "updatedAt": "2026-12-15T12:25:18.162Z",
+  "source": "registry-offline",
   "projects": [
     {
       "id": "derm",
@@ -301,6 +301,35 @@
       "shortName": {
         "ko": "밸류 프리즘",
         "en": "Value Prism"
+      }
+    },
+    {
+      "id": "aiplanpick",
+      "name": {
+        "ko": "AiPlanPick",
+        "en": "AiPlanPick"
+      },
+      "description": "ChatGPT·Claude·Gemini·Grok 등 AI 구독 요금제를 월 예상 작업량 기준으로 비교하는 서비스",
+      "url": "https://aiplanpick.yunyun.page",
+      "hostname": "aiplanpick.yunyun.page",
+      "category": "AI · 가격비교",
+      "platforms": [
+        "Web"
+      ],
+      "status": "live",
+      "icon": "https://aiplanpick.yunyun.page/favicon.svg",
+      "order": 12,
+      "categoryEn": "AI · Pricing",
+      "descriptionEn": "Compare real monthly task volume across $20, $100, and $200 AI subscription plans using open API pricing and community usage multipliers.",
+      "tags": [
+        "ai",
+        "가격비교",
+        "구독",
+        "가성비"
+      ],
+      "shortName": {
+        "ko": "AiPlanPick",
+        "en": "AiPlanPick"
       }
     }
   ]

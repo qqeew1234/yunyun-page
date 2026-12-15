@@ -29,7 +29,7 @@
         "PWA"
       ],
       "status": "live",
-      "icon": "https://derm.yunyun.page/app-icon.png",
+      "icon": "https://derm.yunyun.page/app-icon-light.png",
       "order": 1,
       "shortName": {
         "ko": "피부과 찾기",
@@ -85,7 +85,7 @@
         "PWA"
       ],
       "status": "live",
-      "icon": "https://sundaynotification.yunyun.page/favicon.png",
+      "icon": "https://sundaynotification.yunyun.page/favicon.svg",
       "order": 3,
       "shortName": {
         "ko": "일요일 요정",
@@ -222,7 +222,7 @@
         "Web"
       ],
       "status": "live",
-      "icon": "https://pulse.yunyun.page/pulse.svg?v=6",
+      "icon": "https://pulse.yunyun.page/pulse.svg?v=7",
       "order": 9,
       "shortName": {
         "ko": "펄스",
@@ -249,7 +249,7 @@
         "Web"
       ],
       "status": "live",
-      "icon": "https://tempus.yunyun.page/tempus-logo.png",
+      "icon": "https://tempus.yunyun.page/favicon.svg",
       "order": 10,
       "shortName": {
         "ko": "템푸스",
@@ -288,6 +288,33 @@
         "밸류",
         "투자",
         "msci"
+      ]
+    },
+    "aiplanpick": {
+      "name": {
+        "ko": "AiPlanPick",
+        "en": "AiPlanPick"
+      },
+      "description": "ChatGPT·Claude·Gemini·Grok 등 AI 구독 요금제를 월 예상 작업량 기준으로 비교하는 서비스",
+      "url": "https://aiplanpick.yunyun.page",
+      "category": "AI · 가격비교",
+      "categoryEn": "AI · Pricing",
+      "descriptionEn": "Compare real monthly task volume across $20, $100, and $200 AI subscription plans using open API pricing and community usage multipliers.",
+      "platforms": [
+        "Web"
+      ],
+      "status": "live",
+      "icon": "https://aiplanpick.yunyun.page/favicon.svg",
+      "order": 12,
+      "shortName": {
+        "ko": "AiPlanPick",
+        "en": "AiPlanPick"
+      },
+      "tags": [
+        "ai",
+        "가격비교",
+        "구독",
+        "가성비"
       ]
     }
   }
