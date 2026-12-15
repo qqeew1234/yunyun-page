@@ -53,6 +53,18 @@ jobs:
       - name: Validate build output (CSP/SEO/No-JS)
         run: npm run validate:build
 
+      - name: Configure Worker secrets for scheduled sync
+        if: github.event_name != 'pull_request'
+        run: |
+          printf '%s' "$CLOUDFLARE_API_TOKEN" | npx wrangler secret put CLOUDFLARE_API_TOKEN
+          printf '%s' "$CLOUDFLARE_ZONE_ID" | npx wrangler secret put CLOUDFLARE_ZONE_ID
+          printf '%s' "$ROOT_DOMAIN" | npx wrangler secret put ROOT_DOMAIN
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          ROOT_DOMAIN: ${{ vars.ROOT_DOMAIN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
       - name: Deploy to Cloudflare Workers
         if: github.event_name != 'pull_request'
         run: npx wrangler deploy

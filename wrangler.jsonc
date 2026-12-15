@@ -18,6 +18,9 @@
       "id": "1844bd70a84d4117bd725ccb33ed7e6a"
     }
   ],
+  "triggers": {
+    "crons": ["17 * * * *"]
+  },
   "observability": {
     "enabled": true,
     "logs": { "enabled": true, "head_sampling_rate": 1 }
