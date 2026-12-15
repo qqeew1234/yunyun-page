@@ -25,6 +25,9 @@ try {
   BIZ = {};
 }
 
+// 번들 데이터의 기준 시각. KV 페이로드가 이보다 오래됐으면 자동 동기화에서 역행 적용하지 않는다.
+let appliedUpdatedAt = typeof BIZ.updatedAt === 'string' ? BIZ.updatedAt : '';
+
 const I18N = {
   ko: {
     docTitle: '윤윤 · 서비스 허브',
@@ -378,20 +381,23 @@ function cacheBustIconUrl(url, bustToken) {
 }
 
 /* --- Live Sync --- */
-async function refreshServices() {
+let lastAutoSyncAt = 0;
+async function refreshServices(options = {}) {
   if (state.syncing) return;
+  const silent = Boolean(options.silent);
   const t = I18N[state.lang];
   const syncBtn = document.getElementById('ed-sync-btn');
   state.syncing = true;
-  if (syncBtn) syncBtn.dataset.syncing = 'true';
-  showToast(t.syncing);
+  if (syncBtn && !silent) syncBtn.dataset.syncing = 'true';
+  if (!silent) showToast(t.syncing);
 
   try {
-    const bust = Date.now();
+    const bust = silent ? '' : Date.now();
     const res = await fetch(`/projects.json?_v=${bust}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (!Array.isArray(data.projects)) throw new Error('Invalid payload');
+    if (silent && data.updatedAt && appliedUpdatedAt && data.updatedAt <= appliedUpdatedAt) return;
 
     const prevById = new Map(SERVICES.map((s) => [s.id, s]));
     SERVICES = data.projects.map((p) => {
@@ -419,6 +425,7 @@ async function refreshServices() {
     });
 
     if (data.updatedAt) {
+      appliedUpdatedAt = data.updatedAt;
       BIZ.updatedLabel = new Intl.DateTimeFormat('ko-KR', {
         timeZone: 'Asia/Seoul',
         year: 'numeric',
@@ -431,10 +438,11 @@ async function refreshServices() {
     }
 
     renderAll();
-    showToast(I18N[state.lang].syncDone(SERVICES.length));
+    if (!silent) showToast(I18N[state.lang].syncDone(SERVICES.length));
   } catch {
-    showToast(I18N[state.lang].syncFail);
+    if (!silent) showToast(I18N[state.lang].syncFail);
   } finally {
+    if (silent) lastAutoSyncAt = Date.now();
     state.syncing = false;
     if (syncBtn) syncBtn.dataset.syncing = 'false';
   }
@@ -560,3 +568,11 @@ window.addEventListener('resize', () => {
 // Initial hydration
 state.pageSize = computeAdaptivePageSize();
 renderAll();
+
+// 로드 시 KV 최신 목록으로 조용히 동기화하고 탭 복귀 시에도 재확인한다(번들 데이터가 낡은 경우 갱신).
+refreshServices({ silent: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && Date.now() - lastAutoSyncAt > 60000) {
+    refreshServices({ silent: true });
+  }
+});
