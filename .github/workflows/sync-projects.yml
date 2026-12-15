@@ -2,8 +2,7 @@ name: Sync Projects to Cloudflare KV
 
 on:
   schedule:
-    # 예약 실행은 이 저장소에서 발화하지 않아 Cloudflare Cron(17 * * * *)이 실질 갱신을 담당한다.
-    # GitHub Actions는 수동 실행/검증용 백업으로만 유지한다.
+    # 매시간 17분 실행 (GitHub Actions가 DNS 동기화 단독 담당, 정각 부하는 회피)
     - cron: '17 * * * *'
   workflow_dispatch:
 

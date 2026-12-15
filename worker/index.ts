@@ -1,18 +1,11 @@
 import fallbackPayload from '../src/data/projects.generated.json';
-import registry from '../src/data/projects.registry.json';
-import { buildProjectsPayload, fetchAllDnsRecords } from '../shared/projects-sync.mjs';
-import type { ProjectsRegistry } from '../shared/projects-sync.mjs';
 
-// GitHub Actions의 scheduled 이벤트가 이 저장소에서 발화하지 않아,
-// Cloudflare Cron Trigger가 DNS 조회 → KV 갱신을 직접 수행한다.
-// GitHub Actions(sync-projects.yml)는 수동 실행/검증용으로만 유지한다.
+// 동기화(Cloudflare DNS 조회 → KV 갱신)는 GitHub Actions(sync-projects.yml)가 담당한다.
+// 이 Worker는 KV의 projects.json을 읽어 서빙하는 역할만 하며, 동기화 쓰기는 하지 않는다.
 
 export interface Env {
   ASSETS: Fetcher;
   PROJECTS_KV: KVNamespace;
-  CLOUDFLARE_API_TOKEN: string;
-  CLOUDFLARE_ZONE_ID: string;
-  ROOT_DOMAIN: string;
 }
 
 const PROJECTS_JSON_HEADERS: Record<string, string> = {
@@ -81,31 +74,6 @@ async function serveProjectsJson(request: Request, env: Env): Promise<Response> 
   });
 }
 
-async function syncProjects(env: Env): Promise<void> {
-  const token = (env.CLOUDFLARE_API_TOKEN || '').trim();
-  const zoneId = (env.CLOUDFLARE_ZONE_ID || '').trim();
-  const rootDomain = (env.ROOT_DOMAIN || 'yunyun.page').trim().toLowerCase();
-  if (!token || !zoneId) {
-    console.error('[scheduled-sync] Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ZONE_ID secret');
-    return;
-  }
-
-  const dnsRecords = await fetchAllDnsRecords({ token, zoneId });
-  const payload = await buildProjectsPayload({
-    dnsRecords,
-    registry: registry as unknown as ProjectsRegistry,
-    rootDomain,
-    fetchLiveMeta: true,
-    source: 'cloudflare-dns',
-  });
-  if (!Array.isArray(payload.projects) || payload.projects.length === 0) {
-    throw new Error('[scheduled-sync] Empty projects payload; KV left unchanged');
-  }
-
-  await env.PROJECTS_KV.put('projects.json', JSON.stringify(payload, null, 2));
-  console.log(`[scheduled-sync] Updated projects.json (${payload.projects.length} projects, ${payload.updatedAt})`);
-}
-
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -113,10 +81,5 @@ export default {
       return serveProjectsJson(request, env);
     }
     return env.ASSETS.fetch(request);
-  },
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(syncProjects(env).catch((err) => {
-      console.error('[scheduled-sync] Failed:', String(err));
-    }));
   },
 } satisfies ExportedHandler<Env>;
