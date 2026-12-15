@@ -34,14 +34,14 @@ jobs:
         run: npm run sync:projects
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
           ROOT_DOMAIN: ${{ vars.ROOT_DOMAIN }}
 
       - name: Verify live DNS sync succeeded
         run: npm run validate:data -- --live
 
       - name: Upload projects.json to Cloudflare KV
-        run: npx wrangler kv key put "projects.json" --path="public/projects.json" --namespace-id="${{ vars.PROJECTS_KV_NAMESPACE_ID }}" --remote
+        run: npx wrangler kv key put "projects.json" --path="public/projects.json" --namespace-id="${{ secrets.PROJECTS_KV_NAMESPACE_ID }}" --remote
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
