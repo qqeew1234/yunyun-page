@@ -66,7 +66,7 @@ if (indexHtml) {
   if (!indexHtml.includes('property="og:image"')) errors.push('index.html에 og:image가 없습니다.');
   if (!/<noscript>/.test(indexHtml)) errors.push('index.html에 noscript 폴백이 없습니다.');
 
-  const projects = JSON.parse(await readFile(resolve(ROOT_DIR, 'public/projects.json'), 'utf8'));
+  const projects = JSON.parse(await readFile(resolve(ROOT_DIR, 'src/data/projects.generated.json'), 'utf8'));
   const noscript = indexHtml.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1] ?? '';
   for (const project of projects.projects ?? []) {
     if (!noscript.includes(`href="${project.url}"`)) {

@@ -6,7 +6,7 @@ import {
   extractMetaFromHtml,
   fetchAllDnsRecords,
   normalizeSiteTitle,
-} from '../shared/projects-sync.mjs';
+} from '../scripts/lib/projects-sync.mjs';
 
 const baseRegistry = {
   excludeHostnames: ['www.yunyun.page'],

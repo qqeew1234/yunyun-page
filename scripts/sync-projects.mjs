@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildProjectsPayload, fetchAllDnsRecords } from '../shared/projects-sync.mjs';
+import { buildProjectsPayload, fetchAllDnsRecords } from './lib/projects-sync.mjs';
 
 const execFileAsync = promisify(execFile);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -79,7 +79,6 @@ async function main() {
 
   const formatted = JSON.stringify(payload, null, 2) + '\n';
   await writeFile(resolve(ROOT_DIR, 'src/data/projects.generated.json'), formatted, 'utf8');
-  await writeFile(resolve(ROOT_DIR, 'public/projects.json'), formatted, 'utf8');
 
   console.log(`[sync-projects] Generated ${payload.projects.length} projects (source: ${payload.source}): ${payload.projects.map((p) => p.id).join(', ')}`);
 }

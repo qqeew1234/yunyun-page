@@ -1,4 +1,5 @@
 import fallbackPayload from '../src/data/projects.generated.json';
+import { validateProjectsPayload } from '../shared/projects-schema.mjs';
 
 // 동기화(Cloudflare DNS 조회 → KV 갱신)는 GitHub Actions(sync-projects.yml)가 담당한다.
 // 이 Worker는 KV의 projects.json을 읽어 서빙하는 역할만 하며, 동기화 쓰기는 하지 않는다.
@@ -22,18 +23,6 @@ function byteLength(text: string): number {
   return new TextEncoder().encode(text).length;
 }
 
-function isNewSchemaPayload(value: unknown): boolean {
-  if (!value || typeof value !== 'object') return false;
-  const payload = value as { schemaVersion?: unknown; projects?: unknown };
-  if (payload.schemaVersion !== 1 || !Array.isArray(payload.projects) || payload.projects.length === 0) return false;
-  return payload.projects.every((p) => {
-    const name = (p as { name?: unknown } | null)?.name;
-    if (!name || typeof name !== 'object' || Array.isArray(name)) return false;
-    const n = name as { ko?: unknown; en?: unknown };
-    return typeof n.ko === 'string' && typeof n.en === 'string' && (n.ko.trim().length > 0 || n.en.trim().length > 0);
-  });
-}
-
 async function serveProjectsJson(request: Request, env: Env): Promise<Response> {
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: PROJECTS_JSON_HEADERS });
@@ -51,7 +40,7 @@ async function serveProjectsJson(request: Request, env: Env): Promise<Response> 
     if (body) {
       let valid = false;
       try {
-        valid = isNewSchemaPayload(JSON.parse(body));
+        valid = validateProjectsPayload(JSON.parse(body), { allowEmpty: false }).length === 0;
       } catch {
         valid = false;
       }

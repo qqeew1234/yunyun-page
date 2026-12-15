@@ -1,4 +1,6 @@
-// 레지스트리/생성 페이로드 스키마·무결성 검증 (순수 함수, 단위 테스트 가능).
+// 레지스트리 대조 등 CLI 전용 검증. 페이로드 스키마 검증은 shared/projects-schema.mjs에 위임한다.
+
+import { validateProjectsPayload } from '../../shared/projects-schema.mjs';
 
 const ALLOWED_STATUSES = new Set(['live', 'beta', 'coming_soon']);
 
@@ -61,7 +63,7 @@ function validateProjectFields(project, label, errors) {
   }
 }
 
-export function validateProjectsData({ registry, generated, publicProjects, requireLive = false }) {
+export function validateProjectsData({ registry, generated, requireLive = false }) {
   const errors = [];
 
   if (!registry || typeof registry !== 'object') {
@@ -110,37 +112,11 @@ export function validateProjectsData({ registry, generated, publicProjects, requ
   if (!generated || typeof generated !== 'object') {
     errors.push('generated: 객체가 아닙니다.');
   } else {
-    if (generated.schemaVersion !== 1) errors.push(`generated.schemaVersion이 1이 아닙니다: ${String(generated.schemaVersion)}`);
-    if (!parseUrl(generated.hub?.url)) errors.push('generated.hub.url이 올바른 URL이 아닙니다.');
-    if (Number.isNaN(Date.parse(generated.updatedAt))) errors.push('generated.updatedAt이 올바른 날짜가 아닙니다.');
-    if (!Array.isArray(generated.projects)) {
-      errors.push('generated.projects가 배열이 아닙니다.');
-    } else {
-      const ids = new Set();
-      let prevOrder = -Infinity;
-      for (const project of generated.projects) {
-        validateProjectFields(project, `generated.projects(${project?.id ?? '?'})`, errors);
-        if (project?.id) {
-          if (ids.has(project.id)) errors.push(`generated.projects: id가 중복되었습니다: ${project.id}`);
-          ids.add(project.id);
-        }
-        if (typeof project?.order === 'number') {
-          if (project.order < prevOrder) errors.push('generated.projects가 order 오름차순으로 정렬되어 있지 않습니다.');
-          prevOrder = project.order;
-        }
-      }
-      if (requireLive) {
-        if (generated.source !== 'cloudflare-dns') {
-          errors.push(`generated.source가 cloudflare-dns가 아닙니다: ${String(generated.source)}`);
-        }
-        if (generated.projects.length === 0) errors.push('generated.projects가 비어 있습니다.');
-      }
+    for (const error of validateProjectsPayload(generated, { allowEmpty: !requireLive })) {
+      errors.push(error.replace(/^payload/, 'generated'));
     }
-  }
-
-  if (publicProjects !== undefined) {
-    if (JSON.stringify(publicProjects) !== JSON.stringify(generated)) {
-      errors.push('public/projects.json이 src/data/projects.generated.json과 일치하지 않습니다.');
+    if (requireLive && generated.source !== 'cloudflare-dns') {
+      errors.push(`generated.source가 cloudflare-dns가 아닙니다: ${String(generated.source)}`);
     }
   }
 

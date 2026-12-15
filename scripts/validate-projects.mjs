@@ -12,9 +12,8 @@ async function readJson(path) {
 
 const registry = await readJson('src/data/projects.registry.json');
 const generated = await readJson('src/data/projects.generated.json');
-const publicProjects = await readJson('public/projects.json');
 
-const errors = validateProjectsData({ registry, generated, publicProjects, requireLive });
+const errors = validateProjectsData({ registry, generated, requireLive });
 if (errors.length > 0) {
   console.error('[validate-projects] 데이터 검증 실패:');
   for (const error of errors) console.error(`  - ${error}`);

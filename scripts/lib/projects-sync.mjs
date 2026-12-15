@@ -1,5 +1,5 @@
-// 프로젝트 동기화 공유 코어.
-// scripts/sync-projects.mjs(CLI)가 사용하며 구현을 단일화한다. 타입 선언은 projects-sync.d.mts.
+// 프로젝트 동기화 코어.
+// scripts/sync-projects.mjs(CLI)가 사용하며 구현을 단일화한다.
 
 export function decodeHtmlEntities(input) {
   return String(input)
