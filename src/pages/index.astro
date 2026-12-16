@@ -174,7 +174,7 @@ const bizData = {
 
         <span class="ed-divider-v" aria-hidden="true"></span>
 
-        <div class="ed-lang-group" role="group" aria-label="언어 선택">
+        <div id="ed-lang-group" class="ed-lang-group" role="group" aria-label="언어 선택">
           <button
             type="button"
             class="ed-lang-btn"
@@ -199,6 +199,7 @@ const bizData = {
 
         <button
           type="button"
+          id="ed-theme-btn"
           class="ed-icon-btn"
           data-action="toggle-theme"
           aria-label="테마 전환"
@@ -228,7 +229,7 @@ const bizData = {
       </p>
     </section>
 
-    <section class="ed-directory-section" aria-label="서비스 목록">
+    <section id="ed-directory-section" class="ed-directory-section" aria-label="서비스 목록">
       <div class="ed-controls">
         <div id="ed-category-chips" class="ed-chips" role="group" aria-label="카테고리 필터">
           <button type="button" class="ed-chip" data-category="" aria-pressed="true">
@@ -277,7 +278,7 @@ const bizData = {
                     </div>
                   </div>
                   <span class="ed-row-action">
-                    <span class="ed-status-dot" data-status={svc.statusTone} title={svc.status.ko} />
+                    <span class="ed-status-dot" data-status={svc.statusTone} title={svc.status.ko} role="img" aria-label={svc.status.ko} />
                     <span>열기 <span class="ed-row-arrow" aria-hidden="true">↗</span></span>
                   </span>
                 </div>
@@ -335,7 +336,7 @@ const bizData = {
           </button>
         </span>
       </div>
-      <span>© {currentYear} {BUSINESS.companyName}</span>
+      <span id="ed-footer-copy">© {currentYear} {BUSINESS.companyName}</span>
     </div>
   </footer>
 

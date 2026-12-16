@@ -36,6 +36,12 @@ const I18N = {
     heroDesc: () => '직접 만들고 운영하는 서비스를 한곳에 모았습니다.',
     allCategory: '전체',
     searchPlaceholder: '서비스 이름, 도메인, 태그 검색...',
+    searchAriaLabel: '서비스 검색',
+    langGroupLabel: '언어 선택',
+    directoryLabel: '서비스 목록',
+    categoryFilterLabel: '카테고리 필터',
+    paginationLabel: '페이지 탐색',
+    skipLink: '본문 바로가기',
     openLabel: '열기',
     emptyTitle: '일치하는 서비스가 없습니다.',
     emptyReset: '필터 초기화',
@@ -59,7 +65,13 @@ const I18N = {
     heroTitle: 'Services by YunYun',
     heroDesc: () => 'Web services built and operated by YunYun.',
     allCategory: 'All',
-    searchPlaceholder: 'Search by name, domain, or tag...',
+    searchPlaceholder: 'Search name, domain, tag...',
+    searchAriaLabel: 'Search services',
+    langGroupLabel: 'Language selection',
+    directoryLabel: 'Service directory',
+    categoryFilterLabel: 'Category filter',
+    paginationLabel: 'Pagination',
+    skipLink: 'Skip to content',
     openLabel: 'Open',
     emptyTitle: 'No matching services found.',
     emptyReset: 'Reset filters',
@@ -79,9 +91,9 @@ const I18N = {
   },
 };
 
-const CARD_MIN_HEIGHT = 132;
+const CARD_MIN_HEIGHT = 156;
 const GRID_GAP = 12;
-const PAGINATION_RESERVE = 56;
+const PAGINATION_RESERVE = 64;
 
 const state = {
   lang: document.documentElement.lang === 'en' ? 'en' : 'ko',
@@ -100,9 +112,22 @@ function computeAdaptivePageSize() {
   const controls = document.querySelector('.ed-controls');
   if (!section || !controls) return 8;
 
-  const availHeight = section.clientHeight - controls.offsetHeight - PAGINATION_RESERVE - 16;
+  const paginationEl = document.getElementById('ed-pagination');
+  const paginationHeight =
+    paginationEl && !paginationEl.hidden && paginationEl.offsetHeight > 0
+      ? paginationEl.offsetHeight
+      : PAGINATION_RESERVE;
+
+  let cardHeight = CARD_MIN_HEIGHT;
+  const items = document.querySelectorAll('#ed-service-list .ed-row-item');
+  for (const item of items) {
+    const h = item.getBoundingClientRect().height;
+    if (h > cardHeight) cardHeight = Math.ceil(h);
+  }
+
+  const availHeight = section.clientHeight - controls.offsetHeight - paginationHeight - 16;
   const cols = 2;
-  const rows = Math.max(2, Math.floor((availHeight + GRID_GAP) / (CARD_MIN_HEIGHT + GRID_GAP)));
+  const rows = Math.max(1, Math.floor((availHeight + GRID_GAP) / (cardHeight + GRID_GAP)));
   return cols * rows;
 }
 
@@ -205,7 +230,31 @@ function renderHeaderAndHero() {
   if (heroDesc) heroDesc.textContent = t.heroDesc(SERVICES.length);
 
   const searchInput = document.getElementById('ed-search-input');
-  if (searchInput) searchInput.setAttribute('placeholder', t.searchPlaceholder);
+  if (searchInput) {
+    searchInput.setAttribute('placeholder', t.searchPlaceholder);
+    searchInput.setAttribute('aria-label', t.searchAriaLabel);
+  }
+
+  const themeBtn = document.getElementById('ed-theme-btn');
+  if (themeBtn) {
+    themeBtn.setAttribute('aria-label', t.themeLabel);
+    themeBtn.setAttribute('title', t.themeLabel);
+  }
+
+  const langGroup = document.getElementById('ed-lang-group');
+  if (langGroup) langGroup.setAttribute('aria-label', t.langGroupLabel);
+
+  const dirSection = document.getElementById('ed-directory-section');
+  if (dirSection) dirSection.setAttribute('aria-label', t.directoryLabel);
+
+  const chipsEl = document.getElementById('ed-category-chips');
+  if (chipsEl) chipsEl.setAttribute('aria-label', t.categoryFilterLabel);
+
+  const paginationEl = document.getElementById('ed-pagination');
+  if (paginationEl) paginationEl.setAttribute('aria-label', t.paginationLabel);
+
+  const skipLink = document.querySelector('a[href="#main-content"]');
+  if (skipLink) skipLink.textContent = t.skipLink;
 
   const syncCount = document.getElementById('ed-sync-count');
   if (syncCount) syncCount.textContent = t.syncLabel(SERVICES.length);
@@ -223,9 +272,9 @@ function renderHeaderAndHero() {
     btn.setAttribute('aria-pressed', String(isActive));
   });
 
+  const company = state.lang === 'en' ? BIZ.englishName || 'YunYun' : BIZ.companyName || '윤윤';
   const footerBiz = document.getElementById('ed-footer-biz');
   if (footerBiz) {
-    const company = state.lang === 'en' ? BIZ.englishName || 'YunYun' : BIZ.companyName || '윤윤';
     footerBiz.innerHTML = `
       <span>${escapeHtml(t.bizNameLabel)} <strong>${escapeHtml(company)}</strong></span>
       <span aria-hidden="true">·</span>
@@ -233,6 +282,11 @@ function renderHeaderAndHero() {
       <span aria-hidden="true">·</span>
       <span>${escapeHtml(t.bizContactLabel)} <button type="button" data-action="copy-email" data-email="${escapeHtml(BIZ.email || '')}" class="ed-copy-btn">${escapeHtml(BIZ.email || '')}</button></span>
     `;
+  }
+
+  const footerCopy = document.getElementById('ed-footer-copy');
+  if (footerCopy) {
+    footerCopy.textContent = `© ${BIZ.year || new Date().getFullYear()} ${company}`;
   }
 }
 
@@ -265,7 +319,7 @@ function renderCategoryChips() {
   container.innerHTML = chips.join('');
 }
 
-function renderServiceList() {
+function renderServiceList(allowShrink = true) {
   const listEl = document.getElementById('ed-service-list');
   const emptyEl = document.getElementById('ed-empty-state');
   const paginationEl = document.getElementById('ed-pagination');
@@ -319,7 +373,7 @@ function renderServiceList() {
                 </div>
               </div>
               <span class="ed-row-action">
-                <span class="ed-status-dot" data-status="${escapeHtml(svc.statusTone || 'active')}" title="${escapeHtml(statusLabel)}"></span>
+                <span class="ed-status-dot" data-status="${escapeHtml(svc.statusTone || 'active')}" title="${escapeHtml(statusLabel)}" role="img" aria-label="${escapeHtml(statusLabel)}"></span>
                 <span>${escapeHtml(t.openLabel)} <span class="ed-row-arrow" aria-hidden="true">↗</span></span>
               </span>
             </div>
@@ -361,6 +415,15 @@ function renderServiceList() {
       { once: true }
     );
   });
+
+  // Post-render overflow guard on desktop: shrink by 1 row (2 cards) if cards still overflow section
+  if (allowShrink && window.innerWidth >= 768 && Number.isFinite(state.pageSize) && state.pageSize > 2) {
+    const section = document.querySelector('.ed-directory-section');
+    if (section && section.scrollHeight > section.clientHeight + 1) {
+      state.pageSize = Math.max(2, state.pageSize - 2);
+      renderServiceList(false);
+    }
+  }
 }
 
 function renderAll() {
@@ -568,6 +631,7 @@ window.addEventListener('resize', () => {
 // Initial hydration
 state.pageSize = computeAdaptivePageSize();
 renderAll();
+document.fonts?.ready?.then(syncAdaptivePageSize);
 
 // 로드 시 KV 최신 목록으로 조용히 동기화하고 탭 복귀 시에도 재확인한다(번들 데이터가 낡은 경우 갱신).
 refreshServices({ silent: true });
