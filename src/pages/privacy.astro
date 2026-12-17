@@ -1,0 +1,120 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BrandMark from '../components/BrandMark.astro';
+import { BUSINESS, SITE } from '../config/site';
+import '../styles/editorial.css';
+
+const updatedLabel = '2026년 12월 17일';
+---
+
+<BaseLayout
+  title="개인정보처리방침"
+  description="윤윤 서비스 허브의 개인정보 처리 및 쿠키·광고 안내"
+  chrome={false}
+  themeInit={false}
+  themeColor="#f9fafb"
+  bodyClass="editorial-hub"
+>
+  <Fragment slot="head">
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      (function () {
+        try {
+          var s = localStorage.getItem('color-scheme');
+          if (s === 'light' || s === 'dark') {
+            var m = document.querySelector('meta[name="color-scheme"]');
+            if (m) m.setAttribute('content', s);
+            var t = document.querySelector('meta[name="theme-color"]');
+            if (t) t.setAttribute('content', s === 'dark' ? '#0a0b0e' : '#f9fafb');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </Fragment>
+
+  <Fragment slot="header">
+    <header class="ed-header">
+      <div class="ed-container ed-header-inner">
+        <a href="/" class="ed-brand">
+          <BrandMark class="w-8 h-8 shrink-0" />
+          <span>{SITE.name}</span>
+          <span class="ed-brand-domain">{SITE.domain}</span>
+        </a>
+        <a href="/" class="ed-doc-home">홈으로</a>
+      </div>
+    </header>
+  </Fragment>
+
+  <article class="ed-container ed-doc">
+    <p class="ed-doc-kicker">Privacy Policy</p>
+    <h1 class="ed-doc-title">개인정보처리방침</h1>
+    <p class="ed-doc-updated">시행일: {updatedLabel} · {BUSINESS.companyName} ({BUSINESS.email})</p>
+
+    <section class="ed-doc-section" lang="ko">
+      <h2>1. 처리하는 정보와 목적</h2>
+      <p>
+        윤윤(이하 “운영자”)은 이 허브 사이트를 운영하면서 서비스 제공·보안·이용 통계를 위해
+        Cloudflare의 접속 로그(IP 주소, 브라우저/User-Agent, 요청 시각, 요청 경로 등)가 처리될 수 있음을 알립니다.
+        별도의 회원가입·로그인·결제 기능은 제공하지 않으며, 문의 메일을 보내는 경우 이메일 주소와 메일 내용이 처리됩니다.
+      </p>
+      <h2>2. 쿠키 및 광고</h2>
+      <p>
+        이 사이트는 Google AdSense 광고 스크립트를 사용합니다. Google 및 제3자 광고 제공업체는 쿠키 또는 유사 기술을
+        사용해 이 사이트와 다른 사이트 방문 기록을 바탕으로 광고를 게재할 수 있습니다. 맞춤형 광고는
+        <a href="https://adssettings.google.com/" rel="noopener noreferrer" target="_blank">Google 광고 설정</a>에서
+        관리할 수 있으며, 브라우저 설정으로 쿠키 저장을 거부할 수도 있습니다.
+      </p>
+      <h2>3. 보유 기간 및 제3자 처리</h2>
+      <p>
+        접속 로그와 광고·분석 데이터의 보유 기간은 Cloudflare 및 Google의 각 서비스 정책과 운영자의 설정에 따릅니다.
+        운영자는 법령상 의무가 있는 경우를 제외하고 수집한 정보를 판매하지 않습니다.
+      </p>
+      <h2>4. 이용자 권리 및 문의</h2>
+      <p>
+        개인정보 열람·정정·삭제 요청이나 처리에 관한 문의는 <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>로
+        보내 주세요. 쿠키 관리 방법은 사용 중인 브라우저의 도움말을 참고할 수 있습니다.
+      </p>
+    </section>
+
+    <hr class="ed-doc-divider" />
+
+    <section class="ed-doc-section" lang="en">
+      <h2>1. Information We Process</h2>
+      <p>
+        YunYun (“the operator”) operates this hub without accounts, logins, or payments. Cloudflare may process
+        access logs (IP address, browser/user agent, request time, and path) to operate, secure, and measure the site.
+        If you email us, your email address and message content are processed to respond to your inquiry.
+      </p>
+      <h2>2. Cookies and Advertising</h2>
+      <p>
+        This site uses the Google AdSense script. Google and third-party vendors may use cookies or similar
+        technologies to serve ads based on visits to this and other sites. You can manage personalized ads in
+        <a href="https://adssettings.google.com/" rel="noopener noreferrer" target="_blank">Google Ads Settings</a>
+        or disable cookies through your browser settings.
+      </p>
+      <h2>3. Retention and Third Parties</h2>
+      <p>
+        Retention of access logs and advertising/analytics data follows Cloudflare and Google service policies and
+        our configuration. We do not sell collected information except where required by law.
+      </p>
+      <h2>4. Your Rights and Contact</h2>
+      <p>
+        For access, correction, deletion, or privacy questions, contact
+        <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>. Cookie controls are available in your browser.
+      </p>
+    </section>
+  </article>
+
+  <Fragment slot="footer">
+    <footer class="ed-footer">
+      <div class="ed-container ed-footer-inner">
+        <span>상호 <strong>{BUSINESS.companyName}</strong> · 사업자등록번호 <span class="ed-footer-mono">{BUSINESS.registrationNumber}</span></span>
+        <nav class="ed-footer-links" aria-label="정책 링크">
+          <a class="ed-footer-link" href="/privacy">개인정보처리방침</a>
+          <span aria-hidden="true">·</span>
+          <a class="ed-footer-link" href="/terms">이용약관</a>
+        </nav>
+      </div>
+    </footer>
+  </Fragment>
+</BaseLayout>

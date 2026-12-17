@@ -14,6 +14,15 @@ export function decodeHtmlEntities(input) {
     .trim();
 }
 
+// 외부 서브도메인의 title/description은 SSR JSON 스크립트(<script type=application/json>)에
+// 포함되므로, HTML 마크업/스크립트 종결에 쓰이는 문자(<, >)를 제거한다.
+export function sanitizeExternalText(input) {
+  return String(input ?? '')
+    .replace(/[<>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function safeCodePoint(code) {
   try {
     return String.fromCodePoint(code);
@@ -23,8 +32,8 @@ function safeCodePoint(code) {
 }
 
 export function normalizeSiteTitle(rawTitle) {
-  if (!rawTitle) return undefined;
-  const trimmed = rawTitle.trim();
+  const trimmed = sanitizeExternalText(rawTitle);
+  if (!trimmed) return undefined;
   const primary = trimmed.split(/\s*(?:\||—|–|\s-\s)\s*/)[0]?.trim();
   return primary || trimmed;
 }
@@ -82,17 +91,20 @@ export function extractMetaFromHtml(html, baseUrl) {
     : undefined;
 
   let description;
-  for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
+  // content/href 속성값 안에 '>'가 있어도 태그가 잘리지 않도록 따옴표 내부를 하나의 토큰으로 매칭한다.
+  const metaTags = html.match(/<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi) ?? [];
+  for (const tag of metaTags) {
     const name = getAttribute(tag, 'name');
     if (name && name.toLowerCase() === 'description') {
       const content = getAttribute(tag, 'content');
-      if (content) description = decodeHtmlEntities(content.replace(/\s+/g, ' '));
+      if (content) description = sanitizeExternalText(decodeHtmlEntities(content.replace(/\s+/g, ' ')));
       break;
     }
   }
 
   let icon;
-  for (const tag of html.match(/<link\b[^>]*>/gi) ?? []) {
+  const linkTags = html.match(/<link\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi) ?? [];
+  for (const tag of linkTags) {
     const rel = getAttribute(tag, 'rel');
     if (!rel || !/icon/i.test(rel)) continue;
     const href = getAttribute(tag, 'href');
@@ -208,8 +220,9 @@ export async function buildProjectsPayload(options) {
 
     projects.push({
       id,
-      name: normalizeLocalizedName(liveMeta.title, id),
-      description: liveMeta.description || `${hostname}에서 운영 중인 윤윤 웹 서비스`,
+      name: normalizeLocalizedName(sanitizeExternalText(liveMeta.title), id),
+      description:
+        sanitizeExternalText(liveMeta.description) || `${hostname}에서 운영 중인 윤윤 웹 서비스`,
       url: `https://${hostname}`,
       hostname,
       category: '웹 서비스',

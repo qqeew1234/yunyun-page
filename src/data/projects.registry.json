@@ -112,7 +112,7 @@
         "Web"
       ],
       "status": "live",
-      "icon": "https://valuerate-ai.yunyun.page/favicon.ico",
+      "icon": "https://valuerate-ai.yunyun.page/favicon.svg",
       "order": 5,
       "shortName": {
         "ko": "저비용 AI 허브",
@@ -214,7 +214,7 @@
         "en": "Pulse"
       },
       "description": "OpenAI·Anthropic·Google 등 주요 AI 기업의 공식 릴리즈와 SDK 업데이트를 추적하는 시그널 중심 트래커",
-      "url": "https://pulse.yunyun.page",
+      "url": "https://pulse.yunyun.page/ai",
       "category": "AI · 트래커",
       "categoryEn": "AI · Tracker",
       "descriptionEn": "Signal-first tracker for official AI releases, SDK updates, and industry signals from OpenAI, Anthropic, Google, Cursor, Ollama, and more.",

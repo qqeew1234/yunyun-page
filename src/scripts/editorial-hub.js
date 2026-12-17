@@ -52,12 +52,15 @@ const I18N = {
     syncDone: (n) => `최신 동기화 완료 (${n}개 서비스)`,
     syncFail: '목록을 불러오지 못했습니다. 잠시 후 다시 시도하세요.',
     copied: (email) => `${email} 주소를 복사했습니다.`,
+    copyFail: '주소 복사에 실패했습니다. 직접 입력해 주세요.',
     bizNameLabel: '상호',
     bizRegLabel: '사업자등록번호',
     bizContactLabel: '문의',
     themeLabel: '테마 전환',
     prevPage: '이전',
     nextPage: '다음',
+    privacyLabel: '개인정보처리방침',
+    termsLabel: '이용약관',
   },
   en: {
     docTitle: 'YunYun · Service Hub',
@@ -82,12 +85,15 @@ const I18N = {
     syncDone: (n) => `Synced (${n} services)`,
     syncFail: 'Could not refresh the directory. Try again shortly.',
     copied: (email) => `Copied ${email} to clipboard.`,
+    copyFail: 'Copy failed. Please type the address manually.',
     bizNameLabel: 'Entity',
     bizRegLabel: 'Reg. No.',
     bizContactLabel: 'Contact',
     themeLabel: 'Toggle color theme',
     prevPage: 'Prev',
     nextPage: 'Next',
+    privacyLabel: 'Privacy Policy',
+    termsLabel: 'Terms of Service',
   },
 };
 
@@ -186,6 +192,11 @@ function applySchemeMeta(scheme) {
   const meta = document.querySelector('meta[name="color-scheme"]');
   if (meta) {
     meta.setAttribute('content', scheme ?? 'light dark');
+  }
+  const effective = scheme ?? getSystemScheme();
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute('content', effective === 'dark' ? '#0a0b0e' : '#f9fafb');
   }
 }
 
@@ -288,6 +299,11 @@ function renderHeaderAndHero() {
   if (footerCopy) {
     footerCopy.textContent = `© ${BIZ.year || new Date().getFullYear()} ${company}`;
   }
+
+  const privacyLink = document.getElementById('ed-footer-privacy');
+  if (privacyLink) privacyLink.textContent = t.privacyLabel;
+  const termsLink = document.getElementById('ed-footer-terms');
+  if (termsLink) termsLink.textContent = t.termsLabel;
 }
 
 function renderCategoryChips() {
@@ -451,7 +467,11 @@ async function refreshServices(options = {}) {
   const t = I18N[state.lang];
   const syncBtn = document.getElementById('ed-sync-btn');
   state.syncing = true;
-  if (syncBtn && !silent) syncBtn.dataset.syncing = 'true';
+  if (syncBtn) {
+    syncBtn.dataset.syncing = 'true';
+    syncBtn.disabled = true;
+    syncBtn.setAttribute('aria-busy', 'true');
+  }
   if (!silent) showToast(t.syncing);
 
   try {
@@ -507,7 +527,11 @@ async function refreshServices(options = {}) {
   } finally {
     if (silent) lastAutoSyncAt = Date.now();
     state.syncing = false;
-    if (syncBtn) syncBtn.dataset.syncing = 'false';
+    if (syncBtn) {
+      syncBtn.dataset.syncing = 'false';
+      syncBtn.disabled = false;
+      syncBtn.removeAttribute('aria-busy');
+    }
   }
 }
 
@@ -535,6 +559,10 @@ document.addEventListener('click', (event) => {
   } else if (action === 'toggle-theme') {
     toggleColorScheme();
   } else if (action === 'refresh-services') {
+    if (state.syncing) {
+      showToast(I18N[state.lang].syncing);
+      return;
+    }
     refreshServices();
   } else if (action === 'prev-page') {
     if (state.page > 1) {
@@ -554,11 +582,19 @@ document.addEventListener('click', (event) => {
     renderServiceList();
   } else if (action === 'copy-email') {
     const email = target.dataset.email || BIZ.email;
-    if (email && navigator.clipboard) {
-      navigator.clipboard.writeText(email).then(() => {
-        showToast(I18N[state.lang].copied(email));
-      });
+    if (!email) return;
+    if (!navigator.clipboard?.writeText) {
+      showToast(I18N[state.lang].copyFail);
+      return;
     }
+    navigator.clipboard
+      .writeText(email)
+      .then(() => {
+        showToast(I18N[state.lang].copied(email));
+      })
+      .catch(() => {
+        showToast(I18N[state.lang].copyFail);
+      });
   }
 });
 
@@ -587,6 +623,13 @@ document.addEventListener('keydown', (event) => {
       input.blur();
     }
   } else if (document.activeElement !== input && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    // 입력/버튼/링크 등 인터랙티브 요소가 포커스된 상태에서는 화살표 키를 가로채지 않는다.
+    const active = document.activeElement;
+    const interactive =
+      active instanceof HTMLElement &&
+      (active.isContentEditable ||
+        ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(active.tagName));
+    if (interactive) return;
     if (event.key === 'ArrowLeft' && state.page > 1) {
       state.page -= 1;
       renderServiceList();
@@ -629,6 +672,7 @@ window.addEventListener('resize', () => {
 });
 
 // Initial hydration
+applySchemeMeta(getStoredScheme());
 state.pageSize = computeAdaptivePageSize();
 renderAll();
 document.fonts?.ready?.then(syncAdaptivePageSize);

@@ -150,8 +150,9 @@ const bizData = {
     />
   </Fragment>
 
-  <header class="ed-header">
-    <div class="ed-container ed-header-inner">
+  <Fragment slot="header">
+    <header class="ed-header">
+      <div class="ed-container ed-header-inner">
       <a href="/" class="ed-brand">
         <BrandMark class="w-8 h-8 shrink-0" />
         <span id="ed-brand-title">{SITE.name}</span>
@@ -220,6 +221,7 @@ const bizData = {
       </div>
     </div>
   </header>
+  </Fragment>
 
   <div class="ed-container ed-main-shell">
     <section class="ed-hero" aria-labelledby="ed-hero-title">
@@ -255,7 +257,7 @@ const bizData = {
 
       <ul id="ed-service-list" class="ed-index">
         {
-          services.slice(0, 8).map((svc) => (
+          services.map((svc) => (
             <li class="ed-row-item">
               <a
                 href={svc.url}
@@ -317,8 +319,9 @@ const bizData = {
     </section>
   </div>
 
-  <footer class="ed-footer">
-    <div class="ed-container ed-footer-inner">
+  <Fragment slot="footer">
+    <footer class="ed-footer">
+      <div class="ed-container ed-footer-inner">
       <div id="ed-footer-biz" class="ed-footer-biz">
         <span>상호 <strong>{BUSINESS.companyName}</strong></span>
         <span aria-hidden="true">·</span>
@@ -336,13 +339,21 @@ const bizData = {
           </button>
         </span>
       </div>
-      <span id="ed-footer-copy">© {currentYear} {BUSINESS.companyName}</span>
-    </div>
-  </footer>
+      <div class="ed-footer-bottom">
+        <span id="ed-footer-copy">© {currentYear} {BUSINESS.companyName}</span>
+        <nav class="ed-footer-links" aria-label="정책 링크">
+          <a id="ed-footer-privacy" href="/privacy" class="ed-footer-link">개인정보처리방침</a>
+          <span aria-hidden="true">·</span>
+          <a id="ed-footer-terms" href="/terms" class="ed-footer-link">이용약관</a>
+        </nav>
+      </div>
+      </div>
+    </footer>
 
-  <div id="ed-toast" class="ed-toast" role="status" aria-live="polite" data-open="false"></div>
+    <div id="ed-toast" class="ed-toast" role="status" aria-live="polite" data-open="false"></div>
+  </Fragment>
 
-  <script id="services-data" type="application/json" set:html={JSON.stringify(services)}></script>
+  <script id="services-data" type="application/json" set:html={JSON.stringify(services).replace(/</g, '\\u003c')}></script>
   <script id="biz-data" type="application/json" set:html={JSON.stringify(bizData)}></script>
   <script src="../scripts/editorial-hub.js"></script>
 </BaseLayout>

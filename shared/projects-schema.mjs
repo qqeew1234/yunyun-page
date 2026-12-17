@@ -7,6 +7,11 @@ function isNonEmptyString(v) {
   return typeof v === 'string' && v.trim().length > 0;
 }
 
+// 외부 메타데이터가 SSR HTML로 렌더될 때 마크업/스크립트 주입을 막기 위해 <, >를 거부한다.
+function hasUnsafeHtml(v) {
+  return typeof v === 'string' && /[<>]/.test(v);
+}
+
 // name은 ko/en 양쪽 모두 문자열이어야 하며, 둘 중 하나 이상이 비어 있지 않아야 한다.
 function isValidLocalizedName(v) {
   return Boolean(v)
@@ -64,8 +69,17 @@ export function validateProjectsPayload(payload, options = {}) {
     }
     if (!isNonEmptyString(project.id)) errors.push(`${label}.id가 비어 있습니다.`);
     if (!isValidLocalizedName(project.name)) errors.push(`${label}.name이 {ko,en} 문자열 쌍이 아닙니다.`);
+    if (
+      project.name &&
+      typeof project.name === 'object' &&
+      (hasUnsafeHtml(project.name.ko) || hasUnsafeHtml(project.name.en))
+    ) {
+      errors.push(`${label}.name에 HTML 위험 문자(<, >)가 있습니다.`);
+    }
     if (!isNonEmptyString(project.description)) errors.push(`${label}.description이 비어 있습니다.`);
+    if (hasUnsafeHtml(project.description)) errors.push(`${label}.description에 HTML 위험 문자(<, >)가 있습니다.`);
     if (!isNonEmptyString(project.category)) errors.push(`${label}.category가 비어 있습니다.`);
+    if (hasUnsafeHtml(project.category)) errors.push(`${label}.category에 HTML 위험 문자(<, >)가 있습니다.`);
     if (!ALLOWED_STATUSES.has(project.status)) {
       errors.push(`${label}.status가 허용값(live/beta/coming_soon)이 아닙니다: ${String(project.status)}`);
     }
@@ -87,9 +101,17 @@ export function validateProjectsPayload(payload, options = {}) {
     }
     if (project.tags !== undefined && (!Array.isArray(project.tags) || !project.tags.every(isNonEmptyString))) {
       errors.push(`${label}.tags가 비어 있지 않은 문자열 배열이 아닙니다.`);
+    } else if (Array.isArray(project.tags) && project.tags.some(hasUnsafeHtml)) {
+      errors.push(`${label}.tags에 HTML 위험 문자(<, >)가 있습니다.`);
     }
     if (project.shortName !== undefined && !isLocalizedPair(project.shortName)) {
       errors.push(`${label}.shortName이 {ko,en} 중 하나 이상 비어 있지 않은 문자열 쌍이 아닙니다.`);
+    } else if (
+      project.shortName &&
+      typeof project.shortName === 'object' &&
+      (hasUnsafeHtml(project.shortName.ko) || hasUnsafeHtml(project.shortName.en))
+    ) {
+      errors.push(`${label}.shortName에 HTML 위험 문자(<, >)가 있습니다.`);
     }
     if (project.id) {
       if (ids.has(project.id)) errors.push(`payload.projects: id가 중복되었습니다: ${project.id}`);

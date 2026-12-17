@@ -8,6 +8,10 @@ function isNonEmptyString(v) {
   return typeof v === 'string' && v.trim().length > 0;
 }
 
+function hasUnsafeHtml(v) {
+  return typeof v === 'string' && /[<>]/.test(v);
+}
+
 function isLocalizedPair(v) {
   return Boolean(v)
     && typeof v === 'object'
@@ -33,7 +37,9 @@ function validateProjectFields(project, label, errors) {
   if (!isNonEmptyString(project.id)) errors.push(`${label}.id가 비어 있습니다.`);
   if (!isLocalizedPair(project.name)) errors.push(`${label}.name이 {ko,en} 중 하나 이상 비어 있지 않은 문자열 쌍이 아닙니다.`);
   if (!isNonEmptyString(project.description)) errors.push(`${label}.description이 비어 있습니다.`);
+  if (hasUnsafeHtml(project.description)) errors.push(`${label}.description에 HTML 위험 문자(<, >)가 있습니다.`);
   if (!isNonEmptyString(project.category)) errors.push(`${label}.category가 비어 있습니다.`);
+  if (hasUnsafeHtml(project.category)) errors.push(`${label}.category에 HTML 위험 문자(<, >)가 있습니다.`);
   if (!ALLOWED_STATUSES.has(project.status)) {
     errors.push(`${label}.status가 허용값(live/beta/coming_soon)이 아닙니다: ${String(project.status)}`);
   }
@@ -56,10 +62,18 @@ function validateProjectFields(project, label, errors) {
   if (project.tags !== undefined) {
     if (!Array.isArray(project.tags) || !project.tags.every(isNonEmptyString)) {
       errors.push(`${label}.tags가 비어 있지 않은 문자열 배열이 아닙니다.`);
+    } else if (project.tags.some(hasUnsafeHtml)) {
+      errors.push(`${label}.tags에 HTML 위험 문자(<, >)가 있습니다.`);
     }
   }
   if (project.shortName !== undefined && !isLocalizedPair(project.shortName)) {
     errors.push(`${label}.shortName이 {ko,en} 중 하나 이상 비어 있지 않은 문자열 쌍이 아닙니다.`);
+  } else if (
+    project.shortName &&
+    typeof project.shortName === 'object' &&
+    (hasUnsafeHtml(project.shortName.ko) || hasUnsafeHtml(project.shortName.en))
+  ) {
+    errors.push(`${label}.shortName에 HTML 위험 문자(<, >)가 있습니다.`);
   }
 }
 

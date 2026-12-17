@@ -64,7 +64,16 @@ if (indexHtml) {
     errors.push('index.html canonical이 https://yunyun.page/가 아닙니다.');
   }
   if (!indexHtml.includes('property="og:image"')) errors.push('index.html에 og:image가 없습니다.');
+  if (!indexHtml.includes('content="https://yunyun.page/og-image.png"')) {
+    errors.push('index.html og:image가 /og-image.png가 아닙니다.');
+  }
+  if (!indexHtml.includes('property="og:image:width" content="1200"')) {
+    errors.push('index.html og:image:width가 1200이 아닙니다.');
+  }
   if (!/<noscript>/.test(indexHtml)) errors.push('index.html에 noscript 폴백이 없습니다.');
+  if (!indexHtml.includes('href="/privacy"') || !indexHtml.includes('href="/terms"')) {
+    errors.push('index.html 푸터에 개인정보처리방침/이용약관 링크가 없습니다.');
+  }
 
   const projects = JSON.parse(await readFile(resolve(ROOT_DIR, 'src/data/projects.generated.json'), 'utf8'));
   const noscript = indexHtml.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1] ?? '';
@@ -78,6 +87,11 @@ if (indexHtml) {
 if (notFoundHtml && !notFoundHtml.includes('content="noindex, nofollow"')) {
   errors.push('404.html에 noindex 메타태그가 없습니다.');
 }
+if (notFoundHtml && /rel="canonical"/.test(notFoundHtml)) {
+  errors.push('404.html에 self-canonical 링크가 남아 있습니다.');
+}
+const ogImage = await readFile(resolve(DIST, 'og-image.png')).catch(() => null);
+if (!ogImage) errors.push('dist/og-image.png이 없습니다.');
 
 const sitemapIndex = await readFile(resolve(DIST, 'sitemap-index.xml'), 'utf8').catch(() => null);
 if (!sitemapIndex) errors.push('dist/sitemap-index.xml이 없습니다.');

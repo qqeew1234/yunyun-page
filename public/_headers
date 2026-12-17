@@ -12,6 +12,9 @@
 /icon-*.png
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
+/og-image.png
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
 /favicon.ico
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 

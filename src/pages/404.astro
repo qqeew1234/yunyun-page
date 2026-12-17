@@ -11,6 +11,7 @@ const currentYear = new Date().getFullYear();
   title="페이지를 찾을 수 없습니다"
   description="요청하신 페이지가 존재하지 않거나 이동되었습니다."
   noindex={true}
+  canonical={false}
   chrome={false}
   themeInit={false}
   themeColor="#f9fafb"
@@ -31,8 +32,9 @@ const currentYear = new Date().getFullYear();
     </script>
   </Fragment>
 
-  <header class="ed-header">
-    <div class="ed-container ed-header-inner">
+  <Fragment slot="header">
+    <header class="ed-header">
+      <div class="ed-container ed-header-inner">
       <a href="/" class="ed-brand">
         <BrandMark class="w-8 h-8 shrink-0" />
         <span>{SITE.name}</span>
@@ -40,6 +42,7 @@ const currentYear = new Date().getFullYear();
       </a>
     </div>
   </header>
+  </Fragment>
 
   <section class="ed-container ed-hero" style="padding-block: clamp(4rem, 12vw, 7rem);">
     <p class="ed-row-domain" style="margin-bottom: 0.75rem;">404 · Not Found</p>
@@ -54,8 +57,9 @@ const currentYear = new Date().getFullYear();
     </div>
   </section>
 
-  <footer class="ed-footer">
-    <div class="ed-container ed-footer-inner">
+  <Fragment slot="footer">
+    <footer class="ed-footer">
+      <div class="ed-container ed-footer-inner">
       <div class="ed-footer-biz">
         <span>상호 <strong>{BUSINESS.companyName}</strong></span>
         <span aria-hidden="true">·</span>
@@ -63,5 +67,6 @@ const currentYear = new Date().getFullYear();
       </div>
       <span>© {currentYear} {BUSINESS.companyName}</span>
     </div>
-  </footer>
+    </footer>
+  </Fragment>
 </BaseLayout>

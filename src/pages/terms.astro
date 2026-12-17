@@ -1,0 +1,126 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BrandMark from '../components/BrandMark.astro';
+import { BUSINESS, SITE } from '../config/site';
+import '../styles/editorial.css';
+
+const updatedLabel = '2026년 12월 17일';
+---
+
+<BaseLayout
+  title="이용약관"
+  description="윤윤 서비스 허브 이용 조건 및 책임 안내"
+  chrome={false}
+  themeInit={false}
+  themeColor="#f9fafb"
+  bodyClass="editorial-hub"
+>
+  <Fragment slot="head">
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      (function () {
+        try {
+          var s = localStorage.getItem('color-scheme');
+          if (s === 'light' || s === 'dark') {
+            var m = document.querySelector('meta[name="color-scheme"]');
+            if (m) m.setAttribute('content', s);
+            var t = document.querySelector('meta[name="theme-color"]');
+            if (t) t.setAttribute('content', s === 'dark' ? '#0a0b0e' : '#f9fafb');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </Fragment>
+
+  <Fragment slot="header">
+    <header class="ed-header">
+      <div class="ed-container ed-header-inner">
+        <a href="/" class="ed-brand">
+          <BrandMark class="w-8 h-8 shrink-0" />
+          <span>{SITE.name}</span>
+          <span class="ed-brand-domain">{SITE.domain}</span>
+        </a>
+        <a href="/" class="ed-doc-home">홈으로</a>
+      </div>
+    </header>
+  </Fragment>
+
+  <article class="ed-container ed-doc">
+    <p class="ed-doc-kicker">Terms of Service</p>
+    <h1 class="ed-doc-title">이용약관</h1>
+    <p class="ed-doc-updated">시행일: {updatedLabel} · {BUSINESS.companyName} ({BUSINESS.email})</p>
+
+    <section class="ed-doc-section" lang="ko">
+      <h2>1. 목적 및 서비스</h2>
+      <p>
+        이 약관은 윤윤(이하 “운영자”)이 제공하는 서비스 허브 <a href={SITE.url}>yunyun.page</a>의 이용 조건을 정합니다.
+        허브는 운영자가 제공하는 웹 서비스와 앱으로 연결되는 정적 디렉토리이며, 개별 연결 서비스에는 각 서비스의 약관이
+        추가로 적용될 수 있습니다.
+      </p>
+      <h2>2. 이용 및 링크</h2>
+      <p>
+        이용자는 허브를 통해 제공되는 링크를 자유롭게 열람할 수 있습니다. 외부 링크의 가용성·콘텐츠는 해당 서비스의
+        제공 주체가 관리하며, 운영자는 링크 대상 서비스의 중단 또는 변경을 통제하지 않습니다.
+      </p>
+      <h2>3. 지식재산권 및 금지 행위</h2>
+      <p>
+        사이트의 상표·로고·디자인·문구에 대한 권리는 운영자 또는 정당한 권리자에게 있습니다. 허브의 운영을 방해하는
+        자동화 수집, 무단 복제, 보안 우회, 악성 코드 유포를 금지합니다.
+      </p>
+      <h2>4. 면책 및 책임 제한</h2>
+      <p>
+        허브는 정보 제공을 목적으로 “있는 그대로” 제공됩니다. 운영자는 허브의 중단·오류·링크 대상 서비스 이용으로 발생한
+        손해에 대해 법이 허용하는 범위에서 책임을 지지 않습니다.
+      </p>
+      <h2>5. 약관 변경 및 문의</h2>
+      <p>
+        약관이 변경되면 이 페이지에 개정 내용을 게시합니다. 문의는 <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>로
+        보내 주세요.
+      </p>
+    </section>
+
+    <hr class="ed-doc-divider" />
+
+    <section class="ed-doc-section" lang="en">
+      <h2>1. Purpose and Service</h2>
+      <p>
+        These terms govern the service hub at <a href={SITE.url}>yunyun.page</a> operated by YunYun. The hub is a
+        static directory linking to services and apps operated by YunYun; individual linked services may have
+        additional terms.
+      </p>
+      <h2>2. Use and Links</h2>
+      <p>
+        You may browse the links provided. Linked services are operated independently; the operator does not control
+        their availability, changes, or content.
+      </p>
+      <h2>3. Intellectual Property and Prohibited Conduct</h2>
+      <p>
+        Trademarks, logos, design, and copy belong to the operator or their respective owners. Automated scraping
+        that disrupts the service, unauthorized reproduction, security bypass, and malware distribution are prohibited.
+      </p>
+      <h2>4. Disclaimer and Limitation of Liability</h2>
+      <p>
+        The hub is provided “as is” for informational purposes. To the extent permitted by law, the operator is not
+        liable for interruptions, errors, or damages arising from use of linked services.
+      </p>
+      <h2>5. Changes and Contact</h2>
+      <p>
+        Updates will be posted on this page. Contact <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> with
+        questions.
+      </p>
+    </section>
+  </article>
+
+  <Fragment slot="footer">
+    <footer class="ed-footer">
+      <div class="ed-container ed-footer-inner">
+        <span>상호 <strong>{BUSINESS.companyName}</strong> · 사업자등록번호 <span class="ed-footer-mono">{BUSINESS.registrationNumber}</span></span>
+        <nav class="ed-footer-links" aria-label="정책 링크">
+          <a class="ed-footer-link" href="/privacy">개인정보처리방침</a>
+          <span aria-hidden="true">·</span>
+          <a class="ed-footer-link" href="/terms">이용약관</a>
+        </nav>
+      </div>
+    </footer>
+  </Fragment>
+</BaseLayout>

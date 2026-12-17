@@ -10,7 +10,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/projects.json"]
+    "run_worker_first": ["/projects.json", "/version.json", "/health", "/404", "/404/"]
   },
   "kv_namespaces": [
     {

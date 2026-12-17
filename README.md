@@ -48,3 +48,25 @@ npm run deploy
 - 자동 제외 규칙·개별 서비스 메타데이터 덮어쓰기: [src/data/projects.registry.json](src/data/projects.registry.json)
 - 사이트 및 사업자 설정: [src/config/site.ts](src/config/site.ts)
 - Google AdSense 게시자 ID: `PUBLIC_ADSENSE_ID` 환경변수 또는 [src/config/site.ts](src/config/site.ts) 기본값 + [public/ads.txt](public/ads.txt)
+
+## 운영 기능 및 엔드포인트
+
+- **업데이트 감지**: `astro.config.mjs`가 빌드마다 `/version.json`에 buildId를 기록하고, `src/components/UpdatePrompt.astro`가 3분 간격으로 폴링해 새 배포를 감지하면 자동 새로고침합니다. Worker가 `/version.json`을 `no-store`로 직접 서빙하므로 엣지 캐시에 묶이지 않습니다.
+- **Google AdSense**: [src/config/site.ts](src/config/site.ts)의 `PUBLIC_ADSENSE_ID` 또는 기본값 + [public/ads.txt](public/ads.txt)를 사용합니다. 현재는 광고 스크립트를 기본 로드하며, 광고 슬롯을 추가하기 전까지는 실제 광고가 표시되지 않을 수 있습니다.
+- **헬스체크**: `GET /health`는 Worker 상태와 `PROJECTS_KV` 읽기 상태(`kv.state`, `kv.fallback`)를 JSON으로 반환합니다.
+- **정책 페이지**: `/privacy`(개인정보처리방침, AdSense 쿠키·Cloudflare 로그 안내), `/terms`(이용약관) 정적 페이지를 제공합니다.
+- **DNS 읽기 토큰 폴백**: `scripts/sync-projects.mjs`는 `CF_DNS_READ_TOKEN`이 있으면 우선 사용하고, 없으면 `CLOUDFLARE_API_TOKEN`으로 Cloudflare DNS를 조회합니다.
+
+## 데이터 최신성 및 스케줄 주의
+
+- GitHub Actions의 `schedule`은 best-effort이며 지연될 수 있습니다. `sync-projects.yml`은 매시간 17분 cron으로 설정되어 있지만 실제 실행 간격은 길어질 수 있습니다. 생성된 `src/data/projects.generated.json`은 실제 변경이 있을 때만 자동 커밋되어 번들 폴백과 KV의 드리프트를 줄입니다.
+
+## 배포 장애 시 롤백
+
+1. Cloudflare Workers 이전 버전을 즉시 롤백합니다:
+   ```bash
+   npx wrangler rollback
+   ```
+2. 직전 정상 커밋을 확인하고 필요 시 되돌린 뒤 `master`에 푸시합니다.
+3. `https://yunyun.page/version.json`, `/health`, `/`, `/projects.json` 순으로 상태를 확인합니다.
+4. KV 데이터 이상 시 이전 `projects.json` 백업 값으로 복원합니다(`wrangler kv key put`).

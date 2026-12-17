@@ -21,13 +21,21 @@ const buildVersionIntegration = {
 
 // 빌드된 HTML의 인라인 <script> 내용 해시를 CSP script-src에 주입한다.
 // _headers의 __INLINE_SCRIPT_HASHES__ 플레이스홀더를 실제 sha256 해시 목록으로 교체.
+async function collectHtmlFiles(dir) {
+  const files = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const child = new URL(entry.name + (entry.isDirectory() ? '/' : ''), dir);
+    if (entry.isDirectory()) files.push(...(await collectHtmlFiles(child)));
+    else if (entry.name.endsWith('.html')) files.push(child);
+  }
+  return files;
+}
+
 const cspHashIntegration = {
   name: 'csp-inline-script-hashes',
   hooks: {
     'astro:build:done': async ({ dir }) => {
-      const htmlFiles = (await readdir(dir))
-        .filter((name) => name.endsWith('.html'))
-        .map((name) => new URL(name, dir));
+      const htmlFiles = await collectHtmlFiles(dir);
       const hashes = new Set();
       for (const file of htmlFiles) {
         const html = await readFile(file, 'utf8');
