@@ -4,8 +4,8 @@
     "name": "윤윤",
     "url": "https://yunyun.page"
   },
-  "updatedAt": "2026-12-15T12:25:18.162Z",
-  "source": "registry-offline",
+  "updatedAt": "2026-12-17T13:14:19.404Z",
+  "source": "cloudflare-dns",
   "projects": [
     {
       "id": "derm",
@@ -22,7 +22,7 @@
         "PWA"
       ],
       "status": "live",
-      "icon": "https://derm.yunyun.page/app-icon-light.png",
+      "icon": "https://derm.yunyun.page/favicon.svg",
       "order": 1,
       "categoryEn": "Health · Local",
       "descriptionEn": "Map and location search for board-certified dermatology clinics powered by HIRA public data.",
@@ -82,7 +82,7 @@
         "PWA"
       ],
       "status": "live",
-      "icon": "https://sundaynotification.yunyun.page/favicon.svg",
+      "icon": "https://sundaynotification.yunyun.page/favicon.png?v=3",
       "order": 3,
       "categoryEn": "Gaming · Alerts",
       "descriptionEn": "Weekly alert hub for Sunday Maple events and push notifications at a glance.",
