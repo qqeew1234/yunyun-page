@@ -1,6 +1,11 @@
 import { describe, test, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
+
+const bundledPayload = JSON.parse(
+  await readFile(new URL('../src/data/projects.generated.json', import.meta.url), 'utf8')
+);
 
 const validPayload = {
   schemaVersion: 1,
@@ -77,13 +82,13 @@ describe('worker /projects.json', () => {
     assert.equal(body.projects[0].id, 'svc');
   });
 
-  test('KV가 비어 있으면 번들 폴백(11개)을 서빙한다', async () => {
+  test('KV가 비어 있으면 번들 폴백을 서빙한다', async () => {
     const env = createEnv(null);
     const res = await worker.fetch(new Request('https://yunyun.page/projects.json'), env);
     assert.equal(res.status, 200);
     const body = await res.json();
-    assert.ok(body.projects.length >= 1);
-    assert.equal(body.source, 'registry-offline');
+    assert.equal(body.projects.length, bundledPayload.projects.length);
+    assert.equal(body.source, bundledPayload.source);
   });
 
   test('KV JSON 파싱 실패 시 번들 폴백으로 복구한다', async () => {
@@ -91,7 +96,8 @@ describe('worker /projects.json', () => {
     const res = await worker.fetch(new Request('https://yunyun.page/projects.json'), env);
     assert.equal(res.status, 200);
     const body = await res.json();
-    assert.equal(body.source, 'registry-offline');
+    assert.equal(body.projects.length, bundledPayload.projects.length);
+    assert.equal(body.source, bundledPayload.source);
   });
 
   test('OPTIONS 204, POST 405, HEAD 본문 없음', async () => {
