@@ -37,16 +37,19 @@ function buildIco(images) {
   return Buffer.concat([header, ...entries, ...images.map((image) => image.data)]);
 }
 
+function buildOpaqueSvg(svg, scale = 1.18) {
+  const marker = '<g transform="translate(64 64) scale(1.18)">';
+  if (!svg.includes(marker)) {
+    throw new Error('favicon.svg의 브랜드 그룹 마커를 찾을 수 없습니다.');
+  }
+  return svg.replace(
+    marker,
+    `<rect width="128" height="128" fill="#08090C"/>\n  <g transform="translate(64 64) scale(${scale})">`
+  );
+}
+
 function buildMaskableSvg(faviconSvg) {
-  return faviconSvg
-    .replace(
-      '<rect width="128" height="128" rx="28" fill="url(#yunyun-logo-bg)"/>',
-      '<rect width="128" height="128" fill="#08090C"/>'
-    )
-    .replace(
-      '<g transform="translate(64 64) scale(1.18)">',
-      '<g transform="translate(64 64) scale(0.86)">'
-    );
+  return buildOpaqueSvg(faviconSvg, 0.86);
 }
 
 function buildOgSvg() {
@@ -95,19 +98,20 @@ async function main() {
   const faviconSvg = await readFile(resolve(PUBLIC_DIR, 'favicon.svg'), 'utf8');
   const logoMaskSvg = await readFile(resolve(PUBLIC_DIR, 'logo-mark.svg'), 'utf8');
 
-  const sizes = [
+  const transparentSizes = [
     [16, 'favicon-16.png'],
     [32, 'favicon-32.png'],
     [48, 'favicon-48.png'],
-    [180, 'apple-touch-icon.png'],
     [192, 'icon-192.png'],
     [512, 'icon-512.png'],
   ];
 
-  for (const [size, outFile] of sizes) {
+  for (const [size, outFile] of transparentSizes) {
     await renderPng(faviconSvg, size, outFile);
   }
 
+  // Apple 터치 아이콘과 maskable 아이콘은 플랫폼 요구사항상 불투명 배경을 유지합니다.
+  await renderPng(buildOpaqueSvg(faviconSvg), 180, 'apple-touch-icon.png');
   await renderPng(buildMaskableSvg(faviconSvg), 512, 'icon-512-maskable.png');
 
   const icoSizes = [16, 32, 48];

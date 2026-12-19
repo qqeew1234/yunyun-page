@@ -1,9 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="yunyun-logo-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0F1218"/>
-      <stop offset="100%" stop-color="#08090C"/>
-    </linearGradient>
     <linearGradient id="yunyun-logo-orbit" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#D9FBFF"/>
       <stop offset="55%" stop-color="#47C6FF"/>
@@ -19,8 +15,6 @@
       <stop offset="100%" stop-color="#47C6FF" stop-opacity="0"/>
     </radialGradient>
   </defs>
-
-  <rect width="128" height="128" rx="28" fill="url(#yunyun-logo-bg)"/>
 
   <g transform="translate(64 64) scale(1.18)">
     <circle r="34" fill="url(#yunyun-logo-glow)"/>
