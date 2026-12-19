@@ -241,26 +241,6 @@ body.editorial-hub :focus-visible {
   }
 }
 
-.ed-hero-kicker {
-  margin: 0 0 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ed-accent);
-}
-
-.ed-hero-rule {
-  display: block;
-  box-sizing: border-box;
-  width: 56px;
-  height: 6px;
-  margin: 0 0 0.9rem;
-  background: var(--ed-accent-solid);
-  border: 1px solid var(--ed-accent-border);
-}
-
 .ed-hero-title {
   margin: 0;
   font-size: clamp(1.5rem, 2.8vw, 2.125rem);
