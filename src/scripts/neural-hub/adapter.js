@@ -1,7 +1,7 @@
 // 서비스 메타데이터 정규화: 기존 CelestialService(한/영 로컬라이즈)에
 // shortName/tags/categoryTokens/nodeColor를 보강한다. 순수 함수 (단위 테스트 대상).
 
-export const DEFAULT_NODE_COLOR = '#FF6363';
+export const DEFAULT_NODE_COLOR = '#47C6FF';
 
 const MAX_SHORT_NAME_CHARS = 12;
 

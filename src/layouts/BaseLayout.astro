@@ -18,7 +18,6 @@ interface Props {
   chrome?: boolean;
   bodyClass?: string;
   themeColor?: string;
-  themeInit?: boolean;
 }
 
 const {
@@ -31,8 +30,7 @@ const {
   jsonLd,
   chrome = true,
   bodyClass,
-  themeColor = '#05070c',
-  themeInit = true,
+  themeColor = '#08090C',
 } = Astro.props;
 
 // 브라우저 탭은 짧고 군더더기 없이: "페이지 · 브랜드" / 홈은 "브랜드 · 설명"
@@ -61,27 +59,24 @@ const defaultSchemas: Array<Record<string, unknown>> = [
 ];
 
 const structuredData = jsonLd ?? defaultSchemas;
-
-// intelligence-update 방식: localStorage 값(light/dark/없음=auto) + 시스템 설정으로 FOUC 없이 .dark 적용
-const THEME_INIT = `(function(){try{var t=localStorage.getItem("yunyun:theme");var d=t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);var m=document.querySelector('meta[name="theme-color"]');if(m){m.setAttribute("content",d?"#0a0b0e":"#f9fafb");}}catch(e){}})();`;
 ---
 
 <!doctype html>
-<html lang="ko">
+<html lang="ko" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content={themeColor} />
-    {themeInit && <script is:inline set:html={THEME_INIT}></script>}
+    <meta name="color-scheme" content="dark" />
     {canonical && <link rel="canonical" href={canonicalUrl} />}
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=sky" />
-    <link rel="icon" href="/favicon.ico?v=sky" sizes="any" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=sky" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=sky" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=sky" />
-    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=night" />
+    <link rel="icon" href="/favicon.ico?v=night" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=night" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=night" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=night" />
+    <link rel="manifest" href="/site.webmanifest?v=night" />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
 
     <meta property="og:type" content={ogType} />
@@ -90,14 +85,14 @@ const THEME_INIT = `(function(){try{var t=localStorage.getItem("yunyun:theme");v
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:site_name" content={`${SITE.name} (${SITE.domain})`} />
     <meta property="og:locale" content={SITE.locale} />
-    <meta property="og:image" content={`${SITE.url}/og-image.png`} />
+    <meta property="og:image" content={`${SITE.url}/og-image.png?v=night`} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={`${SITE.name} (${SITE.domain}) 서비스 허브`} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={`${SITE.url}/og-image.png`} />
+    <meta name="twitter:image" content={`${SITE.url}/og-image.png?v=night`} />
 
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link
@@ -122,13 +117,13 @@ const THEME_INIT = `(function(){try{var t=localStorage.getItem("yunyun:theme");v
   <body
     class:list={[
       chrome
-        ? 'matte-canvas flex min-h-screen flex-col text-[var(--text-primary)] antialiased selection:bg-[#FF6363]/30'
+        ? 'matte-canvas flex min-h-screen flex-col text-[var(--text-primary)] antialiased'
         : bodyClass,
     ]}
   >
     <a
       href="#main-content"
-      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[6px] focus:bg-[var(--accent-solid)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[6px] focus:bg-[var(--accent-solid)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--on-accent)]"
     >
       본문 바로가기
     </a>

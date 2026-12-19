@@ -116,20 +116,13 @@ const bizData = {
   titleOverride={`${SITE.name} · 서비스 허브`}
   description="윤윤이 직접 만들고 운영하는 웹 서비스와 앱을 공식 디렉토리 yunyun.page에서 한눈에 확인하고 실행하세요."
   chrome={false}
-  themeInit={false}
-  themeColor="#f9fafb"
+  themeColor="#08090C"
   bodyClass="editorial-hub"
 >
   <Fragment slot="head">
-    <meta name="color-scheme" content="light dark" />
     <script is:inline>
       (function () {
         try {
-          var s = localStorage.getItem('color-scheme');
-          if (s === 'light' || s === 'dark') {
-            var m = document.querySelector('meta[name="color-scheme"]');
-            if (m) m.setAttribute('content', s);
-          }
           var saved = JSON.parse(localStorage.getItem('yunyun_hub_prefs_v1') || 'null');
           var lang =
             saved && (saved.lang === 'ko' || saved.lang === 'en')
@@ -197,27 +190,6 @@ const bizData = {
             EN
           </button>
         </div>
-
-        <button
-          type="button"
-          id="ed-theme-btn"
-          class="ed-icon-btn"
-          data-action="toggle-theme"
-          aria-label="테마 전환"
-          title="테마 전환"
-        >
-          <span class="ed-theme-icon-light" aria-hidden="true">
-            <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
-            </svg>
-          </span>
-          <span class="ed-theme-icon-dark" aria-hidden="true">
-            <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="4" />
-              <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
-            </svg>
-          </span>
-        </button>
       </div>
     </div>
   </header>
@@ -225,6 +197,8 @@ const bizData = {
 
   <div class="ed-container ed-main-shell">
     <section class="ed-hero" aria-labelledby="ed-hero-title">
+      <p class="ed-hero-kicker">YUNYUN / SERVICE HUB</p>
+      <span class="ed-hero-rule" aria-hidden="true"></span>
       <h1 id="ed-hero-title" class="ed-hero-title">윤윤의 웹 서비스</h1>
       <p id="ed-hero-desc" class="ed-hero-desc">
         직접 만들고 운영하는 서비스를 한곳에 모았습니다.

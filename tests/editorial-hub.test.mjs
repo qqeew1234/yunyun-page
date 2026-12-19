@@ -74,15 +74,14 @@ const payload = {
 };
 
 const fixture = `<!doctype html><html lang="ko"><head>
-  <meta name="color-scheme" content="light dark" />
-  <meta name="theme-color" content="#f9fafb" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#08090C" />
   </head><body class="editorial-hub">
   <a href="#main-content">본문 바로가기</a>
   <header class="ed-header">
     <span id="ed-brand-title">윤윤</span>
     <button id="ed-sync-btn" data-action="refresh-services" data-syncing="false"><span id="ed-sync-count"></span><span id="ed-sync-time"></span></button>
     <div id="ed-lang-group"><button data-action="set-lang" data-lang="ko" aria-pressed="true">한글</button><button data-action="set-lang" data-lang="en" aria-pressed="false">EN</button></div>
-    <button id="ed-theme-btn" data-action="toggle-theme"></button>
   </header>
   <main id="main-content" tabindex="-1">
     <section class="ed-directory-section">

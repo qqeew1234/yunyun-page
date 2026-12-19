@@ -1,42 +1,32 @@
-/* YunYun Editorial Studio Index — Light/Dark Dual Scheme */
+/* YunYun Editorial Studio Index — Night Halftone (Dark Only) */
 
 :root:has(body.editorial-hub) {
-  color-scheme: light dark;
-}
-
-:root:has(body.editorial-hub):has(> head > meta[name="color-scheme"][content="dark"]) {
   color-scheme: dark;
 }
 
-:root:has(body.editorial-hub):has(> head > meta[name="color-scheme"][content="light"]) {
-  color-scheme: light;
-}
-
 html:has(body.editorial-hub) {
-  background-color: light-dark(#f9fafb, #0a0b0e);
+  background-color: var(--night-canvas);
 }
 
 body.editorial-hub {
-  --ed-bg: light-dark(#f9fafb, #0a0b0e);
-  --ed-surface: light-dark(#ffffff, #111319);
-  --ed-hover: light-dark(#f1f3f6, #151821);
-  --ed-ink: light-dark(#111318, #f3f4f6);
-  --ed-ink-sub: light-dark(#4b5563, #9ca3af);
-  --ed-ink-muted: light-dark(#6b7280, #8b93a1);
-  --ed-line: light-dark(#e5e7eb, rgba(255, 255, 255, 0.09));
-  --ed-line-strong: light-dark(#d1d5db, rgba(255, 255, 255, 0.16));
-  --ed-accent: light-dark(
-    color-mix(in srgb, var(--brand) 60%, #000000),
-    var(--brand)
-  );
-  --ed-accent-soft: light-dark(
-    color-mix(in srgb, var(--ed-accent) 9%, transparent),
-    color-mix(in srgb, var(--ed-accent) 13%, transparent)
-  );
-  --ed-status-live: light-dark(#16a34a, #34d399);
-  --ed-status-standby: light-dark(#d97706, #fbbf24);
-  --ed-status-inactive: light-dark(#6b7280, #6b7280);
-  --ed-status-error: light-dark(#dc2626, #f87171);
+  --ed-bg: var(--night-canvas);
+  --ed-surface: var(--night-surface);
+  --ed-hover: color-mix(in srgb, var(--night-cyan) 5%, var(--night-surface));
+  --ed-ink: var(--night-ice);
+  --ed-ink-sub: color-mix(in srgb, var(--night-ice) 74%, var(--night-canvas));
+  --ed-ink-muted: color-mix(in srgb, var(--night-ice) 52%, var(--night-canvas));
+  --ed-line: color-mix(in srgb, var(--night-ice) 11%, transparent);
+  --ed-line-strong: color-mix(in srgb, var(--night-ice) 19%, transparent);
+  --ed-accent: var(--night-cyan);
+  --ed-accent-soft: color-mix(in srgb, var(--night-cyan) 13%, transparent);
+  --ed-accent-solid: var(--night-blue);
+  --ed-accent-solid-hover: var(--night-blue-hover);
+  --ed-accent-border: color-mix(in srgb, var(--night-cyan) 45%, transparent);
+  --ed-on-accent: #F4FEFF;
+  --ed-status-live: #34D399;
+  --ed-status-standby: #FBBF24;
+  --ed-status-inactive: #6B7280;
+  --ed-status-error: #F87171;
 
   background-color: var(--ed-bg);
   color: var(--ed-ink);
@@ -51,8 +41,8 @@ body.editorial-hub {
 }
 
 body.editorial-hub ::selection {
-  background: var(--ed-accent-soft);
-  color: var(--ed-ink);
+  background: color-mix(in srgb, var(--night-blue) 42%, transparent);
+  color: var(--night-ice);
 }
 
 body.editorial-hub :focus-visible {
@@ -213,36 +203,62 @@ body.editorial-hub :focus-visible {
   font-weight: 700;
 }
 
-/* Theme toggle icon branching via CSS (no JS needed for initial icon) */
-.ed-theme-icon-dark {
-  display: none;
-}
-
-.ed-theme-icon-light {
-  display: inline-flex;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .ed-theme-icon-light {
-    display: none;
-  }
-  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .ed-theme-icon-dark {
-    display: inline-flex;
-  }
-}
-
-:root:has(> head > meta[name="color-scheme"][content="dark"]) .ed-theme-icon-light {
-  display: none;
-}
-
-:root:has(> head > meta[name="color-scheme"][content="dark"]) .ed-theme-icon-dark {
-  display: inline-flex;
-}
-
 /* Hero */
 .ed-hero {
+  position: relative;
+  isolation: isolate;
   padding-top: clamp(1.25rem, 2.5vh, 2rem);
   padding-bottom: clamp(1rem, 2vh, 1.5rem);
+}
+
+.ed-hero::after {
+  content: '';
+  position: absolute;
+  top: -1.5rem;
+  right: -1.5rem;
+  width: min(640px, 72%);
+  height: calc(100% + 2.5rem);
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--night-cyan) 30%, transparent) 1px,
+    transparent 1.45px
+  );
+  background-size: 7px 7px;
+  -webkit-mask-image: radial-gradient(ellipse 72% 92% at 78% 32%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(ellipse 72% 92% at 78% 32%, #000 0%, transparent 72%);
+  opacity: 0.35;
+}
+
+@media (max-width: 639px) {
+  .ed-hero::after {
+    top: -1rem;
+    right: -0.75rem;
+    width: 82%;
+    background-size: 6px 6px;
+    opacity: 0.28;
+  }
+}
+
+.ed-hero-kicker {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ed-accent);
+}
+
+.ed-hero-rule {
+  display: block;
+  box-sizing: border-box;
+  width: 56px;
+  height: 6px;
+  margin: 0 0 0.9rem;
+  background: var(--ed-accent-solid);
+  border: 1px solid var(--ed-accent-border);
 }
 
 .ed-hero-title {
@@ -332,10 +348,16 @@ body.editorial-hub #main-content {
 }
 
 .ed-chip[aria-pressed="true"] {
-  background: var(--ed-ink);
-  border-color: var(--ed-ink);
-  color: var(--ed-bg);
+  background: var(--ed-accent-solid);
+  border-color: var(--ed-accent-border);
+  color: var(--ed-on-accent);
   font-weight: 600;
+}
+
+.ed-chip[aria-pressed="true"]:hover {
+  background: var(--ed-accent-solid-hover);
+  border-color: var(--ed-accent-border);
+  color: var(--ed-on-accent);
 }
 
 .ed-chip-count {
@@ -387,6 +409,7 @@ body.editorial-hub #main-content {
 .ed-search-input:focus {
   outline: none;
   border-color: var(--ed-accent);
+  box-shadow: 0 0 0 1px var(--ed-accent);
 }
 
 .ed-search-kbd {
@@ -534,7 +557,7 @@ body.editorial-hub #main-content {
 @media (hover: hover) {
   .ed-row-link:hover {
     background-color: var(--ed-hover);
-    border-color: var(--ed-line-strong);
+    border-color: color-mix(in srgb, var(--ed-accent) 42%, var(--ed-line));
   }
   .ed-row-link:hover::before {
     opacity: 1;
@@ -840,7 +863,7 @@ body.editorial-hub #main-content {
   color: var(--ed-ink);
   font-size: 0.8125rem;
   font-weight: 500;
-  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.55);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.18s ease, transform 0.18s ease;

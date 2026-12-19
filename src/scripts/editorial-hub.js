@@ -7,7 +7,6 @@ import {
 } from './neural-hub/adapter.js';
 
 const PREFS_KEY = 'yunyun_hub_prefs_v1';
-const SCHEME_KEY = 'color-scheme';
 
 let SERVICES = [];
 try {
@@ -56,7 +55,6 @@ const I18N = {
     bizNameLabel: '상호',
     bizRegLabel: '사업자등록번호',
     bizContactLabel: '문의',
-    themeLabel: '테마 전환',
     prevPage: '이전',
     nextPage: '다음',
     privacyLabel: '개인정보처리방침',
@@ -89,7 +87,6 @@ const I18N = {
     bizNameLabel: 'Entity',
     bizRegLabel: 'Reg. No.',
     bizContactLabel: 'Contact',
-    themeLabel: 'Toggle color theme',
     prevPage: 'Prev',
     nextPage: 'Next',
     privacyLabel: 'Privacy Policy',
@@ -174,55 +171,6 @@ function saveLangPref(lang) {
   }
 }
 
-/* --- 2-State Color Scheme Toggle (Modern Web Guidance) --- */
-function getSystemScheme() {
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
-
-function getStoredScheme() {
-  try {
-    const v = localStorage.getItem(SCHEME_KEY);
-    return v === 'light' || v === 'dark' ? v : null;
-  } catch {
-    return null;
-  }
-}
-
-function applySchemeMeta(scheme) {
-  const meta = document.querySelector('meta[name="color-scheme"]');
-  if (meta) {
-    meta.setAttribute('content', scheme ?? 'light dark');
-  }
-  const effective = scheme ?? getSystemScheme();
-  const themeMeta = document.querySelector('meta[name="theme-color"]');
-  if (themeMeta) {
-    themeMeta.setAttribute('content', effective === 'dark' ? '#0a0b0e' : '#f9fafb');
-  }
-}
-
-function toggleColorScheme() {
-  const sys = getSystemScheme();
-  const current = getStoredScheme() ?? sys;
-  const target = current === 'dark' ? 'light' : 'dark';
-  const nextStored = target === sys ? null : target;
-  try {
-    if (nextStored) {
-      localStorage.setItem(SCHEME_KEY, nextStored);
-    } else {
-      localStorage.removeItem(SCHEME_KEY);
-    }
-  } catch {
-    // still apply to current page
-  }
-  applySchemeMeta(nextStored);
-}
-
-window.addEventListener('storage', (event) => {
-  if (event.key === SCHEME_KEY) {
-    applySchemeMeta(getStoredScheme());
-  }
-});
-
 /* --- Rendering --- */
 function renderHeaderAndHero() {
   const t = I18N[state.lang];
@@ -244,12 +192,6 @@ function renderHeaderAndHero() {
   if (searchInput) {
     searchInput.setAttribute('placeholder', t.searchPlaceholder);
     searchInput.setAttribute('aria-label', t.searchAriaLabel);
-  }
-
-  const themeBtn = document.getElementById('ed-theme-btn');
-  if (themeBtn) {
-    themeBtn.setAttribute('aria-label', t.themeLabel);
-    themeBtn.setAttribute('title', t.themeLabel);
   }
 
   const langGroup = document.getElementById('ed-lang-group');
@@ -556,8 +498,6 @@ document.addEventListener('click', (event) => {
       saveLangPref(nextLang);
       renderAll();
     }
-  } else if (action === 'toggle-theme') {
-    toggleColorScheme();
   } else if (action === 'refresh-services') {
     if (state.syncing) {
       showToast(I18N[state.lang].syncing);
@@ -672,7 +612,6 @@ window.addEventListener('resize', () => {
 });
 
 // Initial hydration
-applySchemeMeta(getStoredScheme());
 state.pageSize = computeAdaptivePageSize();
 renderAll();
 document.fonts?.ready?.then(syncAdaptivePageSize);

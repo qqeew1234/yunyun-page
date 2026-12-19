@@ -64,8 +64,8 @@ if (indexHtml) {
     errors.push('index.html canonical이 https://yunyun.page/가 아닙니다.');
   }
   if (!indexHtml.includes('property="og:image"')) errors.push('index.html에 og:image가 없습니다.');
-  if (!indexHtml.includes('content="https://yunyun.page/og-image.png"')) {
-    errors.push('index.html og:image가 /og-image.png가 아닙니다.');
+  if (!indexHtml.includes('content="https://yunyun.page/og-image.png?v=night"')) {
+    errors.push('index.html og:image가 /og-image.png?v=night가 아닙니다.');
   }
   if (!indexHtml.includes('property="og:image:width" content="1200"')) {
     errors.push('index.html og:image:width가 1200이 아닙니다.');

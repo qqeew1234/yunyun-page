@@ -9,61 +9,43 @@
 }
 
 /*
-  디자인 토큰 — Signal Coral(#FF6363) Obsidian Precision 단일 테마
-  - 배경 딥 옵시디언, 표면 상승 카드, 서브 패널
-  - 활성/포커스/선택은 코랄 틴트 보더로만 표시
+  디자인 토큰 — Night Halftone
+  - #08090C 캔버스, #0F1218 표면, #1F3FFF 솔리드 액센트, #47C6FF 인터랙티브 액센트, #D9FBFF 잉크
+  - #1F3FFF는 #0F1218 표면 위 비텍스트 대비 3:1 미만이므로 반투명 #47C6FF 보더로 경계를 보강한다
 */
 :root {
   color-scheme: dark;
-  --brand: #38bdf8;
-  --bg-canvas: #05070c;
-  --bg-surface: #0b0d12;
-  --bg-card: #0b0d12;
-  --bg-inset: #10131a;
-  --border-default: rgba(255, 255, 255, 0.08);
-  --border-card: rgba(255, 255, 255, 0.08);
-  --border-accent: color-mix(in srgb, var(--brand) 28%, transparent);
-  --border-accent-strong: color-mix(in srgb, var(--brand) 72%, transparent);
-  --text-primary: #f4f4f6;
-  --text-secondary: #9ca3b4;
-  --text-muted: #858c9e;
-  --accent: var(--brand);
-  --accent-hover: color-mix(in srgb, var(--brand) 80%, white);
-  --accent-deep: color-mix(in srgb, var(--brand) 68%, black);
-  --accent-solid: var(--brand);
-  --accent-soft: color-mix(in srgb, var(--brand) 12%, transparent);
-  --accent-border: color-mix(in srgb, var(--brand) 28%, transparent);
+  --night-canvas: #08090C;
+  --night-surface: #0F1218;
+  --night-blue: #1F3FFF;
+  --night-blue-hover: #3A56FF;
+  --night-cyan: #47C6FF;
+  --night-ice: #D9FBFF;
+
+  --brand: var(--night-cyan);
+  --bg-canvas: var(--night-canvas);
+  --bg-surface: var(--night-surface);
+  --bg-card: var(--night-surface);
+  --bg-inset: color-mix(in srgb, var(--night-cyan) 4%, var(--night-surface));
+  --border-default: color-mix(in srgb, var(--night-ice) 11%, transparent);
+  --border-card: color-mix(in srgb, var(--night-ice) 11%, transparent);
+  --border-accent: color-mix(in srgb, var(--night-cyan) 30%, transparent);
+  --border-accent-strong: color-mix(in srgb, var(--night-cyan) 62%, transparent);
+  --text-primary: var(--night-ice);
+  --text-secondary: color-mix(in srgb, var(--night-ice) 74%, var(--night-canvas));
+  --text-muted: color-mix(in srgb, var(--night-ice) 52%, var(--night-canvas));
+  --accent: var(--night-cyan);
+  --accent-hover: color-mix(in srgb, var(--night-cyan) 82%, white);
+  --accent-deep: #1630C9;
+  --accent-solid: var(--night-blue);
+  --accent-solid-hover: var(--night-blue-hover);
+  --accent-soft: color-mix(in srgb, var(--night-blue) 18%, transparent);
+  --accent-border: color-mix(in srgb, var(--night-cyan) 45%, transparent);
+  --on-accent: #F4FEFF;
   --coral-soft: var(--accent-soft);
   --coral-border: var(--accent-border);
   --coral-text: var(--accent-hover);
-  --success: var(--brand);
-  --shadow-surface: 0 2px 12px -6px rgba(0, 0, 0, 0.55);
-  --shadow-card: 0 2px 14px -8px rgba(0, 0, 0, 0.6);
-}
-
-:root.dark {
-  color-scheme: dark;
-  --bg-canvas: #05070c;
-  --bg-surface: #0b0d12;
-  --bg-card: #0b0d12;
-  --bg-inset: #10131a;
-  --border-default: rgba(255, 255, 255, 0.08);
-  --border-card: rgba(255, 255, 255, 0.08);
-  --border-accent: rgba(255, 99, 99, 0.24);
-  --border-accent-strong: rgba(255, 99, 99, 0.72);
-  --text-primary: #f4f4f6;
-  --text-secondary: #9ca3b4;
-  --text-muted: #858c9e;
-  --accent: #ff6363;
-  --accent-hover: #ff8080;
-  --accent-deep: #b83b3b;
-  --accent-solid: #ff6363;
-  --accent-soft: rgba(255, 99, 99, 0.12);
-  --accent-border: rgba(255, 99, 99, 0.24);
-  --coral-soft: rgba(255, 99, 99, 0.12);
-  --coral-border: rgba(255, 99, 99, 0.24);
-  --coral-text: #ff8080;
-  --success: #ff6363;
+  --success: #34D399;
   --shadow-surface: 0 12px 32px -20px rgba(0, 0, 0, 0.9);
   --shadow-card: 0 4px 18px -12px rgba(0, 0, 0, 0.8);
 }
@@ -98,12 +80,12 @@
   }
 
   ::selection {
-    background: rgba(255, 99, 99, 0.32);
-    color: #f4f4f6;
+    background: color-mix(in srgb, var(--night-blue) 42%, transparent);
+    color: var(--night-ice);
   }
 
   :focus-visible {
-    outline: 2px solid #ff6363;
+    outline: 2px solid var(--night-cyan);
     outline-offset: 2px;
   }
 }
@@ -111,7 +93,7 @@
 @layer components {
   .matte-canvas {
     background-color: var(--bg-canvas);
-    background-image: radial-gradient(70% 40% at 18% 20%, rgba(255, 99, 99, 0.045), transparent 70%);
+    background-image: radial-gradient(70% 40% at 18% 20%, rgba(31, 63, 255, 0.06), transparent 70%);
   }
 
   .ui-panel {
@@ -188,46 +170,10 @@
   .rect-btn--active,
   .rect-btn--active:hover {
     background: var(--accent-solid);
-    border-color: transparent;
-    color: #ffffff;
+    border-color: var(--accent-border);
+    color: var(--on-accent);
     font-weight: 600;
-    box-shadow: 0 2px 10px -3px rgba(255, 99, 99, 0.55);
-  }
-
-  /* 세그먼트 컨트롤 (Auto / Light / Dark) */
-  .segmented {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    padding: 4px;
-    border-radius: 6px;
-    border: 1px solid var(--border-default);
-    background: var(--bg-inset);
-  }
-
-  .segmented-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 4px 12px;
-    border-radius: 4px;
-    color: var(--text-secondary);
-    font-size: 12px;
-    font-weight: 500;
-    white-space: nowrap;
-    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
-  }
-
-  .segmented-btn:hover { color: var(--text-primary); }
-
-  .segmented-btn.is-active {
-    background: var(--bg-surface);
-    color: var(--text-primary);
-    font-weight: 600;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-    border: 1px solid var(--accent-border);
+    box-shadow: 0 2px 10px -3px rgba(31, 63, 255, 0.55);
   }
 
   /* 작은 라벨 배지 */
@@ -264,14 +210,18 @@
     min-height: 44px;
     padding: 8px 18px;
     border-radius: 6px;
+    border: 1px solid var(--accent-border);
     background: var(--accent-solid);
-    color: #ffffff;
+    color: var(--on-accent);
     font-size: 13px;
     font-weight: 600;
     transition: background-color 0.16s ease, transform 0.16s ease;
   }
 
-  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:hover {
+    background: var(--accent-solid-hover);
+    color: var(--on-accent);
+  }
 
   .accent-link {
     color: var(--accent);
@@ -302,7 +252,7 @@
   }
 
   .nav-link:hover {
-    background: rgba(255, 99, 99, 0.08);
+    background: color-mix(in srgb, var(--night-cyan) 8%, transparent);
     border-color: var(--border-accent-strong);
     color: var(--text-primary);
   }
@@ -347,9 +297,9 @@
   }
 
   .service-open-btn:hover {
-    background: var(--accent-solid);
-    border-color: transparent;
-    color: #ffffff;
+    background: var(--accent-solid-hover);
+    border-color: var(--accent-border);
+    color: var(--on-accent);
   }
 
   .eyebrow {

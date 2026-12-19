@@ -11,27 +11,9 @@ const updatedLabel = '2026년 12월 17일';
   title="이용약관"
   description="윤윤 서비스 허브 이용 조건 및 책임 안내"
   chrome={false}
-  themeInit={false}
-  themeColor="#f9fafb"
+  themeColor="#08090C"
   bodyClass="editorial-hub"
 >
-  <Fragment slot="head">
-    <meta name="color-scheme" content="light dark" />
-    <script is:inline>
-      (function () {
-        try {
-          var s = localStorage.getItem('color-scheme');
-          if (s === 'light' || s === 'dark') {
-            var m = document.querySelector('meta[name="color-scheme"]');
-            if (m) m.setAttribute('content', s);
-            var t = document.querySelector('meta[name="theme-color"]');
-            if (t) t.setAttribute('content', s === 'dark' ? '#0a0b0e' : '#f9fafb');
-          }
-        } catch (e) {}
-      })();
-    </script>
-  </Fragment>
-
   <Fragment slot="header">
     <header class="ed-header">
       <div class="ed-container ed-header-inner">
